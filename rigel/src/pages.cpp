@@ -4,6 +4,7 @@
 // décident rien : un toucher appelle l'actionneur branché par app.cpp.
 #include "pages.hpp"
 
+#include <cstdlib>
 #include <initializer_list>
 #include <vector>
 #include "theme.hpp"
@@ -687,7 +688,7 @@ lv_obj_t *page_maj()
 	return s;
 }
 
-// 10. ÉCRAN : luminosité du rétroéclairage, délai de mise en veille.
+// 10. ÉCRAN : luminosité du rétroéclairage en quatre crans, délai de mise en veille.
 namespace {
 // Texte de pourcentage : espace avant « % » sauf en anglais, japonais et
 // chinois, où l'usage colle le signe au nombre.
@@ -698,82 +699,58 @@ void texte_pourcent(char *b, size_t n, int v)
 	std::snprintf(b, n, colle ? "%d%%" : "%d %%", v);
 }
 
-// Le curseur se règle sans reconstruire la page (on perdrait le doigt en
-// pleine glissade) : il met à jour son libellé et prévient l'actionneur.
-void sur_luminosite(lv_event_t *e)
-{
-	lv_obj_t *curseur = static_cast<lv_obj_t *>(lv_event_get_target(e));
-	lv_obj_t *valeur = static_cast<lv_obj_t *>(lv_event_get_user_data(e));
-	const int v = lv_slider_get_value(curseur);
-	char b[16];
-	texte_pourcent(b, sizeof b, v);
-	lv_label_set_text(valeur, b);
-	lv_obj_update_layout(valeur);
-	lv_obj_set_x(valeur, lv_obj_get_width(lv_obj_get_parent(valeur)) - 14 - lv_obj_get_width(valeur));
-	if (g_act)
-		g_act(Action::LUMINOSITE, v);
-}
 } // namespace
 
 lv_obj_t *page_ecran()
 {
 	lv_obj_t *s = ecran_vide();
-	en_tete(s, tr(T::ECRAN_TITRE));
-	const int32_t w = W - 2 * MARGE;
+	// En-tête compact : la place va aux boutons (demande d'Emm le 28/11 :
+	// les segments de 24 px demandaient 4 ou 5 essais au doigt).
+	const int32_t lt = lv_text_get_width(tr(T::ECRAN_TITRE), lv_strlen(tr(T::ECRAN_TITRE)), F_600_15(), 0);
+	zone(s, MARGE - 8, 0, LV_MIN(W - 2 * MARGE, 8 + 20 + lt + 10), 32, RAYON_PETIT, Action::RETOUR);
+	icone(s, &ic_back, texte(), MARGE - 2, 8);
+	texte_(s, tr(T::ECRAN_TITRE), F_600_15(), texte(), MARGE + 20, 7);
 
-	// Carte 1, 70 px : libellé et valeur sur la ligne du haut, curseur dessous.
-	lv_obj_t *c1 = boite(s, MARGE, 38, w, 70, surface(), RAYON);
-	texte_(c1, tr(T::LUMINOSITE), F_600_13(), texte(), 14, 12);
-	char b[16];
-	texte_pourcent(b, sizeof b, g_r.luminosite);
-	lv_obj_t *v = texte_(c1, b, F_600_13(), texte2(), 0, 12);
-	lv_obj_update_layout(v);
-	lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
-
-	// Curseur : rail de 6 px, bouton rond de 20 px.
-	lv_obj_t *cur = lv_slider_create(c1);
-	lv_obj_remove_style_all(cur);
-	lv_obj_set_pos(cur, 24, 46);
-	lv_obj_set_size(cur, w - 48, 6);
-	// 6 px de rail + 13 px de chaque côté = 32 px, la cible minimale au doigt.
-	lv_obj_set_ext_click_area(cur, 13);
-	lv_slider_set_range(cur, 20, 100);
-	lv_slider_set_value(cur, g_r.luminosite, LV_ANIM_OFF);
-	lv_obj_set_style_bg_color(cur, surface2(), LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_MAIN);
-	lv_obj_set_style_radius(cur, 3, LV_PART_MAIN);
-	lv_obj_set_style_bg_color(cur, texte(), LV_PART_INDICATOR);
-	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_INDICATOR);
-	lv_obj_set_style_radius(cur, 3, LV_PART_INDICATOR);
-	lv_obj_set_style_bg_color(cur, texte(), LV_PART_KNOB);
-	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_KNOB);
-	lv_obj_set_style_radius(cur, LV_RADIUS_CIRCLE, LV_PART_KNOB);
-	// 7 px autour du rail de 6 px : un bouton de 20 px.
-	lv_obj_set_style_pad_all(cur, 7, LV_PART_KNOB);
-	lv_obj_add_flag(cur, EST_CIBLE);
-	lv_obj_add_event_cb(cur, sur_luminosite, LV_EVENT_VALUE_CHANGED, v);
-
-	// Carte 2, 76 px : libellé, puis trois segments de même largeur.
-	lv_obj_t *c2 = boite(s, MARGE, 116, w, 76, surface(), RAYON);
-	texte_(c2, tr(T::VEILLE_AUTO), F_600_13(), texte(), 14, 12);
-	const char *choix[3] = { tr(T::MIN_1), tr(T::MIN_5), tr(T::JAMAIS) };
-	// 218 px de rail, 2 px de marge interne : trois segments de 71 px.
-	lv_obj_t *seg = boite(c2, 14, 38, w - 28, 28, surface2(), 14);
-	const int32_t sw = (w - 28 - 4) / 3;
-	for (int i = 0; i < 3; ++i) {
-		const bool on = g_r.veille == i;
-		lv_obj_t *o = boite(seg, 2 + i * sw, 2, sw, 24, on ? texte() : surface2(), 12);
-		if (!on) {
-			cible(o, Action::VEILLE, i, surface());
-			// Segment de 24 px : la zone tactile déborde de 4 px en haut et en
-			// bas pour atteindre les 32 px d'une cible au doigt.
-			lv_obj_set_ext_click_area(o, 4);
+	// Grosses tuiles indépendantes de 52 px de haut, 6 px d'écart : une
+	// rangée de 4 fait 57 px de large par tuile, une rangée de 3, 78 px.
+	// 52 px : plus que les 44 points qu'Apple recommande au doigt.
+	const int32_t w = W - 2 * MARGE, haut = 52, ecart = 6;
+	auto rangee = [&](int32_t y, const char *const *choix, int n, int choisi, Action a, const int *valeurs) {
+		const int32_t tw = (w - (n - 1) * ecart) / n;
+		for (int i = 0; i < n; ++i) {
+			const bool on = choisi == i;
+			lv_obj_t *o = boite(s, MARGE + i * (tw + ecart), y, tw, haut, on ? texte() : surface(), RAYON_PETIT);
+			if (!on)
+				cible(o, a, valeurs ? valeurs[i] : i, surface2());
+			lv_obj_t *t = texte_(o, choix[i], F_600_15(), on ? fond() : texte(), 0, 0);
+			lv_obj_center(t);
 		}
-		lv_obj_t *t = texte_(o, choix[i], F_600_13(), on ? fond() : texte2(), 0, 0);
-		lv_obj_center(t);
-	}
+	};
 
-	lv_obj_t *p = texte_(s, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 210);
+	// Luminosité en quatre crans (le curseur entrait en conflit avec le geste
+	// « glisser à droite = retour »). 25 % au plus bas, au-dessus des 20 %
+	// minimum de kvm_ui.
+	static const int CRANS[4] = { 25, 50, 75, 100 };
+	char crans_txt[4][16];
+	const char *crans[4];
+	int cran = 0;
+	for (int i = 0; i < 4; ++i) {
+		texte_pourcent(crans_txt[i], sizeof crans_txt[i], CRANS[i]);
+		crans[i] = crans_txt[i];
+		// Cran le plus proche du réglage enregistré (70 % d'une ancienne
+		// version s'affiche sur 75 %).
+		if (std::abs(CRANS[i] - g_r.luminosite) < std::abs(CRANS[cran] - g_r.luminosite))
+			cran = i;
+	}
+	texte_(s, tr(T::LUMINOSITE), F_500_12(), texte3(), MARGE, 36);
+	rangee(54, crans, 4, cran, Action::LUMINOSITE, CRANS);
+
+	const char *choix[3] = { tr(T::MIN_1), tr(T::MIN_5), tr(T::JAMAIS) };
+	texte_(s, tr(T::VEILLE_AUTO), F_500_12(), texte3(), MARGE, 116);
+	rangee(134, choix, 3, g_r.veille, Action::VEILLE, nullptr);
+
+	// Pied à y 212 : 26 px sous la dernière rangée (134 + 52 = 186).
+	lv_obj_t *p = texte_(s, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 212);
 	lv_obj_set_width(p, W);
 	lv_obj_set_style_text_align(p, LV_TEXT_ALIGN_CENTER, 0);
 	return s;

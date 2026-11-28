@@ -16,23 +16,16 @@
 namespace materiel {
 
 // ---- Rétroéclairage ----
-// Reprise exacte de backlight_percent_to_raw de kvm_ui : le pourcentage de
-// l'interface (20 à 100) passe par la courbe gamma d'Android (BrightnessUtils),
-// puis 20 % de luminosité linéaire au minimum, pour que 20 % reste lisible.
+// Linéaire, avec 20 % de luminosité au minimum (la valeur plancher de
+// kvm_ui). On ne reprend pas la courbe de kvm_ui (gamma d'Android) : mesurée
+// sur un Go+ le 28/11, elle donne 51, 61, 91 et 255 sur 255 pour 25, 50, 75
+// et 100 %, et 25 % ne se distingue pas de 50 % à l'œil. En linéaire, les
+// quatre crans de Rigel donnent 64, 128, 191 et 255 : chaque cran se voit.
 int pourcent_vers_brut(int pour_cent, int brut_max)
 {
-	const double R = 0.5, A = 0.17883277, B = 0.28466892, C = 0.55991073;
-	const double COURBE_MAX = 12.0, MIN_LINEAIRE = 0.20;
 	const int p = std::clamp(pour_cent, 20, 100);
 	const int max = brut_max > 0 ? brut_max : 255;
-	const double gamma = (p - 20) / 80.0;
-	double courbe = gamma <= R ? std::pow(gamma / R, 2.0) : std::exp((gamma - C) / A) + B;
-	courbe = std::clamp(courbe / COURBE_MAX, 0.0, 1.0);
-	const double norme = MIN_LINEAIRE + (1.0 - MIN_LINEAIRE) * courbe;
-	int brut = static_cast<int>(std::lround(norme * max));
-	if (brut == 0)
-		brut = 1;
-	return std::clamp(brut, 0, max);
+	return std::clamp(static_cast<int>(std::lround(p / 100.0 * max)), 1, max);
 }
 
 namespace {

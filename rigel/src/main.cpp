@@ -409,13 +409,18 @@ void test_navigation(const std::string &dossier)
 	tuile(5, x, y);
 	toucher(x, y);
 	verifier(app_ecran() == Ecran::ECRAN, "tuile Écran");
-	// Segment « 5 min » : rail de 218 px à (26, 154), segments de 71 px.
-	toucher(MARGE + 14 + 2 + 71 + 35, 116 + 38 + 14);
+	// « 5 min » : 3 tuiles de 78 px, écart 6, y 134 à 186 ; centre de la 2e à 12 + 84 + 39.
+	toucher(MARGE + 84 + 39, 160);
 	verifier(app_ecran() == Ecran::ECRAN && reglages().veille == 1, "veille après 5 min : choisie");
-	// Curseur : de 36 à 234 ; la valeur 70 est à 36 + (70 - 20) / 80 x 198 = 160.
-	glisser(160, 38 + 49, 40, 38 + 49);
-	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite < 30 && g_luminosite_appliquee == reglages().luminosite,
-		 "curseur vers la gauche : luminosité baissée");
+	// Luminosité : 4 tuiles de 57 px, écart 6, à partir de x 12, y 54 à 106 ;
+	// centre de la tuile i à 12 + 63 x i + 28, y 80.
+	auto cran_x = [](int i) { return MARGE + 63 * i + 28; };
+	toucher(cran_x(0), 80);
+	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite == 25 && g_luminosite_appliquee == 25,
+		 "cran 25 % : luminosité appliquée et enregistrée");
+	toucher(cran_x(3), 80);
+	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite == 100 && g_luminosite_appliquee == 100,
+		 "cran 100 %");
 	toucher(30, 18);
 	tuile(0, x, y);
 	toucher(x, y);

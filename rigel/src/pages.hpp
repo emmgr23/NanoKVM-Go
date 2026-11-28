@@ -39,7 +39,7 @@ void donnees_choisir(const Donnees &d);
 
 // Réglages de l'utilisateur, enregistrés sur le boîtier par l'hôte.
 struct Reglages {
-	int luminosite = 70; // pour cent ; 20 à 100, les bornes de kvm_ui (app_config_defaults.hpp)
+	int luminosite = 75; // pour cent : 25, 50, 75 ou 100 (kvm_ui accepte 20 à 100, app_config_defaults.hpp)
 	int veille = 0;      // 0 = après 1 min, 1 = après 5 min, 2 = jamais
 };
 void reglages_choisir(const Reglages &r);
@@ -83,4 +83,4 @@ constexpr lv_obj_flag_t EST_CIBLE = LV_OBJ_FLAG_USER_3;
 constexpr const char *URL_SOURCE = "https://github.com/emmgr23/rigel-nanokvm-go-firmware";
 // Fiche App Store de KVM Remote (lien court universel), QR de la page Associer.
 constexpr const char *URL_APP = "https://apps.apple.com/app/id6825457720";
-constexpr const char *VERSION_RIGEL = "0.2.0";
+constexpr const char *VERSION_RIGEL = "0.2.2";

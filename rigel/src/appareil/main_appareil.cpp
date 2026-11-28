@@ -141,10 +141,12 @@ int verifier()
 		if (!mt)
 			ioctl(t, EVIOCGABS(ABS_X), &ax);
 		ioctl(t, EVIOCGABS(mt ? ABS_MT_POSITION_Y : ABS_Y), &ay);
-		// Attendu : coordonnées brutes de 0 à 239 et de 0 à 283, celles de la
-		// dalle en portrait, sans mise à l'échelle (kvm_ui n'en fait aucune).
-		std::printf("ok     touch      %s: \"%s\", X %d to %d, Y %d to %d (%s)\n", TACTILE, nom, ax.minimum,
-			    ax.maximum, ay.minimum, ay.maximum, mt ? "multitouch" : "single touch");
+		// Plage annoncée par le pilote, à titre d'information : mesurée sur un
+		// Go+, « hyn_ts » annonce X 0 à 239 et Y 0 à 295 pour une dalle de 284.
+		// kvm_ui de Sipeed passe les coordonnées brutes à LVGL sans mise à
+		// l'échelle, et Rigel fait de même : le toucher tombe au même endroit.
+		std::printf("info   touch      %s: \"%s\", X %d to %d, Y %d to %d (%s), raw values as in Sipeed's interface\n",
+			    TACTILE, nom, ax.minimum, ax.maximum, ay.minimum, ay.maximum, mt ? "multitouch" : "single touch");
 		close(t);
 	}
 

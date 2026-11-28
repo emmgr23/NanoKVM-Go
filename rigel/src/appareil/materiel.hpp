@@ -9,8 +9,8 @@
 
 namespace materiel {
 
-// Rétroéclairage : même dossier et même courbe que kvm_ui de Sipeed
-// (components/lvgl_main/src/backlight_control.cpp, GPL-3.0).
+// Rétroéclairage : même dossier que kvm_ui de Sipeed, échelle linéaire
+// (voir pourcent_vers_brut).
 constexpr const char *RETROECLAIRAGE = "/sys/class/backlight/backlight";
 int pourcent_vers_brut(int pour_cent, int brut_max);
 bool luminosite_appliquer(int pour_cent);

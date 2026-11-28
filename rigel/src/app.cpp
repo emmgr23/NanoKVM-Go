@@ -161,6 +161,8 @@ void executer(void *p)
 		if (g_hote.luminosite)
 			g_hote.luminosite(d.arg);
 		enregistrer();
+		// La page se reconstruit pour montrer le cran choisi.
+		afficher(Ecran::ECRAN, 0);
 		break;
 	}
 	case Action::VEILLE: {
@@ -187,15 +189,6 @@ void executer(void *p)
 
 void actionner(Action a, int arg)
 {
-	// La luminosité suit le doigt sans attendre : appliquée tout de suite,
-	// pas de reconstruction de page.
-	if (a == Action::LUMINOSITE) {
-		Demande d { a, arg };
-		auto *p = static_cast<Demande *>(lv_malloc(sizeof(Demande)));
-		*p = d;
-		executer(p);
-		return;
-	}
 	auto *p = static_cast<Demande *>(lv_malloc(sizeof(Demande)));
 	*p = Demande { a, arg };
 	lv_async_call(executer, p);
