@@ -1,0 +1,59 @@
+// i18n.hpp
+// Les neuf langues de l'interface : anglais, français, espagnol, chinois simplifié,
+// portugais, allemand, russe, ukrainien, japonais. Textes dans i18n/strings.json.
+// Une clé par texte affiché ; la langue se change à chaud (`langue_choisir`),
+// les pages se reconstruisent avec la nouvelle table.
+#pragma once
+
+enum class Langue { EN, FR, ES, ZH, PT, DE, RU, UK, JA };
+constexpr int NB_LANGUES = 9;
+
+enum class T {
+	// Accueil
+	ADRESSE, CONNECTE, CANAL_TEXTE, CANAL_VISION, IPS, NOM_IPHONE,
+	// Agent
+	AGENT_TITRE, AGENT_ORIGINE, AGENT_RISQUE, REFUSER, AUTORISER,
+	// Associer
+	ASSOCIER, ASSOCIER_AIDE, CODE, ASSOCIER_PIED,
+	// Réglages
+	REGLAGES, T_WIFI, T_USB, T_SSH, T_IA, T_MEMOIRE, T_ECRAN, T_DISTANCE, T_APPS, T_PLUS,
+	// Wi-Fi
+	WIFI_ACTUEL, WIFI_QUALITE, WIFI_CHANGER, WIFI_IPHONE,
+	// Veille
+	MAC_VERROUILLE, TEXTE_PRET,
+	// Plus
+	PLUS, LANGUE, MISES_A_JOUR, A_PROPOS, NOM_DE_LA_LANGUE,
+	// Langue
+	LANGUE_PIED,
+	// Mises à jour
+	VERSION_INSTALLEE, CANAL_STABLE, CANAL_PREVIEW, NOUVELLE_VERSION, TAILLE, MAJ_PIED, INSTALLER,
+	// Accueil sans ordinateur connu
+	AUCUNE_MACHINE, AUCUNE_MACHINE_AIDE,
+	// Date : noms séparés par « | » (dimanche en premier), et motif
+	// (%W jour de la semaine, %D jour du mois, %M mois)
+	JOURS, MOIS, FORMAT_DATE,
+	// Associer sur le boîtier (avant le protocole d'association) : QR de
+	// l'App Store, puis l'adresse du boîtier à ajouter dans l'app
+	APP_INSTALLER, APP_AJOUTER,
+	// À propos
+	SCANNER_SOURCE, VERSION, LICENCE,
+	// Bascule vers l'interface de Sipeed
+	INTERFACE_SIPEED, BASCULER_TITRE, BASCULER_AIDE, BASCULER_VIDEO, ANNULER, BASCULER,
+	// Écran
+	LUMINOSITE, VEILLE_AUTO, JAMAIS, MIN_1, MIN_5, ENREGISTRE, ECRAN_TITRE,
+	NB_TEXTES
+};
+
+void langue_choisir(Langue l);
+Langue langue_actuelle();
+const char *tr(T cle);
+// Nom de chaque langue dans sa propre langue, pour la page Langue.
+const char *nom_langue(Langue l);
+
+// Heure « HH:MM » et date dans la langue choisie (« samedi 28 novembre »).
+// Horloge du système ; horloge_fixer(t) fige l'instant pour les rendus et
+// les tests (0 revient à l'horloge réelle).
+#include <ctime>
+void horloge_fixer(time_t instant);
+const char *heure_texte();
+const char *date_texte();

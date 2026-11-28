@@ -37,7 +37,7 @@ NANOKVM_GO_INI = SUPPORT_SCRIPTS_DIR / "nanokvm-go.ini"
 UPDATE_VERIFIER = BUILD_DIR / "nanokvm-update-verify"
 UPDATE_KEYRING = BUILD_DIR / "update-keys.json"
 
-BUILD_SEQUENCE = ("libkvm", "kvm_vin", "kvm_ui", "nano_ocr", "memfab", "server", "web")
+BUILD_SEQUENCE = ("libkvm", "kvm_vin", "kvm_ui", "rigel", "nano_ocr", "memfab", "server", "web")
 DPKG_BUILDPACKAGE = ("dpkg-buildpackage", "-d", "-us", "-uc", "-b", "-aarmhf")
 PACKAGE_ARTIFACT_SUFFIXES = ("deb", "changes", "buildinfo")
 UPDATE_VERSION_PATTERN = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -45,6 +45,8 @@ UPDATE_VERSION_PATTERN = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 KVMCOMM_INPUT_FILES = (
     BUILD_DIR / "kvm_vin",
     BUILD_DIR / "kvm_ui",
+    BUILD_DIR / "kvm_ui.sipeed",
+    BUILD_DIR / "rigel_ui",
     BUILD_DIR / "nano_ocr_app",
     UPDATE_VERIFIER,
     UPDATE_KEYRING,
@@ -525,6 +527,71 @@ def build_kvm_ui(_: argparse.Namespace) -> int:
     )
 
 
+# Rigel : l'interface tactile de ce firmware. Compilée après kvm_ui, avec le
+# même compilateur ARM et le même LVGL (kvm_ui/external/lvgl, cloné au commit
+# épinglé par kvm_ui/builder.sh). Le paquet kvmcomm installe dans /kvmcomm/ui :
+#   kvm_ui         le garde rigel_garde, lancé par kvmcomm.sh
+#   rigel_ui       l'interface Rigel, lancée par le garde
+#   kvm_ui.sipeed  l'interface de Sipeed, reprise par le garde si Rigel plante
+#                  au démarrage, ou à la demande (Réglages, Plus, Interface Sipeed)
+RIGEL_DIR = ROOT / "rigel"
+RIGEL_UI_ON_DEVICE = "/kvmcomm/ui/rigel_ui"
+
+
+def build_rigel(_: argparse.Namespace) -> int:
+    target = "rigel"
+    log(target, f"target: {target}")
+    require_file(NANOKVM_GO_INI)
+    require_file(ROOT / "kvm_ui" / "build" / "kvm_ui")
+    lvgl_dir = ROOT / "kvm_ui" / "external" / "lvgl"
+    require_file(lvgl_dir / "lvgl.h")
+
+    config = configparser.ConfigParser()
+    config.read(NANOKVM_GO_INI)
+    if not config.has_section("toolchain"):
+        raise SystemExit(f"missing [toolchain] section in {format_path(NANOKVM_GO_INI)}")
+    toolchain_dir = SUPPORT_TOOLCHAINS_DIR / read_toolchain_value(config, "name")
+    arm_cc = toolchain_dir / read_toolchain_value(config, "cc")
+    arm_cxx = toolchain_dir / read_toolchain_value(config, "cxx")
+    for compiler in (arm_cc, arm_cxx):
+        if not compiler.is_file() or not os.access(compiler, os.X_OK):
+            raise SystemExit(f"ARM compiler not found or not executable: {format_path(compiler)}")
+    arm_strip = arm_cc.with_name(arm_cc.name.replace("-gcc", "-strip"))
+
+    # Cortex-A53 en AArch32, comme le reste du firmware (ARMv7 hard-float).
+    cpu_flags = "-mcpu=cortex-a53 -mfpu=neon-fp-armv8 -mfloat-abi=hard"
+    build_dir = RIGEL_DIR / "build-arm"
+    run(
+        target,
+        (
+            "cmake",
+            "-S",
+            str(RIGEL_DIR),
+            "-B",
+            str(build_dir),
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_SYSTEM_NAME=Linux",
+            "-DCMAKE_SYSTEM_PROCESSOR=arm",
+            f"-DCMAKE_C_COMPILER={arm_cc}",
+            f"-DCMAKE_CXX_COMPILER={arm_cxx}",
+            f"-DCMAKE_C_FLAGS={cpu_flags}",
+            f"-DCMAKE_CXX_FLAGS={cpu_flags}",
+            "-DRIGEL_APPAREIL=ON",
+            f"-DLVGL_DIR={lvgl_dir}",
+            f"-DRIGEL_CHEMIN_UI={RIGEL_UI_ON_DEVICE}",
+        ),
+    )
+    run(target, ("cmake", "--build", str(build_dir), "--parallel"))
+
+    # L'interface de Sipeed devient kvm_ui.sipeed, le garde prend la place de
+    # kvm_ui. Copiée depuis la sortie de kvm_ui/builder.sh, et non depuis
+    # build/kvm_ui, qui est déjà le garde si cette cible a tourné une fois.
+    copy_file(target, ROOT / "kvm_ui" / "build" / "kvm_ui", BUILD_DIR / "kvm_ui.sipeed")
+    for name, destination in (("rigel_ui", "rigel_ui"), ("rigel_garde", "kvm_ui")):
+        run(target, (str(arm_strip), "-o", str(BUILD_DIR / destination), str(build_dir / name)))
+    return 0
+
+
 def build_nano_ocr(_: argparse.Namespace) -> int:
     return run_component_builder(
         "nano_ocr",
@@ -806,6 +873,7 @@ BUILD_TARGETS = {
     "libkvm": build_libkvm,
     "kvm_vin": build_kvm_vin,
     "kvm_ui": build_kvm_ui,
+    "rigel": build_rigel,
     "nano_ocr": build_nano_ocr,
     "memfab": build_memfab,
 }

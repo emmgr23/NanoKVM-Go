@@ -1,0 +1,514 @@
+// main.cpp
+// Rendu sans écran des pages : un affichage LVGL en mémoire de 270 x 240 en
+// RGB565 (le format du ST7789P3, lv_conf.h LV_COLOR_DEPTH 16), puis un PNG
+// par page à la taille réelle et un agrandi x2 pour la relecture.
+// Ensuite, un test de navigation : un doigt virtuel touche et glisse, et l'on
+// vérifie après chaque geste la page affichée et les réglages enregistrés.
+#include "lvgl.h"
+// Lecture de la zone tactile étendue : LVGL 9.2 a un accesseur pour l'écrire
+// mais pas pour la lire ; le champ est dans la structure privée.
+#include "src/core/lv_obj_private.h"
+#include "src/misc/lv_text_private.h"
+#include "app.hpp"
+#include "pages.hpp"
+#include "theme.hpp"
+#include "i18n.hpp"
+
+#include <sys/stat.h>
+
+#include <cstdio>
+#include <string>
+#include <vector>
+#include <functional>
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include <stb_image_write.h>
+
+namespace {
+
+std::vector<uint16_t> g_image(theme::W *theme::H);
+
+void flush(lv_display_t *disp, const lv_area_t *a, uint8_t *px)
+{
+	const auto *src = reinterpret_cast<const uint16_t *>(px);
+	const int32_t w = lv_area_get_width(a);
+	for (int32_t y = a->y1; y <= a->y2; ++y)
+		for (int32_t x = a->x1; x <= a->x2; ++x)
+			g_image[y * theme::W + x] = src[(y - a->y1) * w + (x - a->x1)];
+	lv_display_flush_ready(disp);
+}
+
+void ecrire_png(const std::string &chemin, int zoom)
+{
+	const int w = theme::W * zoom, h = theme::H * zoom;
+	std::vector<uint8_t> rgb(w * h * 3);
+	for (int y = 0; y < h; ++y)
+		for (int x = 0; x < w; ++x) {
+			uint16_t p = g_image[(y / zoom) * theme::W + (x / zoom)];
+			uint8_t *d = &rgb[(y * w + x) * 3];
+			// RGB565 vers RGB888 : on répète les bits forts dans les faibles
+			// pour que le blanc 0xFFFF donne bien 255 et pas 248.
+			uint8_t r = (p >> 11) & 0x1F, g = (p >> 5) & 0x3F, b = p & 0x1F;
+			d[0] = (r << 3) | (r >> 2);
+			d[1] = (g << 2) | (g >> 4);
+			d[2] = (b << 3) | (b >> 2);
+		}
+	stbi_write_png(chemin.c_str(), w, h, 3, rgb.data(), w * 3);
+}
+
+
+// ---------------------------------------------------------------------------
+// CONTRÔLE DE MISE EN PAGE. Pour chaque texte et chaque icône de la page :
+//  - TRONQUÉ : le texte demande plus de place que sa boîte (points de
+//    suspension). Interdit avec les données normales ; permis avec les données
+//    longues seulement sur les textes marqués PEUT_TRONQUER.
+//  - DÉBORDE : la boîte sort de son parent ou de l'écran.
+//  - CHEVAUCHE : deux feuilles (texte ou icône) se recouvrent.
+//  - BORD : un texte à moins de 6 px du bord de sa carte. 6 px : la moitié de
+//    la marge de 12 de la grille ; en dessous, l'arrondi de 12 à 16 px des
+//    cartes mange visuellement le texte.
+// ---------------------------------------------------------------------------
+int g_defauts = 0;
+
+void signaler(const char *page, const char *type, const char *texte)
+{
+	std::printf("  [%s] %s : %s\n", page, type, texte);
+	++g_defauts;
+}
+
+void controler(lv_obj_t *ecran, const char *page, bool donnees_longues)
+{
+	std::vector<lv_obj_t *> feuilles;
+	// CIBLE : une zone touchable fait au moins 32 px de haut et de large, zone
+	// étendue comprise (32 px : environ 4 mm sur cet écran de 203 ppi, sous
+	// le doigt le plus fin ; Apple recommande 44 points sur iPhone).
+	std::function<void(lv_obj_t *)> cibles = [&](lv_obj_t *o) {
+		if (lv_obj_has_flag(o, EST_CIBLE)) {
+			lv_area_t a;
+			lv_obj_get_coords(o, &a);
+			const int32_t ext = o->spec_attr ? o->spec_attr->ext_click_pad : 0;
+			if (lv_area_get_height(&a) + 2 * ext < 32 || lv_area_get_width(&a) + 2 * ext < 32)
+				signaler(page, "CIBLE TROP PETITE", "(zone tactile)");
+		}
+		for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i)
+			cibles(lv_obj_get_child(o, i));
+	};
+	cibles(ecran);
+	std::function<void(lv_obj_t *)> parcourir = [&](lv_obj_t *o) {
+		const uint32_t n = lv_obj_get_child_count(o);
+		if (lv_obj_check_type(o, &lv_label_class) || lv_obj_check_type(o, &lv_image_class) ||
+		    lv_obj_has_flag(o, EST_POINT))
+			feuilles.push_back(o);
+		for (uint32_t i = 0; i < n; ++i)
+			parcourir(lv_obj_get_child(o, i));
+	};
+	parcourir(ecran);
+
+	// Feuilles dans une liste qui défile : seules celles entièrement visibles
+	// dans la fenêtre de la liste sont contrôlées ; les autres le sont dans
+	// les rendus défilés (milieu, fin). LVGL découpe ce qui dépasse.
+	auto visible = [](lv_obj_t *f) {
+		lv_area_t a;
+		lv_obj_get_coords(f, &a);
+		for (lv_obj_t *o = lv_obj_get_parent(f); o; o = lv_obj_get_parent(o)) {
+			if (lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE) &&
+			    (lv_obj_get_scroll_bottom(o) > 0 || lv_obj_get_scroll_top(o) > 0)) {
+				lv_area_t c;
+				lv_obj_get_coords(o, &c);
+				if (a.y1 < c.y1 || a.y2 > c.y2)
+					return false;
+			}
+		}
+		return true;
+	};
+	std::vector<lv_obj_t *> vues;
+	for (lv_obj_t *f : feuilles)
+		if (visible(f))
+			vues.push_back(f);
+	feuilles = vues;
+	for (lv_obj_t *f : feuilles) {
+		lv_area_t a, p;
+		lv_obj_get_coords(f, &a);
+		lv_obj_t *parent = lv_obj_get_parent(f);
+		lv_obj_get_coords(parent, &p);
+		const bool est_texte = lv_obj_check_type(f, &lv_label_class);
+		// Texte d'origine si le libellé est en mode DOT (gardé dans user_data
+		// par borner) : LVGL a réécrit le texte affiché avec « ... ».
+		const char *nom = lv_obj_has_flag(f, EST_POINT) ? "(point)"
+				  : !est_texte ? "(icône)"
+				  : lv_obj_get_user_data(f) ? static_cast<const char *>(lv_obj_get_user_data(f))
+							     : lv_label_get_text(f);
+
+		if (est_texte) {
+			// GLYPHE MANQUANT : chaque caractère doit exister dans la police
+			// ou dans sa chaîne de repli (sinon LVGL dessine un carré vide).
+			{
+				const lv_font_t *pf = lv_obj_get_style_text_font(f, 0);
+				uint32_t i = 0;
+				while (nom[i]) {
+					const uint32_t cp = lv_text_encoded_next(nom, &i);
+					if (cp == '\n' || cp == ' ')
+						continue;
+					lv_font_glyph_dsc_t g;
+					if (!lv_font_get_glyph_dsc(pf, &g, cp, 0)) {
+						char m[160];
+						std::snprintf(m, sizeof m, "U+%04X dans « %s »", cp, nom);
+						signaler(page, "GLYPHE MANQUANT", m);
+						break;
+					}
+				}
+			}
+			const lv_font_t *font = lv_obj_get_style_text_font(f, 0);
+			lv_point_t besoin;
+			lv_text_get_size(&besoin, nom, font, 0, lv_obj_get_style_text_line_space(f, 0), LV_COORD_MAX,
+					 LV_TEXT_FLAG_NONE);
+			// Texte à retour à la ligne, de largeur fixée : il ne peut pas être
+			// coupé en largeur ; sa hauteur est vérifiée par DÉBORDE et BORD.
+			const bool paragraphe = lv_label_get_long_mode(f) == LV_LABEL_LONG_WRAP &&
+						lv_obj_get_style_width(f, 0) != LV_SIZE_CONTENT;
+			if (!paragraphe && besoin.x > lv_area_get_width(&a) + 1) {
+				bool permis = donnees_longues && lv_obj_has_flag(f, PEUT_TRONQUER);
+				// Une adresse IP ne se tronque jamais, même marquée.
+				int points = 0, chiffres = 0;
+				for (const char *c = nom; *c; ++c) {
+					points += *c == '.';
+					chiffres += *c >= '0' && *c <= '9';
+				}
+				if (points >= 3 && chiffres >= 4)
+					permis = false;
+				if (!permis)
+					signaler(page, "TRONQUÉ", nom);
+			}
+		}
+		const bool dans_liste = lv_obj_has_flag(parent, LV_OBJ_FLAG_SCROLLABLE) &&
+					(lv_obj_get_scroll_bottom(parent) > 0 || lv_obj_get_scroll_top(parent) > 0);
+		if (a.x1 < p.x1 || a.x2 > p.x2 || (!dans_liste && (a.y1 < p.y1 || a.y2 > p.y2)))
+			signaler(page, "DÉBORDE DU PARENT", nom);
+		if (a.x1 < 0 || a.y1 < 0 || a.x2 >= theme::W || a.y2 >= theme::H)
+			signaler(page, "SORT DE L'ÉCRAN", nom);
+		// Règle BORD : sur le texte réellement dessiné (centré ou aligné dans sa
+		// boîte), et seulement dans les vraies cartes : parent arrondi d'au moins
+		// 12 px et haut d'au moins 32 px. Les pilules (segments, pastilles) ont
+		// volontairement 3 px de marge verticale.
+		if (est_texte && parent != ecran && lv_obj_get_style_bg_opa(parent, 0) > 0 &&
+		    lv_obj_get_style_radius(parent, 0) >= 12 && lv_obj_get_style_radius(parent, 0) != LV_RADIUS_CIRCLE &&
+		    lv_area_get_height(&p) >= 32) {
+			const lv_font_t *font = lv_obj_get_style_text_font(f, 0);
+			lv_point_t t;
+			lv_text_get_size(&t, nom, font, 0, lv_obj_get_style_text_line_space(f, 0), LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+			lv_area_t d = a;
+			const int32_t libre = lv_area_get_width(&a) - LV_MIN(t.x, lv_area_get_width(&a));
+			if (lv_obj_get_style_text_align(f, 0) == LV_TEXT_ALIGN_CENTER) {
+				d.x1 += libre / 2;
+				d.x2 -= libre - libre / 2;
+			}
+			const int32_t m = LV_MIN(LV_MIN(d.x1 - p.x1, p.x2 - d.x2), LV_MIN(d.y1 - p.y1, p.y2 - d.y2));
+			if (m < 6)
+				signaler(page, "BORD", nom);
+		}
+	}
+	for (size_t i = 0; i < feuilles.size(); ++i)
+		for (size_t j = i + 1; j < feuilles.size(); ++j) {
+			lv_area_t a, b, x;
+			lv_obj_get_coords(feuilles[i], &a);
+			lv_obj_get_coords(feuilles[j], &b);
+			// Une icône posée dans le même bouton flex qu'un texte ne le touche pas ;
+			// un recouvrement d'1 px dû à l'arrondi est ignoré.
+			x.x1 = LV_MAX(a.x1, b.x1); x.y1 = LV_MAX(a.y1, b.y1);
+			x.x2 = LV_MIN(a.x2, b.x2); x.y2 = LV_MIN(a.y2, b.y2);
+			// Intersection calculée ici : lv_area_intersect est privée en LVGL 9.2.
+			if (x.x2 - x.x1 >= 1 && x.y2 - x.y1 >= 1) {
+				const char *n1 = lv_obj_check_type(feuilles[i], &lv_label_class) ? lv_label_get_text(feuilles[i])
+					 : lv_obj_has_flag(feuilles[i], EST_POINT) ? "(point)" : "(icône)";
+				const char *n2 = lv_obj_check_type(feuilles[j], &lv_label_class) ? lv_label_get_text(feuilles[j])
+					 : lv_obj_has_flag(feuilles[j], EST_POINT) ? "(point)" : "(icône)";
+				char m[160];
+				std::snprintf(m, sizeof m, "« %s » et « %s »", n1, n2);
+				signaler(page, "CHEVAUCHE", m);
+			}
+		}
+}
+
+bool g_longues = false;
+
+void rendre(lv_obj_t *(*fabrique)(), const std::string &dossier, const char *nom)
+{
+	lv_obj_t *ecran = fabrique();
+	lv_screen_load(ecran);
+	for (int i = 0; i < 5; ++i) {
+		lv_tick_inc(20);
+		lv_timer_handler();
+	}
+	lv_obj_invalidate(ecran);
+	lv_refr_now(nullptr);
+	controler(ecran, nom, g_longues);
+	ecrire_png(dossier + "/" + nom + ".png", 1);
+	ecrire_png(dossier + "/" + nom + "@2x.png", 2);
+	lv_obj_delete(ecran);
+}
+
+// ---------------------------------------------------------------------------
+// TEST DE NAVIGATION. Un pointeur virtuel remplace l'écran tactile ; chaque
+// étape touche ou glisse, laisse tourner LVGL, puis vérifie la page affichée.
+// ---------------------------------------------------------------------------
+struct Doigt {
+	int32_t x = 0, y = 0;
+	bool pose = false;
+} g_doigt;
+
+void lire_doigt(lv_indev_t *, lv_indev_data_t *d)
+{
+	d->point.x = g_doigt.x;
+	d->point.y = g_doigt.y;
+	d->state = g_doigt.pose ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+// Laisse tourner LVGL `ms` millisecondes par pas de 10 ms. LVGL lit le
+// pointeur toutes les LV_DEF_REFR_PERIOD (1000/25 = 40 ms dans lv_conf.h).
+void attendre(int ms)
+{
+	for (int t = 0; t < ms; t += 10) {
+		lv_tick_inc(10);
+		lv_timer_handler();
+	}
+}
+
+void toucher(int32_t x, int32_t y)
+{
+	g_doigt = { x, y, true };
+	attendre(100);
+	g_doigt.pose = false;
+	attendre(300);
+}
+
+// Glissement de (x0, y0) à (x1, y1) en 8 pas de 35 ms : environ 280 ms, un
+// geste franc mais pas brusque.
+void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+	g_doigt = { x0, y0, true };
+	attendre(70);
+	for (int i = 1; i <= 8; ++i) {
+		g_doigt.x = x0 + (x1 - x0) * i / 8;
+		g_doigt.y = y0 + (y1 - y0) * i / 8;
+		attendre(35);
+	}
+	g_doigt.pose = false;
+	attendre(400);
+}
+
+int g_enregistrements = 0;
+int g_bascules = 0;
+void basculer_test() { ++g_bascules; }
+int g_luminosite_appliquee = -1;
+void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
+void luminosite_test(int v) { g_luminosite_appliquee = v; }
+
+int g_etape = 0;
+std::string g_dossier_nav;
+
+void verifier(bool ok, const char *quoi)
+{
+	++g_etape;
+	char nom[96];
+	std::snprintf(nom, sizeof nom, "%02d_%s", g_etape, nom_ecran(app_ecran()));
+	lv_refr_now(nullptr);
+	ecrire_png(g_dossier_nav + "/" + nom + "@2x.png", 2);
+	std::printf("  %s %02d %-44s -> %s\n", ok ? "ok  " : "ÉCHEC", g_etape, quoi, nom_ecran(app_ecran()));
+	if (!ok)
+		++g_defauts;
+}
+
+// La liste de la page Langue : l'enfant de l'écran qui a le plus d'enfants
+// (les textes ont aussi le drapeau SCROLLABLE dans LVGL, il ne suffit pas).
+lv_obj_t *liste_langues()
+{
+	lv_obj_t *e = lv_screen_active(), *r = nullptr;
+	for (uint32_t i = 0; i < lv_obj_get_child_count(e); ++i) {
+		lv_obj_t *c = lv_obj_get_child(e, i);
+		if (!r || lv_obj_get_child_count(c) > lv_obj_get_child_count(r))
+			r = c;
+	}
+	return r;
+}
+
+void test_navigation(const std::string &dossier)
+{
+	g_dossier_nav = dossier + "/navigation";
+	mkdir(g_dossier_nav.c_str(), 0755);
+	lv_indev_t *in = lv_indev_create();
+	lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
+	lv_indev_set_read_cb(in, lire_doigt);
+
+	langue_choisir(Langue::FR);
+	reglages_choisir(Reglages {});
+	Hote h;
+	h.enregistrer = enregistrer_test;
+	h.luminosite = luminosite_test;
+	h.basculer_sipeed = basculer_test;
+	h.animations = false;
+	app_demarrer(h);
+	attendre(100);
+	using theme::MARGE;
+	// Centres des tuiles de Réglages : 78 x 56, écarts de 6, départ (12, 38).
+	auto tuile = [](int i, int32_t &x, int32_t &y) {
+		x = MARGE + (i % 3) * 84 + 39;
+		y = 38 + (i / 3) * 62 + 28;
+	};
+	int32_t x, y;
+	verifier(app_ecran() == Ecran::ACCUEIL, "démarrage sur l'accueil");
+	glisser(220, 120, 60, 120);
+	verifier(app_ecran() == Ecran::ASSOCIER, "glisser à gauche : Associer");
+	glisser(220, 120, 60, 120);
+	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
+	glisser(220, 120, 60, 120);
+	verifier(app_ecran() == Ecran::REGLAGES, "glisser au bord : on reste");
+	tuile(8, x, y);
+	toucher(x, y);
+	verifier(app_ecran() == Ecran::PLUS, "tuile Plus");
+	toucher(135, 38 + 22);
+	verifier(app_ecran() == Ecran::LANGUE, "ligne Langue");
+	const int avant = g_enregistrements;
+	toucher(135, 38 + 20);
+	verifier(app_ecran() == Ecran::LANGUE && langue_actuelle() == Langue::EN && g_enregistrements == avant + 1,
+		 "choisir English : appliqué et enregistré");
+	glisser(135, 180, 135, 60);
+	attendre(600); // fin de l'inertie et de l'aimantation
+	lv_obj_t *liste = liste_langues();
+	const int32_t defile = liste ? lv_obj_get_scroll_y(liste) : -1;
+	verifier(app_ecran() == Ecran::LANGUE && langue_actuelle() == Langue::EN && defile > 0 && defile % 40 == 0,
+		 "faire défiler : rien choisi, arrêt sur une ligne entière");
+	// 4e ligne visible : celle d'indice défilement / 40 + 3 dans l'ordre affiché.
+	const Langue ordre[NB_LANGUES] = { Langue::EN, Langue::FR, Langue::ES, Langue::PT, Langue::DE,
+					   Langue::RU, Langue::UK, Langue::JA, Langue::ZH };
+	const Langue attendue = ordre[LV_MIN(defile / 40 + 3, NB_LANGUES - 1)];
+	toucher(135, 38 + 3 * 40 + 20);
+	lv_obj_t *liste2 = liste_langues();
+	int rang = 0;
+	while (rang < NB_LANGUES && ordre[rang] != attendue)
+		++rang;
+	const int32_t y_ligne = rang * 40 - (liste2 ? lv_obj_get_scroll_y(liste2) : 0);
+	verifier(langue_actuelle() == attendue && y_ligne >= 0 && y_ligne + 40 <= 160,
+		 "toucher la 4e ligne : cette langue, coche visible");
+	glisser(135, 60, 135, 200);
+	attendre(600);
+	toucher(135, 38 + 20);
+	verifier(langue_actuelle() == Langue::EN, "remonter la liste, toucher English");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::PLUS, "chevron : retour à Plus");
+	// Plus (boîtier) : Langue, Interface Sipeed, À propos ; lignes de 44 px.
+	toucher(135, 38 + 44 + 22);
+	verifier(app_ecran() == Ecran::BASCULER, "ligne Interface Sipeed : confirmation");
+	toucher(70, 192 + 20);
+	verifier(app_ecran() == Ecran::PLUS && g_bascules == 0, "Annuler : retour, rien basculé");
+	toucher(135, 38 + 44 + 22);
+	toucher(200, 192 + 20);
+	verifier(app_ecran() == Ecran::BASCULER && g_bascules == 1, "Basculer : demande transmise au boîtier");
+	toucher(30, 18);
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::REGLAGES, "glisser à droite : retour aux Réglages");
+	tuile(5, x, y);
+	toucher(x, y);
+	verifier(app_ecran() == Ecran::ECRAN, "tuile Écran");
+	// Segment « 5 min » : rail de 218 px à (26, 154), segments de 71 px.
+	toucher(MARGE + 14 + 2 + 71 + 35, 116 + 38 + 14);
+	verifier(app_ecran() == Ecran::ECRAN && reglages().veille == 1, "veille après 5 min : choisie");
+	// Curseur : de 36 à 234 ; la valeur 70 est à 36 + (70 - 20) / 80 x 198 = 160.
+	glisser(160, 38 + 49, 40, 38 + 49);
+	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite < 30 && g_luminosite_appliquee == reglages().luminosite,
+		 "curseur vers la gauche : luminosité baissée");
+	toucher(30, 18);
+	tuile(0, x, y);
+	toucher(x, y);
+	verifier(app_ecran() == Ecran::WIFI, "tuile Wi-Fi");
+	glisser(60, 120, 220, 120);
+	glisser(60, 120, 220, 120);
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
+	toucher(135, 90);
+	verifier(app_ecran() == Ecran::ASSOCIER, "carte « aucun ordinateur » : Associer");
+	reglages_choisir(Reglages { reglages().luminosite, 0 });
+	lv_tick_inc(61000);
+	app_tic();
+	attendre(100);
+	verifier(app_ecran() == Ecran::VEILLE && g_luminosite_appliquee == 20, "61 s sans toucher : veille à 20 %");
+	toucher(135, 120);
+	verifier(app_ecran() == Ecran::ASSOCIER && g_luminosite_appliquee == reglages().luminosite,
+		 "toucher : réveil, page et luminosité rétablies");
+	lv_indev_delete(in);
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	const std::string dossier = argc > 1 ? argv[1] : ".";
+	lv_init();
+	lv_display_t *disp = lv_display_create(theme::W, theme::H);
+	lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+	static std::vector<uint8_t> tampon(theme::W * theme::H * 2);
+	lv_display_set_buffers(disp, tampon.data(), nullptr, tampon.size(), LV_DISPLAY_RENDER_MODE_FULL);
+	lv_display_set_flush_cb(disp, flush);
+
+	// Instant figé pour des rendus reproductibles : samedi 28 novembre 2026, 10:42.
+	std::tm m {};
+	m.tm_year = 2026 - 1900;
+	m.tm_mon = 10;
+	m.tm_mday = 28;
+	m.tm_hour = 10;
+	m.tm_min = 42;
+	m.tm_isdst = -1;
+	horloge_fixer(std::mktime(&m));
+
+	// Chaque page dans chaque langue, avec quatre jeux de données.
+	const char *codes[NB_LANGUES] = { "en", "fr", "es", "zh", "pt", "de", "ru", "uk", "ja" };
+	const Donnees normales = { "macOS 27", "MacBook Pro", "192.168.1.42", "brew upgrade --cask obs", "Maison-5G", nullptr };
+	const Donnees longues = {
+		"macOS 27.2.1 Tahoe (26B131)",
+		"Mac Studio de la salle de montage",
+		"192.168.100.254",
+		"brew upgrade --cask obs visual-studio-code",
+		"Livebox-Fibre-Maison-Etage2-5GHz",  // 32 octets, le maximum 802.11
+		"iPhone 17 Pro Max de Emmanuel",
+	};
+	// Ce que montre le boîtier au premier démarrage : réseau connu, aucun
+	// ordinateur ni appareil associé, fonctions non branchées masquées.
+	const Donnees boitier = { "", "", "192.168.1.42", "", "Maison-5G", "", false };
+	// Boîtier sans réseau : IP et Wi-Fi inconnus.
+	const Donnees hors_reseau = { "", "", "", "", "", "", false };
+	struct Jeu {
+		const char *prefixe;
+		const Donnees *d;
+		bool longues;
+	};
+	const Jeu jeux[4] = { { "", &normales, false }, { "longues_", &longues, true },
+			      { "boitier_", &boitier, false }, { "hors_reseau_", &hors_reseau, false } };
+	for (const Jeu &j : jeux) {
+		g_longues = j.longues;
+		donnees_choisir(*j.d);
+		for (int l = 0; l < NB_LANGUES; ++l) {
+			langue_choisir(static_cast<Langue>(l));
+			std::printf("%s, données %s\n", codes[l], j.prefixe[0] ? j.prefixe : "normales");
+			const std::string d = dossier + "/" + j.prefixe + codes[l];
+			mkdir(d.c_str(), 0755);
+			rendre(page_accueil, d, "1_accueil");
+			rendre(page_agent, d, "2_agent");
+			rendre(page_associer, d, "3_associer");
+			rendre(page_reglages, d, "4_reglages");
+			rendre(page_wifi, d, "5_wifi");
+			rendre(page_veille, d, "6_veille");
+			rendre(page_plus, d, "7_plus");
+			rendre(page_langue, d, "8_langue");
+			rendre(page_langue_milieu, d, "8_langue_milieu");
+			rendre(page_langue_fin, d, "8_langue_fin");
+			rendre(page_maj, d, "9_mises_a_jour");
+			rendre(page_ecran, d, "10_ecran");
+			rendre(page_a_propos, d, "11_a_propos");
+			rendre(page_basculer, d, "12_basculer");
+		}
+	}
+	std::printf("navigation (données du boîtier, français)\n");
+	donnees_choisir(boitier);
+	test_navigation(dossier);
+	std::printf("%d défaut(s)\n", g_defauts);
+	return g_defauts == 0 ? 0 : 1;
+}

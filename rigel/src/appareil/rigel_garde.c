@@ -1,0 +1,165 @@
+/* rigel_garde.c
+ * Garde-fou de Rigel. Installé à la place de /kvmcomm/ui/kvm_ui ; l'interface
+ * de Sipeed est gardée à côté sous le nom kvm_ui.sipeed.
+ *
+ * Pourquoi un programme et pas un script : kvmcomm.sh vérifie toutes les 2 s
+ * que l'interface tourne avec pgrep -f "^/var/lib/nanokvm-runtime/kvmcomm/ui/kvm_ui$" ;
+ * la ligne de commande doit être exactement ce chemin. Un script deviendrait
+ * « /bin/sh .../kvm_ui » : kvmcomm le croirait mort, le relancerait, et au
+ * 3e lancement il s'arrêterait en coupant aussi la capture vidéo (kvm_vin).
+ *
+ * Fonctionnement :
+ *  1. Ce processus garde argv[0] (le chemin attendu) et lance Rigel comme
+ *     processus enfant.
+ *  2. Si Rigel s'arrête dans la minute qui suit son lancement, ce processus
+ *     se remplace par l'interface de Sipeed (execv, même PID, même argv[0]) :
+ *     pour kvmcomm, l'interface n'a jamais cessé de tourner. Le repli dure
+ *     jusqu'au prochain redémarrage (marqueur dans /run, effacé au démarrage).
+ *  3. Après une minute de bon fonctionnement, un arrêt de Rigel le relance,
+ *     au plus 3 fois, puis repli sur Sipeed.
+ *  4. Le fichier /var/lib/rigel/desactive force l'interface de Sipeed.
+ *  5. Le fichier /run/rigel-sipeed (posé par le bouton de Rigel ou par
+ *     basculer.sh) fait passer sur Sipeed dès que Rigel s'arrête, sans que le
+ *     service soit redémarré : la vidéo ne s'interrompt pas.
+ */
+#include <errno.h>
+#include <signal.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+/* Chemins remplaçables à la compilation (-DRIGEL=...) pour le test sur PC. */
+#ifndef RIGEL
+#define RIGEL "/var/lib/rigel/rigel_ui"
+#endif
+#ifndef SIPEED
+#define SIPEED "/kvmcomm/ui/kvm_ui.sipeed"
+#endif
+#ifndef DESACTIVE
+#define DESACTIVE "/var/lib/rigel/desactive"
+#endif
+#ifndef REPLI
+#define REPLI "/run/rigel-repli"
+#endif
+/* Bascule demandée par l'utilisateur (Réglages, Plus, Interface Sipeed, ou
+ * basculer.sh sipeed) : jusqu'au prochain redémarrage, /run étant vidé au
+ * démarrage. Distincte de REPLI, qui note un plantage. */
+#ifndef DEMANDE
+#define DEMANDE "/run/rigel-sipeed"
+#endif
+/* Une minute : un plantage au démarrage (police, écran, configuration) se
+ * produit dans les premières secondes ; au delà, c'est un incident isolé. */
+#ifndef DEMARRAGE_S
+#define DEMARRAGE_S 60
+#endif
+#define RELANCES_MAX 3
+
+/* Chaîne cherchée par les scripts d'installation pour reconnaître le garde
+ * (on ne lance jamais kvm_ui pour savoir ce qu'il est). */
+__attribute__((used)) const char MARQUEUR[] = "RIGEL_GARDE_MARQUEUR_1";
+
+static volatile pid_t enfant = 0;
+static volatile sig_atomic_t arret = 0;
+
+static void sur_signal(int s)
+{
+	arret = 1;
+	if (enfant > 0)
+		kill(enfant, s);
+}
+
+static int existe(const char *p)
+{
+	struct stat st;
+	return stat(p, &st) == 0;
+}
+
+static void journal(const char *m)
+{
+	fprintf(stderr, "rigel_garde: %s\n", m);
+	fflush(stderr);
+}
+
+static void sipeed(char **argv)
+{
+	journal("switching to Sipeed's interface");
+	signal(SIGTERM, SIG_DFL);
+	signal(SIGINT, SIG_DFL);
+	/* argv inchangé : argv[0] reste le chemin que kvmcomm surveille. */
+	execv(SIPEED, argv);
+	fprintf(stderr, "rigel_garde: execv %s failed: %s\n", SIPEED, strerror(errno));
+	_exit(1);
+}
+
+int main(int argc, char **argv)
+{
+	(void)argc;
+	(void)MARQUEUR[0];
+	if (existe(DESACTIVE)) {
+		journal("Rigel disabled (" DESACTIVE ")");
+		sipeed(argv);
+	}
+	if (existe(DEMANDE)) {
+		journal("Sipeed's interface requested (" DEMANDE ")");
+		sipeed(argv);
+	}
+	if (existe(REPLI)) {
+		journal("fallback already chosen since boot (" REPLI ")");
+		sipeed(argv);
+	}
+	if (access(RIGEL, X_OK) != 0) {
+		journal(RIGEL " missing or not executable");
+		sipeed(argv);
+	}
+
+	signal(SIGTERM, sur_signal);
+	signal(SIGINT, sur_signal);
+	int relances = 0;
+	for (;;) {
+		const time_t debut = time(NULL);
+		const pid_t p = fork();
+		if (p < 0) {
+			journal("fork failed");
+			sipeed(argv);
+		}
+		if (p == 0) {
+			signal(SIGTERM, SIG_DFL);
+			signal(SIGINT, SIG_DFL);
+			char *const args[] = { (char *)RIGEL, NULL };
+			execv(RIGEL, args);
+			_exit(127);
+		}
+		enfant = p;
+		int etat = 0;
+		while (waitpid(p, &etat, 0) < 0 && errno == EINTR)
+			;
+		enfant = 0;
+		/* Un signal reçu par le garde vient toujours de l'arrêt du service
+		 * (kvmcomm, systemd) : on s'arrête, même si une bascule est notée.
+		 * basculer.sh n'arrête que rigel_ui, jamais le garde. */
+		if (arret)
+			return 0;
+		if (existe(DEMANDE) || existe(DESACTIVE)) {
+			journal("Rigel stopped to switch to Sipeed's interface");
+			sipeed(argv);
+		}
+		const long duree = (long)(time(NULL) - debut);
+		char m[128];
+		if (WIFSIGNALED(etat))
+			snprintf(m, sizeof m, "Rigel killed by signal %d after %ld s", WTERMSIG(etat), duree);
+		else
+			snprintf(m, sizeof m, "Rigel exited with code %d after %ld s", WEXITSTATUS(etat), duree);
+		journal(m);
+		if (duree < DEMARRAGE_S || ++relances >= RELANCES_MAX) {
+			FILE *f = fopen(REPLI, "w");
+			if (f) {
+				fprintf(f, "%s\n", m);
+				fclose(f);
+			}
+			sipeed(argv);
+		}
+	}
+}

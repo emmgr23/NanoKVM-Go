@@ -1,0 +1,842 @@
+// pages.cpp
+// Pages de l'interface tactile Rigel. Rendu exact sur l'écran réel (même
+// LVGL 9.2, même lv_conf.h que kvm_ui, même canevas 270 x 240). Les pages ne
+// décident rien : un toucher appelle l'actionneur branché par app.cpp.
+#include "pages.hpp"
+
+#include <initializer_list>
+#include <vector>
+#include "theme.hpp"
+#include "../icons/icons.h"
+#include "i18n.hpp"
+
+#include <cstdio>
+
+using namespace theme;
+
+namespace {
+Donnees g_d = { "macOS 27", "MacBook Pro", "192.168.1.42", "brew upgrade --cask obs", "Maison-5G", nullptr };
+Reglages g_r;
+Actionneur g_act = nullptr;
+const char *nom_appareil() { return g_d.appareil ? g_d.appareil : tr(T::NOM_IPHONE); }
+bool vide(const char *t) { return !t || !*t; }
+// Tiret long affiché pour une valeur inconnue (une IP absente, un réseau non trouvé).
+const char *ou_tiret(const char *t) { return vide(t) ? "\xE2\x80\x94" : t; }
+
+// Texte borné à une ligne de largeur `w`, points de suspension au delà.
+// La hauteur suit la police : une ligne exactement.
+lv_obj_t *borner(lv_obj_t *l, int32_t w)
+{
+	const lv_font_t *f = lv_obj_get_style_text_font(l, 0);
+	// Texte d'origine gardé à côté : en mode DOT, LVGL réécrit le texte du
+	// libellé avec les points de suspension, le contrôle doit mesurer l'original.
+	lv_obj_set_user_data(l, lv_strdup(lv_label_get_text(l)));
+	lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+	lv_obj_set_size(l, w, lv_font_get_line_height(f));
+	lv_obj_add_flag(l, PEUT_TRONQUER);
+	return l;
+}
+} // namespace
+
+void donnees_choisir(const Donnees &d) { g_d = d; }
+void reglages_choisir(const Reglages &r) { g_r = r; }
+const Reglages &reglages() { return g_r; }
+void actions_brancher(Actionneur a) { g_act = a; }
+
+namespace {
+
+// Objet nu : ni bordure, ni marge interne, ni défilement. Toute la mise en
+// page est explicite, au pixel, parce que l'écran est minuscule.
+lv_obj_t *boite(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, lv_color_t c, int32_t r)
+{
+	lv_obj_t *o = lv_obj_create(p);
+	lv_obj_remove_style_all(o);
+	lv_obj_set_pos(o, x, y);
+	lv_obj_set_size(o, w, h);
+	lv_obj_set_style_bg_color(o, c, 0);
+	lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+	lv_obj_set_style_radius(o, r, 0);
+	lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+	// Pas cliquable par défaut : seules les zones marquées par cible() captent
+	// le doigt, sinon un filet ou un point volerait le toucher d'un bouton.
+	lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+	return o;
+}
+
+// Rend un objet touchable : action à l'appui relâché, fond éclairci pendant
+// l'appui (retour immédiat sous le doigt, comme une cellule d'iOS).
+void sur_clic(lv_event_t *e)
+{
+	if (!g_act)
+		return;
+	const intptr_t code = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
+	g_act(static_cast<Action>(code >> 16), static_cast<int>(code & 0xFFFF));
+}
+
+lv_obj_t *cible(lv_obj_t *o, Action a, int argument = 0, lv_color_t appui = surface2())
+{
+	lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(o, EST_CIBLE);
+	lv_obj_set_style_bg_color(o, appui, LV_STATE_PRESSED);
+	lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_STATE_PRESSED);
+	const intptr_t code = (static_cast<intptr_t>(a) << 16) | (argument & 0xFFFF);
+	lv_obj_add_event_cb(o, sur_clic, LV_EVENT_CLICKED, reinterpret_cast<void *>(code));
+	return o;
+}
+
+// Zone tactile transparente, posée AVANT les textes qu'elle couvre (dessinée dessous).
+lv_obj_t *zone(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, Action a, int argument = 0)
+{
+	lv_obj_t *z = boite(p, x, y, w, h, surface(), r);
+	lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, 0);
+	return cible(z, a, argument);
+}
+
+lv_obj_t *texte_(lv_obj_t *p, const char *t, const lv_font_t *f, lv_color_t c, int32_t x, int32_t y)
+{
+	lv_obj_t *l = lv_label_create(p);
+	lv_label_set_text(l, t);
+	lv_obj_set_style_text_font(l, f, 0);
+	lv_obj_set_style_text_color(l, c, 0);
+	lv_obj_set_pos(l, x, y);
+	return l;
+}
+
+lv_obj_t *icone(lv_obj_t *p, const lv_image_dsc_t *img, lv_color_t c, int32_t x, int32_t y)
+{
+	lv_obj_t *i = lv_image_create(p);
+	lv_image_set_src(i, img);
+	lv_obj_set_style_image_recolor(i, c, 0);
+	lv_obj_set_style_image_recolor_opa(i, LV_OPA_COVER, 0);
+	lv_obj_set_pos(i, x, y);
+	return i;
+}
+
+lv_obj_t *point(lv_obj_t *p, lv_color_t c, int32_t x, int32_t y, int32_t d)
+{
+	lv_obj_t *o = boite(p, x, y, d, d, c, LV_RADIUS_CIRCLE);
+	lv_obj_add_flag(o, EST_POINT);
+	return o;
+}
+
+lv_obj_t *ecran_vide()
+{
+	lv_obj_t *s = lv_obj_create(nullptr);
+	lv_obj_remove_style_all(s);
+	lv_obj_set_style_bg_color(s, fond(), 0);
+	lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+	lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+	return s;
+}
+
+// Barre d'état : heure à gauche, état des liens à droite (Wi-Fi, câble vers
+// la cible, appareil connecté). 14 px d'icône, 8 px d'écart.
+void barre_etat(lv_obj_t *s, bool app_connectee)
+{
+	texte_(s, heure_texte(), F_600_13(), texte(), MARGE, 8);
+	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE - 14 - 22 - 22, 9);
+	icone(s, &ic_cable_s, texte2(), W - MARGE - 14 - 22, 9);
+	icone(s, &ic_phone_s, app_connectee ? vert() : texte3(), W - MARGE - 14, 9);
+}
+
+// Points de pagination : la page active est une pilule de 14 px, les autres
+// des points de 4 px. 4 pages au premier niveau.
+void pagination(lv_obj_t *s, int actif, int total)
+{
+	const int32_t gap = 6, d = 4, large = 14;
+	int32_t largeur = (total - 1) * (d + gap) + large;
+	int32_t x = (W - largeur) / 2;
+	for (int i = 0; i < total; ++i) {
+		int32_t w = i == actif ? large : d;
+		boite(s, x, H - 10, w, d, i == actif ? texte() : texte3(), LV_RADIUS_CIRCLE);
+		x += w + gap;
+	}
+}
+
+// Pastille de canal : point d'état + nom. Active = texte clair et point vert.
+lv_obj_t *pastille(lv_obj_t *p, const char *nom, bool active, int32_t x, int32_t y)
+{
+	lv_obj_t *c = boite(p, x, y, 0, 22, active ? surface2() : surface(), 11);
+	lv_obj_set_width(c, LV_SIZE_CONTENT);
+	lv_obj_set_style_border_width(c, 1, 0);
+	lv_obj_set_style_border_color(c, active ? filet() : surface2(), 0);
+	lv_obj_set_style_pad_left(c, 9, 0);
+	lv_obj_set_style_pad_right(c, 10, 0);
+	point(c, active ? vert() : texte3(), 0, 8, 6);
+	texte_(c, nom, F_600_13(), active ? texte() : texte3(), 11, 3);
+	return c;
+}
+
+// Bouton : icône et libellé centrés ensemble, 8 px d'écart, par flex.
+// Le contenu garde au moins 10 px de chaque côté (le contrôle de bord en exige 6).
+// Si un libellé est trop long dans une langue (« Разрешить » en russe sur un
+// demi-bouton de 119 px), le texte passe de 15 à 13 px ; s'il ne tient toujours
+// pas, l'icône disparaît. Les boutons d'une même rangée décident ensemble :
+// on passe tous leurs libellés dans `voisins`, pour qu'ils aient la même taille
+// de texte et tous une icône, ou aucun.
+struct Gabarit {
+	const lv_font_t *police;
+	bool icone;
+};
+
+Gabarit gabarit(int32_t w, const lv_image_dsc_t *ic, std::initializer_list<const char *> libelles)
+{
+	const int32_t place = w - 2 * 10;
+	const int32_t icone_w = static_cast<int32_t>(ic->header.w) + 8;
+	auto tient = [&](const lv_font_t *f, int32_t avec) {
+		for (const char *t : libelles)
+			if (avec + lv_text_get_width(t, lv_strlen(t), f, 0) > place)
+				return false;
+		return true;
+	};
+	if (tient(F_600_15(), icone_w))
+		return { F_600_15(), true };
+	if (tient(F_600_13(), icone_w))
+		return { F_600_13(), true };
+	return { F_600_13(), false };
+}
+
+lv_obj_t *bouton(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, lv_color_t bg, lv_color_t fg,
+		 const lv_image_dsc_t *ic, const char *t, std::initializer_list<const char *> voisins = {})
+{
+	std::vector<const char *> tous(voisins);
+	tous.push_back(t);
+	// On teste chaque libellé de la rangée et on garde le gabarit le plus contraint.
+	Gabarit g = { F_600_15(), true };
+	for (const char *u : tous) {
+		const Gabarit gu = gabarit(w, ic, { u });
+		if (gu.police == F_600_13())
+			g.police = F_600_13();
+		if (!gu.icone)
+			g.icone = false;
+	}
+	lv_obj_t *b = boite(p, x, y, w, h, bg, RAYON_PETIT);
+	lv_obj_set_flex_flow(b, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(b, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_column(b, 8, 0);
+	if (g.icone) {
+		lv_obj_t *i = lv_image_create(b);
+		lv_image_set_src(i, ic);
+		lv_obj_set_style_image_recolor(i, fg, 0);
+		lv_obj_set_style_image_recolor_opa(i, LV_OPA_COVER, 0);
+	}
+	lv_obj_t *l = lv_label_create(b);
+	lv_label_set_text(l, t);
+	lv_obj_set_style_text_font(l, g.police, 0);
+	lv_obj_set_style_text_color(l, fg, 0);
+	return b;
+}
+
+} // namespace
+
+// 1. ACCUEIL : la machine pilotée, comment on lui parle, qui est connecté.
+lv_obj_t *page_accueil()
+{
+	lv_obj_t *s = ecran_vide();
+	barre_etat(s, !vide(nom_appareil()));
+
+	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
+	if (vide(g_d.machine)) {
+		// Aucun ordinateur connu : on le dit, et toute la carte mène à
+		// l'association, au lieu d'afficher un nom inventé.
+		cible(c, Action::OUVRIR_ASSOCIER);
+		icone(c, &ic_monitor, texte3(), 14, 14);
+		texte_(c, tr(T::AUCUNE_MACHINE), F_700_22(), texte(), 14, 38);
+		texte_(c, tr(T::AUCUNE_MACHINE_AIDE), F_500_12(), texte2(), 14, 68);
+		icone(c, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+	} else {
+		icone(c, &ic_monitor, texte2(), 14, 14);
+		// Carte de 246 px, 14 de marge de chaque côté : 218 px pour le nom.
+		borner(texte_(c, g_d.systeme, F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 14);
+		borner(texte_(c, g_d.machine, F_700_22(), texte(), 14, 38), W - 2 * MARGE - 28);
+		char ligne[64];
+		std::snprintf(ligne, sizeof ligne, "3456 x 2234  \xC2\xB7  60 %s  \xC2\xB7  H.265", tr(T::IPS));
+		texte_(c, ligne, F_500_12(), texte2(), 14, 66);
+		lv_obj_t *t = pastille(c, tr(T::CANAL_TEXTE), true, 14, 88);
+		lv_obj_update_layout(t);
+		pastille(c, tr(T::CANAL_VISION), false, 14 + lv_obj_get_width(t) + 6, 88);
+	}
+
+	// Une carte, deux lignes de 29 px (légende à gauche, valeur à droite),
+	// comme les réglages d'iOS : chaque valeur dispose de presque toute la
+	// largeur. L'IP n'est jamais tronquée ; le nom de l'appareil prend le reste.
+	const int32_t wc = W - 2 * MARGE;
+	// 58 px : deux lignes de 29 ; 6 px de marge haute et basse (contrôle BORD).
+	lv_obj_t *a = boite(s, MARGE, 162, wc, 58, surface(), RAYON_PETIT);
+	lv_obj_set_style_clip_corner(a, true, 0);
+	struct Ligne {
+		const lv_image_dsc_t *ic;
+		lv_color_t teinte;
+		const char *legende, *valeur;
+		bool tronquable;
+		lv_color_t couleur_valeur;
+	};
+	// Sans appareil connecté, la seconde ligne propose l'association (un toucher
+	// ouvre la page du QR code) au lieu d'un nom.
+	const bool sans_appareil = vide(nom_appareil());
+	const Ligne lignes[2] = {
+		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte() },
+		sans_appareil ? Ligne { &ic_phone_s, texte3(), "KVM Remote", tr(T::ASSOCIER), false, accent() }
+			      : Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte() },
+	};
+	// Toute la carte (58 px) mène à l'association : une ligne de 29 px serait
+	// sous les 32 px d'une cible au doigt.
+	if (sans_appareil)
+		cible(a, Action::OUVRIR_ASSOCIER);
+	for (int i = 0; i < 2; ++i) {
+		const int32_t y = i * 29;
+		icone(a, lignes[i].ic, lignes[i].teinte, 12, y + 7);
+		lv_obj_t *leg = texte_(a, lignes[i].legende, F_500_12(), texte3(), 32, y + 7);
+		lv_obj_update_layout(leg);
+		// Valeur : depuis la fin de la légende + 12 px jusqu'au bord - 12 px.
+		const int32_t x0 = 32 + lv_obj_get_width(leg) + 12;
+		// y + 6 : 6 px sous le haut de la carte, la marge minimale du contrôle.
+		lv_obj_t *v = texte_(a, lignes[i].valeur, F_600_13(), lignes[i].couleur_valeur, 0, y + 6);
+		if (lignes[i].tronquable)
+			borner(v, wc - 12 - x0);
+		lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_RIGHT, 0);
+		lv_obj_update_layout(v);
+		lv_obj_set_x(v, wc - 12 - lv_obj_get_width(v));
+	}
+	boite(a, 32, 29, wc - 44, 1, filet(), 0);
+
+	// Trois pages au premier niveau : Accueil, Associer, Réglages. On passe de
+	// l'une à l'autre en glissant ; l'écran Agent apparaît par dessus quand
+	// une demande arrive.
+	pagination(s, 0, 3);
+	return s;
+}
+
+// 2. AGENT : une demande d'autorisation, approuvable sur le boîtier même.
+lv_obj_t *page_agent()
+{
+	lv_obj_t *s = ecran_vide();
+	barre_etat(s, true);
+
+	// Carte 34 à 170, boutons 178 à 222 : la pagination commence à 230.
+	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 136, surface(), RAYON);
+	icone(c, &ic_sparkles_s, accent(), 14, 14);
+	texte_(c, tr(T::AGENT_TITRE), F_600_13(), texte(), 36, 14);
+	borner(texte_(c, tr(T::AGENT_ORIGINE), F_500_11(), texte3(), 14, 34), W - 2 * MARGE - 28);
+
+	// La commande à autoriser s'affiche sur DEUX lignes (environ 46 caractères
+	// en JetBrains Mono 12) : on n'approuve pas une commande qu'on ne voit pas.
+	// Au delà, points de suspension ; la commande complète reste dans l'app.
+	lv_obj_t *cmd = boite(c, 10, 54, W - 2 * MARGE - 20, 52, surface2(), 10);
+	texte_(cmd, "$", &mono_500_12, texte3(), 10, 10);
+	lv_obj_t *t = texte_(cmd, g_d.commande, &mono_500_12, texte(), 24, 10);
+	lv_obj_set_user_data(t, lv_strdup(g_d.commande));
+	lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
+	lv_obj_set_size(t, W - 2 * MARGE - 20 - 34, 2 * lv_font_get_line_height(&mono_500_12) + 2);
+	lv_obj_set_style_text_line_space(t, 2, 0);
+	lv_obj_add_flag(t, PEUT_TRONQUER);
+
+	icone(c, &ic_shield_s, ambre(), 14, 114);
+	texte_(c, tr(T::AGENT_RISQUE), F_500_12(), texte2(), 34, 113);
+
+	const int32_t w2 = (W - 2 * MARGE - 10) / 2;
+	cible(bouton(s, MARGE, 178, w2, 44, surface2(), texte(), &ic_x, tr(T::REFUSER), { tr(T::AUTORISER) }),
+	      Action::REFUSER, 0, surface());
+	cible(bouton(s, MARGE + w2 + 10, 178, w2, 44, texte(), fond(), &ic_check, tr(T::AUTORISER), { tr(T::REFUSER) }),
+	      Action::AUTORISER, 0, texte2());
+	// Pas de points de pagination : l'écran Agent passe par dessus les pages,
+	// il ne fait pas partie de celles qu'on parcourt en glissant.
+	return s;
+}
+
+// 3. ASSOCIER : un QR code que l'app KVM Remote lit pour se configurer seule
+// (adresse, empreinte du certificat, jeton d'association).
+lv_obj_t *page_associer()
+{
+	lv_obj_t *s = ecran_vide();
+	barre_etat(s, false);
+
+	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 184, surface(), RAYON);
+	// QR : 104 px de modules dans un carré blanc de 120, 8 px de marge
+	// blanche, le minimum que les lecteurs exigent autour du code.
+	lv_obj_t *fondqr = boite(c, 12, 32, 120, 120, lv_color_hex(0xFFFFFF), 12);
+	lv_obj_t *qr = lv_qrcode_create(fondqr);
+	lv_qrcode_set_size(qr, 104);
+	lv_qrcode_set_dark_color(qr, lv_color_hex(0x000000));
+	lv_qrcode_set_light_color(qr, lv_color_hex(0xFFFFFF));
+	// Démo : le QR d'association dessiné (protocole pas encore écrit).
+	// Boîtier : le QR ouvre la fiche App Store de KVM Remote, et l'adresse du
+	// boîtier, à ajouter dans l'app, est écrite en bas de la carte.
+	const char *charge = g_d.demo ? "kvmremote://pair?h=192.168.1.42&fp=4f1c9a&t=8F2K41Q" : URL_APP;
+	lv_qrcode_update(qr, charge, lv_strlen(charge));
+	lv_obj_set_pos(qr, 8, 8);
+
+	texte_(c, tr(T::ASSOCIER), F_600_18(), texte(), 144, 32);
+	if (g_d.demo) {
+		lv_obj_t *l = texte_(c, tr(T::ASSOCIER_AIDE), F_500_12(), texte2(), 144, 58);
+		lv_obj_set_style_text_line_space(l, 2, 0);
+		texte_(c, tr(T::CODE), F_500_11(), texte3(), 144, 104);
+		texte_(c, "8F2K 41Q", &mono_500_12, texte(), 144, 120);
+		icone(c, &ic_lock_s, texte3(), 12, 162);
+		texte_(c, tr(T::ASSOCIER_PIED), F_500_11(), texte3(), 32, 162);
+	} else {
+		lv_obj_t *l = texte_(c, tr(T::APP_INSTALLER), F_500_12(), texte2(), 144, 58);
+		lv_obj_set_style_text_line_space(l, 2, 0);
+		lv_obj_t *l2 = texte_(c, tr(T::APP_AJOUTER), F_500_12(), texte3(), 144, 100);
+		lv_obj_set_style_text_line_space(l2, 2, 0);
+		// Adresse en entier, jamais tronquée (15 caractères au plus).
+		icone(c, &ic_wifi_s, texte3(), 12, 162);
+		lv_obj_t *leg = texte_(c, tr(T::ADRESSE), F_500_11(), texte3(), 32, 162);
+		lv_obj_update_layout(leg);
+		texte_(c, ou_tiret(g_d.ip), F_600_13(), texte(), 32 + lv_obj_get_width(leg) + 8, 160);
+	}
+	pagination(s, 1, 3);
+	return s;
+}
+
+// 4. RÉGLAGES : neuf tuiles, un point vert pour ce qui est actif.
+lv_obj_t *page_reglages()
+{
+	lv_obj_t *s = ecran_vide();
+	texte_(s, tr(T::REGLAGES), F_600_18(), texte(), MARGE, 6);
+	lv_obj_t *hr = texte_(s, heure_texte(), F_600_13(), texte2(), 0, 9);
+	lv_obj_update_layout(hr);
+	lv_obj_set_x(hr, W - MARGE - lv_obj_get_width(hr));
+
+	struct Tuile {
+		const lv_image_dsc_t *ic;
+		const char *nom;
+		bool actif;
+		Action action; // RETOUR = pas encore de page derrière cette tuile
+	};
+	const Action rien = Action::RETOUR;
+	const Tuile tuiles[9] = {
+		{ &ic_wifi, tr(T::T_WIFI), true, Action::OUVRIR_WIFI },	{ &ic_usb, tr(T::T_USB), true, rien },
+		{ &ic_terminal, tr(T::T_SSH), true, rien },		{ &ic_sparkles, tr(T::T_IA), true, rien },
+		{ &ic_history, tr(T::T_MEMOIRE), false, rien },		{ &ic_sun, tr(T::T_ECRAN), false, Action::OUVRIR_ECRAN },
+		{ &ic_globe, tr(T::T_DISTANCE), true, rien },		{ &ic_grid, tr(T::T_APPS), false, rien },
+		{ &ic_more, tr(T::T_PLUS), false, Action::OUVRIR_PLUS },
+	};
+	// 3 colonnes de 78 px et 2 écarts de 6 : 12 + 246 + 12 = 270.
+	const int32_t tw = 78, th = 56, gap = 6, y0 = 38;
+	for (int i = 0; i < 9; ++i) {
+		int32_t x = MARGE + (i % 3) * (tw + gap);
+		int32_t y = y0 + (i / 3) * (th + gap);
+		lv_obj_t *t = boite(s, x, y, tw, th, surface(), RAYON_PETIT);
+		if (tuiles[i].action != Action::RETOUR)
+			cible(t, tuiles[i].action);
+		// Sur le boîtier (hors démo), une tuile sans page derrière est grisée, et
+		// seul le Wi-Fi a un vrai point d'état (connecté = un réseau connu).
+		const bool eteinte = !g_d.demo && tuiles[i].action == rien;
+		const bool actif = g_d.demo ? tuiles[i].actif : (i == 0 && !vide(g_d.ssid));
+		icone(t, tuiles[i].ic, eteinte ? texte3() : texte(), (tw - 22) / 2, 9);
+		lv_obj_t *l = texte_(t, tuiles[i].nom, F_500_11(), eteinte ? texte3() : texte2(), 0, 36);
+		lv_obj_set_width(l, tw);
+		lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+		if (actif)
+			point(t, vert(), tw - 12, 8, 5);
+	}
+	pagination(s, 2, 3);
+	return s;
+}
+
+// 5. WI-FI : le réseau actuel, puis les deux façons d'en changer.
+void en_tete(lv_obj_t *s, const char *titre);
+lv_obj_t *page_wifi()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, "Wi-Fi");
+
+	lv_obj_t *c = boite(s, MARGE, 38, W - 2 * MARGE, 90, surface(), RAYON);
+	texte_(c, tr(T::WIFI_ACTUEL), F_500_11(), texte3(), 14, 12);
+	// IP en entier sur la ligne de légende, alignée à droite : elle n'est
+	// jamais tronquée, contrairement au nom du réseau (32 octets au plus).
+	lv_obj_t *ip = texte_(c, ou_tiret(g_d.ip), F_500_11(), texte3(), 0, 12);
+	lv_obj_update_layout(ip);
+	lv_obj_set_x(ip, W - 2 * MARGE - 14 - lv_obj_get_width(ip));
+	borner(texte_(c, ou_tiret(g_d.ssid), F_700_22(), texte(), 14, 28), W - 2 * MARGE - 28);
+	if (g_d.demo) {
+		// Qualité et bande : dessinées, pas encore lues sur le boîtier.
+		icone(c, &ic_signal_s, vert(), 14, 63);
+		char q[64];
+		std::snprintf(q, sizeof q, "%s  \xC2\xB7  5 GHz", tr(T::WIFI_QUALITE));
+		texte_(c, q, F_500_12(), texte2(), 34, 62);
+	}
+
+	if (g_d.demo) {
+		// Changer de réseau : dessiné, pas encore branché sur wifi.sh de Sipeed.
+		lv_obj_t *l = boite(s, MARGE, 136, W - 2 * MARGE, 84, surface(), RAYON);
+		texte_(l, tr(T::WIFI_CHANGER), F_600_13(), texte(), 14, 13);
+		icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+		boite(l, 14, 41, W - 2 * MARGE - 28, 1, filet(), 0);
+		texte_(l, tr(T::WIFI_IPHONE), F_600_13(), texte(), 14, 55);
+		icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 56);
+	}
+	return s;
+}
+
+// 6. VEILLE : l'heure en grand, l'état de la machine en une ligne.
+// L'écran s'assombrit ensuite ; un toucher le réveille.
+lv_obj_t *page_veille()
+{
+	lv_obj_t *s = ecran_vide();
+	// Tout l'écran réveille, sans éclairage à l'appui : le premier toucher
+	// ne fait que réveiller, il n'ouvre rien par mégarde.
+	lv_obj_t *z = zone(s, 0, 0, W, H, 0, Action::REVEIL);
+	lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, LV_STATE_PRESSED);
+	lv_obj_t *h = texte_(s, heure_texte(), &inter_600_44, texte(), 0, 58);
+	lv_obj_set_width(h, W);
+	lv_obj_set_style_text_align(h, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_t *d = texte_(s, date_texte(), F_500_13(), texte2(), 0, 116);
+	lv_obj_set_width(d, W);
+	lv_obj_set_style_text_align(d, LV_TEXT_ALIGN_CENTER, 0);
+
+	// État de la machine : seulement quand une machine est connue ; sinon la
+	// veille ne montre que l'heure et la date.
+	if (vide(g_d.machine))
+		return s;
+	lv_obj_t *e = boite(s, 0, 176, 0, 28, surface(), 14);
+	lv_obj_set_width(e, LV_SIZE_CONTENT);
+	lv_obj_set_style_pad_left(e, 12, 0);
+	lv_obj_set_style_pad_right(e, 12, 0);
+	// Cadenas 14 px + 6 px, texte, 14 px, point 6 px + 6 px, texte : chaque
+	// élément se place après la largeur réelle du précédent, quelle que soit la langue.
+	icone(e, &ic_lock_s, texte2(), 0, 7);
+	lv_obj_t *t1 = texte_(e, tr(T::MAC_VERROUILLE), F_500_12(), texte2(), 20, 6);
+	lv_obj_update_layout(t1);
+	const int32_t xp = 20 + lv_obj_get_width(t1) + 14;
+	point(e, vert(), xp, 11, 6);
+	texte_(e, tr(T::TEXTE_PRET), F_500_12(), texte2(), xp + 12, 6);
+	lv_obj_update_layout(e);
+	lv_obj_set_x(e, (W - lv_obj_get_width(e)) / 2);
+	return s;
+}
+
+// En-tête des sous-pages : chevron de retour et titre. La zone de retour
+// couvre le chevron et le titre (32 px de haut, au moins la cible minimale) :
+// viser la flèche de 16 px au doigt serait pénible.
+void en_tete(lv_obj_t *s, const char *titre)
+{
+	const int32_t lt = lv_text_get_width(titre, lv_strlen(titre), F_600_18(), 0);
+	zone(s, MARGE - 8, 2, LV_MIN(W - 2 * MARGE, 8 + 20 + lt + 10), 32, RAYON_PETIT, Action::RETOUR);
+	icone(s, &ic_back, texte(), MARGE - 2, 9);
+	texte_(s, titre, F_600_18(), texte(), MARGE + 20, 6);
+}
+
+namespace {
+
+// Ligne de liste de 44 px : libellé à gauche, valeur grise et chevron à droite.
+// 44 px : la cible tactile minimale recommandée pour un doigt (HIG d'Apple).
+void ligne_liste(lv_obj_t *liste, int32_t y, const lv_image_dsc_t *ic, const char *nom, const char *valeur,
+		 bool pastille_maj, bool filet_dessous, Action action)
+{
+	const int32_t w = W - 2 * MARGE;
+	zone(liste, 0, y, w, 44, 0, action);
+	icone(liste, ic, texte2(), 14, y + 14);
+	texte_(liste, nom, F_600_13(), texte(), 40, y + 13);
+	if (pastille_maj) {
+		// Pastille ronde « 1 » : une mise à jour attend.
+		lv_obj_t *p = boite(liste, w - 52, y + 13, 18, 18, accent(), LV_RADIUS_CIRCLE);
+		lv_obj_t *n = texte_(p, "1", F_600_13(), texte(), 0, 0);
+		lv_obj_center(n);
+	} else if (valeur) {
+		lv_obj_t *v = texte_(liste, valeur, F_500_12(), texte2(), 0, y + 14);
+		lv_obj_update_layout(v);
+		lv_obj_set_x(v, w - 30 - lv_obj_get_width(v));
+	}
+	icone(liste, &ic_next, texte3(), w - 26, y + 14);
+	if (filet_dessous)
+		boite(liste, 40, y + 43, w - 40 - 14, 1, filet(), 0);
+}
+
+} // namespace
+
+// 7. PLUS : ce qui ne tient pas dans la grille des réglages.
+lv_obj_t *page_plus()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::PLUS));
+	// La ligne Mises à jour n'apparaît qu'en démo tant que la vérification
+	// sur GitHub n'est pas écrite : une ligne qui ne fait rien n'est pas montrée.
+	const int n = g_d.demo ? 4 : 3;
+	lv_obj_t *l = boite(s, MARGE, 38, W - 2 * MARGE, n * 44, surface(), RAYON);
+	lv_obj_set_style_clip_corner(l, true, 0);
+	int32_t y = 0;
+	ligne_liste(l, y, &ic_languages_s, tr(T::LANGUE), nom_langue(langue_actuelle()), false, true, Action::OUVRIR_LANGUE);
+	y += 44;
+	if (g_d.demo) {
+		ligne_liste(l, y, &ic_refresh_s, tr(T::MISES_A_JOUR), nullptr, true, true, Action::OUVRIR_MAJ);
+		y += 44;
+	}
+	ligne_liste(l, y, &ic_refresh_s, tr(T::INTERFACE_SIPEED), nullptr, false, true, Action::OUVRIR_BASCULER);
+	y += 44;
+	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS);
+	return s;
+}
+
+// 8. LANGUE : chaque langue écrite dans sa propre langue, coche sur l'actuelle.
+// Neuf langues ne tiennent pas en 240 px : la liste défile. Elle montre 4 lignes
+// entières de 40 px (160 px), pour qu'aucune ligne ne soit coupée au repos.
+// 40 px par ligne : au dessus des 32 px minimum d'une cible tactile au doigt
+// sur un écran de cette taille, et assez pour 9 lignes sans pagination.
+namespace {
+lv_obj_t *page_langue_defilee(int32_t defilement)
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::LANGUE));
+	const int32_t h = 40, w = W - 2 * MARGE;
+	// Ordre : langues latines, puis cyrilliques, puis asiatiques.
+	const Langue ordre[NB_LANGUES] = { Langue::EN, Langue::FR, Langue::ES, Langue::PT, Langue::DE,
+					   Langue::RU, Langue::UK, Langue::JA, Langue::ZH };
+	lv_obj_t *l = boite(s, MARGE, 38, w, 4 * h, surface(), RAYON);
+	lv_obj_add_flag(l, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(l, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(l, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_clip_corner(l, true, 0);
+	// Aimantation : après un défilement, la liste s'arrête toujours sur une
+	// ligne entière (le haut d'une zone de 40 px), jamais sur une ligne coupée.
+	lv_obj_set_scroll_snap_y(l, LV_SCROLL_SNAP_START);
+	for (int i = 0; i < NB_LANGUES; ++i) {
+		const bool choisie = ordre[i] == langue_actuelle();
+		// Le nom d'une langue s'écrit avec la police de cette langue : « 日本語 »
+		// en japonais même quand l'interface est en chinois, et inversement.
+		const Langue avant = langue_actuelle();
+		langue_choisir(ordre[i]);
+		const lv_font_t *f = F_600_13();
+		langue_choisir(avant);
+		// Chaque ligne est une zone touchable de 40 px ; glisser dessus fait
+		// défiler la liste (le défilement remonte au parent), toucher choisit.
+		lv_obj_t *z = zone(l, 0, i * h, w, h, 0, Action::CHOISIR_LANGUE, static_cast<int>(ordre[i]));
+		lv_obj_add_flag(z, LV_OBJ_FLAG_SNAPPABLE);
+		texte_(l, nom_langue(ordre[i]), f, choisie ? texte() : texte2(), 14, i * h + 11);
+		if (choisie)
+			icone(l, &ic_check, accent(), w - 32, i * h + 11);
+		if (i < NB_LANGUES - 1)
+			boite(l, 14, i * h + h - 1, w - 28, 1, filet(), 0);
+	}
+	// Marge sous la dernière ligne : le défilement s'arrête quand elle occupe
+	// ses 40 px entiers, au lieu de coller son texte au coin arrondi du bas.
+	lv_obj_set_style_pad_bottom(l, h - 11 - lv_font_get_line_height(F_600_13()), 0);
+	lv_obj_update_layout(l);
+	lv_obj_scroll_to_y(l, defilement, LV_ANIM_OFF);
+	lv_obj_t *p = texte_(s, tr(T::LANGUE_PIED), F_500_11(), texte3(), 0, 210);
+	lv_obj_set_width(p, W);
+	lv_obj_set_style_text_align(p, LV_TEXT_ALIGN_CENTER, 0);
+	return s;
+}
+} // namespace
+
+// À l'ouverture, la langue choisie est visible : la liste défile juste assez
+// pour qu'elle soit dans les 4 lignes affichées (après un choix en bas de la
+// liste, la coche reste sous les yeux).
+lv_obj_t *page_langue()
+{
+	const Langue ordre[NB_LANGUES] = { Langue::EN, Langue::FR, Langue::ES, Langue::PT, Langue::DE,
+					   Langue::RU, Langue::UK, Langue::JA, Langue::ZH };
+	int i = 0;
+	while (i < NB_LANGUES && ordre[i] != langue_actuelle())
+		++i;
+	return page_langue_defilee(i > 3 ? (i - 3) * 40 : 0);
+}
+// Pour le contrôle : la liste au milieu (lignes 3 à 6) et en bas (lignes 6 à 9).
+lv_obj_t *page_langue_milieu() { return page_langue_defilee(2 * 40); }
+lv_obj_t *page_langue_fin() { return page_langue_defilee(LV_COORD_MAX); }
+
+// 9. MISES À JOUR : version installée, canal, version disponible, installation.
+lv_obj_t *page_maj()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::MISES_A_JOUR));
+	const int32_t w = W - 2 * MARGE;
+
+	// 60 px : légende sur la première ligne, version et sélecteur sur la seconde,
+	// pour que la légende la plus longue (« Versión instalada ») ne passe jamais dessous.
+	lv_obj_t *c1 = boite(s, MARGE, 38, w, 60, surface(), RAYON);
+	texte_(c1, tr(T::VERSION_INSTALLEE), F_500_11(), texte3(), 14, 10);
+	texte_(c1, VERSION_RIGEL, F_600_18(), texte(), 14, 28);
+	// Sélecteur de canal : deux segments dans une pilule, Stable choisi.
+	// Chaque segment prend la largeur de son propre libellé plus 10 px de chaque
+	// côté. Le sélecteur doit laisser 10 px après le numéro de version ; sinon
+	// (« Стабильная », 92 px en 13 px) les libellés passent en 12 px.
+	const char *t1 = tr(T::CANAL_STABLE), *t2 = tr(T::CANAL_PREVIEW);
+	const int32_t version_fin = 14 + lv_text_get_width(VERSION_RIGEL, lv_strlen(VERSION_RIGEL), F_600_18(), 0) + 10;
+	const lv_font_t *fs = F_600_13();
+	int32_t s1 = 0, s2 = 0, sel = 0;
+	for (const lv_font_t *ff : { F_600_13(), F_500_12() }) {
+		fs = ff;
+		s1 = lv_text_get_width(t1, lv_strlen(t1), fs, 0) + 20;
+		s2 = lv_text_get_width(t2, lv_strlen(t2), fs, 0) + 20;
+		sel = s1 + s2 + 4;
+		if (w - 14 - sel >= version_fin)
+			break;
+	}
+	lv_obj_t *seg = boite(c1, w - 14 - sel, 26, sel, 28, surface2(), 14);
+	lv_obj_t *on = boite(seg, 2, 2, s1, 24, texte(), 12);
+	lv_obj_t *a = texte_(on, t1, fs, fond(), 0, 0);
+	lv_obj_center(a);
+	lv_obj_t *off = boite(seg, 2 + s1, 2, s2, 24, surface2(), 12);
+	lv_obj_t *b = texte_(off, t2, fs, texte2(), 0, 0);
+	lv_obj_center(b);
+
+	lv_obj_t *c2 = boite(s, MARGE, 106, w, 90, surface(), RAYON);
+	point(c2, accent(), 14, 14, 6);
+	texte_(c2, tr(T::NOUVELLE_VERSION), F_500_11(), texte2(), 26, 10);
+	texte_(c2, "0.3.0", F_700_22(), texte(), 14, 28);
+	lv_obj_t *t = texte_(c2, tr(T::TAILLE), F_500_12(), texte2(), 0, 36);
+	lv_obj_update_layout(t);
+	lv_obj_set_x(t, w - 14 - lv_obj_get_width(t));
+	icone(c2, &ic_shield_s, vert(), 14, 66);
+	texte_(c2, tr(T::MAJ_PIED), F_500_11(), texte3(), 34, 66);
+
+	bouton(s, MARGE, 204, w, 32, texte(), fond(), &ic_download, tr(T::INSTALLER));
+	return s;
+}
+
+// 10. ÉCRAN : luminosité du rétroéclairage, délai de mise en veille.
+namespace {
+// Texte de pourcentage : espace avant « % » sauf en anglais, japonais et
+// chinois, où l'usage colle le signe au nombre.
+void texte_pourcent(char *b, size_t n, int v)
+{
+	const Langue l = langue_actuelle();
+	const bool colle = l == Langue::EN || l == Langue::JA || l == Langue::ZH;
+	std::snprintf(b, n, colle ? "%d%%" : "%d %%", v);
+}
+
+// Le curseur se règle sans reconstruire la page (on perdrait le doigt en
+// pleine glissade) : il met à jour son libellé et prévient l'actionneur.
+void sur_luminosite(lv_event_t *e)
+{
+	lv_obj_t *curseur = static_cast<lv_obj_t *>(lv_event_get_target(e));
+	lv_obj_t *valeur = static_cast<lv_obj_t *>(lv_event_get_user_data(e));
+	const int v = lv_slider_get_value(curseur);
+	char b[16];
+	texte_pourcent(b, sizeof b, v);
+	lv_label_set_text(valeur, b);
+	lv_obj_update_layout(valeur);
+	lv_obj_set_x(valeur, lv_obj_get_width(lv_obj_get_parent(valeur)) - 14 - lv_obj_get_width(valeur));
+	if (g_act)
+		g_act(Action::LUMINOSITE, v);
+}
+} // namespace
+
+lv_obj_t *page_ecran()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::ECRAN_TITRE));
+	const int32_t w = W - 2 * MARGE;
+
+	// Carte 1, 70 px : libellé et valeur sur la ligne du haut, curseur dessous.
+	lv_obj_t *c1 = boite(s, MARGE, 38, w, 70, surface(), RAYON);
+	texte_(c1, tr(T::LUMINOSITE), F_600_13(), texte(), 14, 12);
+	char b[16];
+	texte_pourcent(b, sizeof b, g_r.luminosite);
+	lv_obj_t *v = texte_(c1, b, F_600_13(), texte2(), 0, 12);
+	lv_obj_update_layout(v);
+	lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
+
+	// Curseur : rail de 6 px, bouton rond de 20 px.
+	lv_obj_t *cur = lv_slider_create(c1);
+	lv_obj_remove_style_all(cur);
+	lv_obj_set_pos(cur, 24, 46);
+	lv_obj_set_size(cur, w - 48, 6);
+	// 6 px de rail + 13 px de chaque côté = 32 px, la cible minimale au doigt.
+	lv_obj_set_ext_click_area(cur, 13);
+	lv_slider_set_range(cur, 20, 100);
+	lv_slider_set_value(cur, g_r.luminosite, LV_ANIM_OFF);
+	lv_obj_set_style_bg_color(cur, surface2(), LV_PART_MAIN);
+	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_MAIN);
+	lv_obj_set_style_radius(cur, 3, LV_PART_MAIN);
+	lv_obj_set_style_bg_color(cur, texte(), LV_PART_INDICATOR);
+	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_INDICATOR);
+	lv_obj_set_style_radius(cur, 3, LV_PART_INDICATOR);
+	lv_obj_set_style_bg_color(cur, texte(), LV_PART_KNOB);
+	lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, LV_PART_KNOB);
+	lv_obj_set_style_radius(cur, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+	// 7 px autour du rail de 6 px : un bouton de 20 px.
+	lv_obj_set_style_pad_all(cur, 7, LV_PART_KNOB);
+	lv_obj_add_flag(cur, EST_CIBLE);
+	lv_obj_add_event_cb(cur, sur_luminosite, LV_EVENT_VALUE_CHANGED, v);
+
+	// Carte 2, 76 px : libellé, puis trois segments de même largeur.
+	lv_obj_t *c2 = boite(s, MARGE, 116, w, 76, surface(), RAYON);
+	texte_(c2, tr(T::VEILLE_AUTO), F_600_13(), texte(), 14, 12);
+	const char *choix[3] = { tr(T::MIN_1), tr(T::MIN_5), tr(T::JAMAIS) };
+	// 218 px de rail, 2 px de marge interne : trois segments de 71 px.
+	lv_obj_t *seg = boite(c2, 14, 38, w - 28, 28, surface2(), 14);
+	const int32_t sw = (w - 28 - 4) / 3;
+	for (int i = 0; i < 3; ++i) {
+		const bool on = g_r.veille == i;
+		lv_obj_t *o = boite(seg, 2 + i * sw, 2, sw, 24, on ? texte() : surface2(), 12);
+		if (!on) {
+			cible(o, Action::VEILLE, i, surface());
+			// Segment de 24 px : la zone tactile déborde de 4 px en haut et en
+			// bas pour atteindre les 32 px d'une cible au doigt.
+			lv_obj_set_ext_click_area(o, 4);
+		}
+		lv_obj_t *t = texte_(o, choix[i], F_600_13(), on ? fond() : texte2(), 0, 0);
+		lv_obj_center(t);
+	}
+
+	lv_obj_t *p = texte_(s, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 210);
+	lv_obj_set_width(p, W);
+	lv_obj_set_style_text_align(p, LV_TEXT_ALIGN_CENTER, 0);
+	return s;
+}
+
+// 11. À PROPOS : version, licence, et un QR code vers le code source.
+lv_obj_t *page_a_propos()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::A_PROPOS));
+	const int32_t w = W - 2 * MARGE;
+
+	lv_obj_t *c = boite(s, MARGE, 38, w, 170, surface(), RAYON);
+	// Même QR que la page Associer : 104 px dans un carré blanc de 120.
+	lv_obj_t *fondqr = boite(c, 12, 12, 120, 120, lv_color_hex(0xFFFFFF), 12);
+	lv_obj_t *qr = lv_qrcode_create(fondqr);
+	lv_qrcode_set_size(qr, 104);
+	lv_qrcode_set_dark_color(qr, lv_color_hex(0x000000));
+	lv_qrcode_set_light_color(qr, lv_color_hex(0xFFFFFF));
+	lv_qrcode_update(qr, URL_SOURCE, lv_strlen(URL_SOURCE));
+	lv_obj_set_pos(qr, 8, 8);
+	texte_(c, tr(T::SCANNER_SOURCE), F_500_11(), texte3(), 12, 142);
+
+	texte_(c, "Rigel", F_600_18(), texte(), 144, 12);
+	texte_(c, tr(T::VERSION), F_500_11(), texte3(), 144, 44);
+	texte_(c, VERSION_RIGEL, F_600_13(), texte(), 144, 60);
+	texte_(c, tr(T::LICENCE), F_500_11(), texte3(), 144, 88);
+	texte_(c, "GPL-3.0", F_600_13(), texte(), 144, 104);
+	return s;
+}
+
+// 12. BASCULER : confirmation avant de passer sur l'interface de Sipeed.
+// Jusqu'au prochain redémarrage seulement : Rigel revient tout seul au
+// branchement suivant, sans terminal (l'interface de Sipeed, elle, ne sait
+// pas revenir à Rigel).
+lv_obj_t *page_basculer()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::INTERFACE_SIPEED));
+	const int32_t w = W - 2 * MARGE;
+
+	// Carte de 38 à 184 : titre sur deux lignes au plus, puis les deux
+	// précisions, chacune sur deux lignes au plus (218 px de large).
+	lv_obj_t *c = boite(s, MARGE, 38, w, 146, surface(), RAYON);
+	auto paragraphe = [&](const char *t, const lv_font_t *f, lv_color_t col, int32_t y) {
+		lv_obj_t *l = texte_(c, t, f, col, 14, y);
+		lv_obj_set_width(l, w - 28);
+		lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+		lv_obj_set_style_text_line_space(l, 2, 0);
+		lv_obj_update_layout(l);
+		return l;
+	};
+	lv_obj_t *t = paragraphe(tr(T::BASCULER_TITRE), F_600_15(), texte(), 12);
+	int32_t y = 12 + lv_obj_get_height(t) + 8;
+	lv_obj_t *a = paragraphe(tr(T::BASCULER_AIDE), F_500_12(), texte2(), y);
+	y += lv_obj_get_height(a) + 6;
+	paragraphe(tr(T::BASCULER_VIDEO), F_500_12(), texte3(), y);
+
+	const int32_t w2 = (w - 10) / 2;
+	// Boutons de 40 px à y 192 : 8 px sous la carte, 8 px au-dessus du bas.
+	cible(bouton(s, MARGE, 192, w2, 40, surface2(), texte(), &ic_x, tr(T::ANNULER), { tr(T::BASCULER) }),
+	      Action::RETOUR, 0, surface());
+	cible(bouton(s, MARGE + w2 + 10, 192, w2, 40, texte(), fond(), &ic_refresh_s, tr(T::BASCULER), { tr(T::ANNULER) }),
+	      Action::BASCULER_SIPEED, 0, texte2());
+	return s;
+}

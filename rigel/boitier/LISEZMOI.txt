@@ -1,0 +1,21 @@
+Rigel for NanoKVM Go+ (experimental)
+https://github.com/emmgr23/rigel-nanokvm-go-firmware
+
+Rigel replaces the touchscreen interface. Video, keyboard, mouse and the
+web page of the device stay Sipeed's.
+
+In this folder, as root on the device:
+
+  ./rigel_ui --verifier   reads the screen, touch and network; draws nothing
+  ./essai.sh              tries Rigel without installing anything (Ctrl+C to go back)
+  ./installer.sh          installs Rigel, with automatic fallback to Sipeed if it crashes
+  ./desinstaller.sh       puts Sipeed's original interface back
+  ./basculer.sh sipeed    Sipeed's interface until the device restarts
+  ./basculer.sh sipeed --permanent   Sipeed's interface, also after restarts
+  ./basculer.sh rigel     back to Rigel
+  ./basculer.sh           shows which interface is active
+
+On the touchscreen: Settings, More, Sipeed interface (until the next restart).
+Switching never restarts the video service.
+
+Full guide: docs/INSTALL.md in the repository.
