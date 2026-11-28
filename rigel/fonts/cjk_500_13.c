@@ -1979,4 +1979,3 @@ lv_font_t cjk_500_13 = {
 
 
 #endif /*#if CJK_500_13*/
-

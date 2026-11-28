@@ -16,6 +16,7 @@ Dépendances : lv_font_conv (npm), fonttools (pip), paquets npm @fontsource/inte
 @fontsource/noto-sans-sc et @fontsource/noto-sans-jp dépaquetés dans ASSETS
 (dossiers inter/, sc/ et jp/).
 Usage : python3 tools/polices.py <ASSETS>
+        python3 tools/polices.py <ASSETS> --nettoyer   (nettoie seulement les fichiers existants)
 """
 import collections, glob, json, os, subprocess, sys
 from fontTools.ttLib import TTFont
@@ -71,6 +72,17 @@ def conv(args):
                         "--lv-include", "lvgl.h"] + args, capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr)
+    propre(args[args.index("-o") + 1])
+
+
+def propre(chemin):
+    """lv_font_conv finit ses fichiers par une ligne vide et laisse parfois des
+    espaces en fin de ligne ; la CI de Sipeed (git diff-tree --check) les refuse.
+    On garde exactement un retour à la ligne final."""
+    lignes = [l.rstrip() for l in open(chemin, encoding="utf-8").read().splitlines()]
+    while lignes and not lignes[-1]:
+        lignes.pop()
+    open(chemin, "w", encoding="utf-8").write("\n".join(lignes) + "\n")
 
 
 def inter_args(poids, taille, nom):
@@ -80,6 +92,12 @@ def inter_args(poids, taille, nom):
 
 
 print(len(ZH), "caractères chinois,", len(JA), "caractères japonais")
+if len(sys.argv) > 2 and sys.argv[2] == "--nettoyer":
+    # Nettoie les fichiers déjà générés, sans relancer lv_font_conv.
+    for f in sorted(glob.glob(f"{SORTIE}/*.c")):
+        propre(f)
+    sys.exit(0)
+
 for poids, taille, avec_cjk in POLICES:
     if not avec_cjk:
         conv(inter_args(poids, taille, f"inter_{poids}_{taille}"))

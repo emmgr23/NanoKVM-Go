@@ -2852,4 +2852,3 @@ lv_font_t inter_600_13 = {
 
 
 #endif /*#if INTER_600_13*/
-

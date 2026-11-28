@@ -2783,4 +2783,3 @@ lv_font_t inter_ja_500_13 = {
 
 
 #endif /*#if INTER_JA_500_13*/
-

@@ -2021,4 +2021,3 @@ lv_font_t cjk_600_13 = {
 
 
 #endif /*#if CJK_600_13*/
-

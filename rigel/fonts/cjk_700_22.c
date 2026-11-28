@@ -4453,4 +4453,3 @@ lv_font_t cjk_700_22 = {
 
 
 #endif /*#if CJK_700_22*/
-

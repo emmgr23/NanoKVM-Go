@@ -753,4 +753,3 @@ lv_font_t mono_500_12 = {
 
 
 #endif /*#if MONO_500_12*/
-

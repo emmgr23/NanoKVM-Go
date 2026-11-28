@@ -3306,4 +3306,3 @@ lv_font_t cjk_600_18 = {
 
 
 #endif /*#if CJK_600_18*/
-

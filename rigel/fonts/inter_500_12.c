@@ -2726,4 +2726,3 @@ lv_font_t inter_500_12 = {
 
 
 #endif /*#if INTER_500_12*/
-
