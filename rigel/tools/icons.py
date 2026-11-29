@@ -20,7 +20,7 @@ ICONES = [
     ("mouse-pointer-2", "mouse_s", 14, 2.25), ("check", "check", 18, 2.5), ("x", "x", 18, 2.5),
     ("power", "power", 22, 2.0), ("hand", "hand", 22, 2.0), ("signal", "signal_s", 14, 2.25),
     ("download", "download", 18, 2.25), ("languages", "languages_s", 16, 2.0), ("info", "info_s", 16, 2.0),
-    ("refresh-cw", "refresh_s", 16, 2.0),
+    ("refresh-cw", "refresh_s", 16, 2.0), ("rotate-ccw", "reset_s", 16, 2.0),
 ]
 
 def rendu(nom, taille, trait):

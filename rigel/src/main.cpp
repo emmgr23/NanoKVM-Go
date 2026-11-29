@@ -231,6 +231,22 @@ void controler(lv_obj_t *ecran, const char *page, bool donnees_longues)
 
 bool g_longues = false;
 
+// Page Réinitialiser après confirmation : script lancé, ou échec.
+lv_obj_t *page_reinit_en_cours()
+{
+	reinit_etat(EtatReinit::EN_COURS);
+	lv_obj_t *s = page_reinitialiser();
+	reinit_etat(EtatReinit::AUCUN);
+	return s;
+}
+lv_obj_t *page_reinit_echec()
+{
+	reinit_etat(EtatReinit::ECHEC);
+	lv_obj_t *s = page_reinitialiser();
+	reinit_etat(EtatReinit::AUCUN);
+	return s;
+}
+
 void rendre(lv_obj_t *(*fabrique)(), const std::string &dossier, const char *nom)
 {
 	lv_obj_t *ecran = fabrique();
@@ -299,6 +315,8 @@ void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 int g_enregistrements = 0;
 int g_bascules = 0;
 void basculer_test() { ++g_bascules; }
+int g_reinits = 0;
+bool reinit_test() { ++g_reinits; return true; }
 int g_luminosite_appliquee = -1;
 void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
 void luminosite_test(int v) { g_luminosite_appliquee = v; }
@@ -345,6 +363,7 @@ void test_navigation(const std::string &dossier)
 	h.enregistrer = enregistrer_test;
 	h.luminosite = luminosite_test;
 	h.basculer_sipeed = basculer_test;
+	h.reinitialiser = reinit_test;
 	h.animations = false;
 	app_demarrer(h);
 	attendre(100);
@@ -395,7 +414,8 @@ void test_navigation(const std::string &dossier)
 	verifier(langue_actuelle() == Langue::EN, "remonter la liste, toucher English");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::PLUS, "chevron : retour à Plus");
-	// Plus (boîtier) : Langue, Interface Sipeed, À propos ; lignes de 44 px.
+	// Plus (boîtier) : Langue, Interface Sipeed, Réinitialiser, À propos ;
+	// lignes de 44 px.
 	toucher(135, 38 + 44 + 22);
 	verifier(app_ecran() == Ecran::BASCULER, "ligne Interface Sipeed : confirmation");
 	toucher(70, 192 + 20);
@@ -403,6 +423,16 @@ void test_navigation(const std::string &dossier)
 	toucher(135, 38 + 44 + 22);
 	toucher(200, 192 + 20);
 	verifier(app_ecran() == Ecran::BASCULER && g_bascules == 1, "Basculer : demande transmise au boîtier");
+	toucher(30, 18);
+	toucher(135, 38 + 2 * 44 + 22);
+	verifier(app_ecran() == Ecran::REINIT, "ligne Réinitialiser : confirmation");
+	toucher(70, 192 + 20);
+	verifier(app_ecran() == Ecran::PLUS && g_reinits == 0, "Annuler : retour, rien effacé");
+	toucher(135, 38 + 2 * 44 + 22);
+	toucher(200, 192 + 20);
+	verifier(app_ecran() == Ecran::REINIT && g_reinits == 1, "Réinitialiser : script lancé une seule fois");
+	toucher(200, 192 + 20);
+	verifier(g_reinits == 1, "second toucher au même endroit : aucun second lancement");
 	toucher(30, 18);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à droite : retour aux Réglages");
@@ -509,6 +539,9 @@ int main(int argc, char **argv)
 			rendre(page_ecran, d, "10_ecran");
 			rendre(page_a_propos, d, "11_a_propos");
 			rendre(page_basculer, d, "12_basculer");
+			rendre(page_reinitialiser, d, "13_reinitialiser");
+			rendre(page_reinit_en_cours, d, "13_reinit_en_cours");
+			rendre(page_reinit_echec, d, "13_reinit_echec");
 		}
 	}
 	std::printf("navigation (données du boîtier, français)\n");

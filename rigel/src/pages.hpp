@@ -19,6 +19,7 @@ lv_obj_t *page_maj();
 lv_obj_t *page_ecran();
 lv_obj_t *page_a_propos();
 lv_obj_t *page_basculer();
+lv_obj_t *page_reinitialiser();
 
 // Données affichées. Sur le boîtier, fournies par donnees_appareil.cpp ;
 // dans l'outil de rendu, trois jeux (normal, long, vide).
@@ -43,6 +44,9 @@ struct Reglages {
 	int veille = 0;      // 0 = après 1 min, 1 = après 5 min, 2 = jamais
 };
 void reglages_choisir(const Reglages &r);
+// État de la page Réinitialiser : confirmation, script lancé, ou échec.
+enum class EtatReinit { AUCUN, EN_COURS, ECHEC };
+void reinit_etat(EtatReinit e);
 const Reglages &reglages();
 
 // Ce que l'utilisateur peut déclencher en touchant l'écran. Les pages ne
@@ -65,6 +69,8 @@ enum class Action : int {
 	AUTORISER,
 	OUVRIR_BASCULER,  // page de confirmation
 	BASCULER_SIPEED,  // confirmé : passer sur l'interface de Sipeed
+	OUVRIR_REINIT,    // page de confirmation de la remise à zéro
+	REINITIALISER,    // confirmé : lancer reset_to_default.sh de Sipeed
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);
@@ -83,4 +89,4 @@ constexpr lv_obj_flag_t EST_CIBLE = LV_OBJ_FLAG_USER_3;
 constexpr const char *URL_SOURCE = "https://github.com/emmgr23/rigel-nanokvm-go-firmware";
 // Fiche App Store de KVM Remote (lien court universel), QR de la page Associer.
 constexpr const char *URL_APP = "https://apps.apple.com/app/id6825457720";
-constexpr const char *VERSION_RIGEL = "0.2.2";
+constexpr const char *VERSION_RIGEL = "0.2.4";

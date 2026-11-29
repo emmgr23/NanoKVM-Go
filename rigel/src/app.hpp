@@ -9,7 +9,7 @@
 enum class Ecran {
 	ACCUEIL, ASSOCIER, REGLAGES, // premier niveau, parcouru en glissant
 	AGENT,                       // par dessus, quand une demande arrive
-	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, // sous-pages
+	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, // sous-pages
 	VEILLE,
 };
 const char *nom_ecran(Ecran e);
@@ -23,6 +23,9 @@ struct Hote {
 	// Passe sur l'interface de Sipeed jusqu'au prochain redémarrage (boîtier :
 	// marque dans /run puis sortie, le garde-fou fait le reste).
 	void (*basculer_sipeed)() = nullptr;
+	// Lance la remise à zéro de Sipeed (boîtier : reset_to_default.sh, détaché).
+	// Vrai si le script a démarré.
+	bool (*reinitialiser)() = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

@@ -47,6 +47,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::A_PROPOS: return page_a_propos();
 	case Ecran::VEILLE: return page_veille();
 	case Ecran::BASCULER: return page_basculer();
+	case Ecran::REINIT: return page_reinitialiser();
 	}
 	return page_accueil();
 }
@@ -178,6 +179,14 @@ void executer(void *p)
 		if (g_hote.basculer_sipeed)
 			g_hote.basculer_sipeed();
 		break;
+	case Action::OUVRIR_REINIT:
+		reinit_etat(EtatReinit::AUCUN);
+		ouvrir(Ecran::REINIT);
+		break;
+	case Action::REINITIALISER:
+		reinit_etat(g_hote.reinitialiser && g_hote.reinitialiser() ? EtatReinit::EN_COURS : EtatReinit::ECHEC);
+		afficher(Ecran::REINIT, 0);
+		break;
 	case Action::REFUSER:
 	case Action::AUTORISER:
 		// Pas encore de demandes réelles : on referme l'écran Agent.
@@ -244,6 +253,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::A_PROPOS: return "a_propos";
 	case Ecran::VEILLE: return "veille";
 	case Ecran::BASCULER: return "basculer";
+	case Ecran::REINIT: return "reinit";
 	}
 	return "?";
 }

@@ -44,6 +44,12 @@ std::tm maintenant()
 {
 	const time_t t = g_fixe ? g_fixe : std::time(nullptr);
 	std::tm m {};
+	// localtime_r ne relit pas le fuseau ; tzset le relit (glibc vérifie si
+	// /etc/localtime a changé). Sans lui, un fuseau choisi dans l'interface
+	// web de Sipeed (Settings, Device) ne s'appliquerait qu'au redémarrage de
+	// Rigel ; le boîtier sort d'usine en Asia/Shanghai (CST, UTC+8).
+	if (!g_fixe)
+		tzset();
 	localtime_r(&t, &m);
 	return m;
 }

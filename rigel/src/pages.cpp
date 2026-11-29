@@ -18,6 +18,7 @@ using namespace theme;
 namespace {
 Donnees g_d = { "macOS 27", "MacBook Pro", "192.168.1.42", "brew upgrade --cask obs", "Maison-5G", nullptr };
 Reglages g_r;
+EtatReinit g_reinit = EtatReinit::AUCUN;
 Actionneur g_act = nullptr;
 const char *nom_appareil() { return g_d.appareil ? g_d.appareil : tr(T::NOM_IPHONE); }
 bool vide(const char *t) { return !t || !*t; }
@@ -42,6 +43,7 @@ lv_obj_t *borner(lv_obj_t *l, int32_t w)
 void donnees_choisir(const Donnees &d) { g_d = d; }
 void reglages_choisir(const Reglages &r) { g_r = r; }
 const Reglages &reglages() { return g_r; }
+void reinit_etat(EtatReinit e) { g_reinit = e; }
 void actions_brancher(Actionneur a) { g_act = a; }
 
 namespace {
@@ -524,25 +526,28 @@ namespace {
 // Ligne de liste de 44 px : libellé à gauche, valeur grise et chevron à droite.
 // 44 px : la cible tactile minimale recommandée pour un doigt (HIG d'Apple).
 void ligne_liste(lv_obj_t *liste, int32_t y, const lv_image_dsc_t *ic, const char *nom, const char *valeur,
-		 bool pastille_maj, bool filet_dessous, Action action)
+		 bool pastille_maj, bool filet_dessous, Action action, int32_t h = 44)
 {
 	const int32_t w = W - 2 * MARGE;
-	zone(liste, 0, y, w, 44, 0, action);
-	icone(liste, ic, texte2(), 14, y + 14);
-	texte_(liste, nom, F_600_13(), texte(), 40, y + 13);
+	// Icônes de 16 px et texte de 13 px centrés dans la ligne : décalage
+	// (h - 16) / 2, soit 14 px pour une ligne de 44.
+	const int32_t dy = (h - 16) / 2;
+	zone(liste, 0, y, w, h, 0, action);
+	icone(liste, ic, texte2(), 14, y + dy);
+	texte_(liste, nom, F_600_13(), texte(), 40, y + dy - 1);
 	if (pastille_maj) {
 		// Pastille ronde « 1 » : une mise à jour attend.
-		lv_obj_t *p = boite(liste, w - 52, y + 13, 18, 18, accent(), LV_RADIUS_CIRCLE);
+		lv_obj_t *p = boite(liste, w - 52, y + dy - 1, 18, 18, accent(), LV_RADIUS_CIRCLE);
 		lv_obj_t *n = texte_(p, "1", F_600_13(), texte(), 0, 0);
 		lv_obj_center(n);
 	} else if (valeur) {
-		lv_obj_t *v = texte_(liste, valeur, F_500_12(), texte2(), 0, y + 14);
+		lv_obj_t *v = texte_(liste, valeur, F_500_12(), texte2(), 0, y + dy);
 		lv_obj_update_layout(v);
 		lv_obj_set_x(v, w - 30 - lv_obj_get_width(v));
 	}
-	icone(liste, &ic_next, texte3(), w - 26, y + 14);
+	icone(liste, &ic_next, texte3(), w - 26, y + dy);
 	if (filet_dessous)
-		boite(liste, 40, y + 43, w - 40 - 14, 1, filet(), 0);
+		boite(liste, 40, y + h - 1, w - 40 - 14, 1, filet(), 0);
 }
 
 } // namespace
@@ -554,19 +559,24 @@ lv_obj_t *page_plus()
 	en_tete(s, tr(T::PLUS));
 	// La ligne Mises à jour n'apparaît qu'en démo tant que la vérification
 	// sur GitHub n'est pas écrite : une ligne qui ne fait rien n'est pas montrée.
-	const int n = g_d.demo ? 4 : 3;
-	lv_obj_t *l = boite(s, MARGE, 38, W - 2 * MARGE, n * 44, surface(), RAYON);
+	const int n = g_d.demo ? 5 : 4;
+	// 4 lignes de 44 px (38 + 176 = 214) ; 5 lignes en démo passent à 40 px
+	// (38 + 200 = 238) pour tenir dans les 240 px, sans défilement.
+	const int32_t h = n > 4 ? 40 : 44;
+	lv_obj_t *l = boite(s, MARGE, 38, W - 2 * MARGE, n * h, surface(), RAYON);
 	lv_obj_set_style_clip_corner(l, true, 0);
 	int32_t y = 0;
-	ligne_liste(l, y, &ic_languages_s, tr(T::LANGUE), nom_langue(langue_actuelle()), false, true, Action::OUVRIR_LANGUE);
-	y += 44;
+	ligne_liste(l, y, &ic_languages_s, tr(T::LANGUE), nom_langue(langue_actuelle()), false, true, Action::OUVRIR_LANGUE, h);
+	y += h;
 	if (g_d.demo) {
-		ligne_liste(l, y, &ic_refresh_s, tr(T::MISES_A_JOUR), nullptr, true, true, Action::OUVRIR_MAJ);
-		y += 44;
+		ligne_liste(l, y, &ic_refresh_s, tr(T::MISES_A_JOUR), nullptr, true, true, Action::OUVRIR_MAJ, h);
+		y += h;
 	}
-	ligne_liste(l, y, &ic_refresh_s, tr(T::INTERFACE_SIPEED), nullptr, false, true, Action::OUVRIR_BASCULER);
-	y += 44;
-	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS);
+	ligne_liste(l, y, &ic_refresh_s, tr(T::INTERFACE_SIPEED), nullptr, false, true, Action::OUVRIR_BASCULER, h);
+	y += h;
+	ligne_liste(l, y, &ic_reset_s, tr(T::REINITIALISER), nullptr, false, true, Action::OUVRIR_REINIT, h);
+	y += h;
+	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS, h);
 	return s;
 }
 
@@ -815,5 +825,48 @@ lv_obj_t *page_basculer()
 	      Action::RETOUR, 0, surface());
 	cible(bouton(s, MARGE + w2 + 10, 192, w2, 40, texte(), fond(), &ic_refresh_s, tr(T::BASCULER), { tr(T::ANNULER) }),
 	      Action::BASCULER_SIPEED, 0, texte2());
+	return s;
+}
+
+// 13. RÉINITIALISER : confirmation, puis /kvmcomm/scripts/reset_to_default.sh
+// de Sipeed, le même que le bouton Reset de son écran (page About). Le script
+// garde les paquets installés (Rigel compris) et ne remet à zéro que l'état :
+// réglages /etc/kvm, Wi-Fi, clés SSH, mot de passe root « sipeed ».
+lv_obj_t *page_reinitialiser()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::REINITIALISER));
+	const int32_t w = W - 2 * MARGE;
+	lv_obj_t *c = boite(s, MARGE, 38, w, 146, surface(), RAYON);
+	auto paragraphe = [&](const char *t, const lv_font_t *f, lv_color_t col, int32_t y) {
+		lv_obj_t *l = texte_(c, t, f, col, 14, y);
+		lv_obj_set_width(l, w - 28);
+		lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+		lv_obj_set_style_text_line_space(l, 2, 0);
+		lv_obj_update_layout(l);
+		return l;
+	};
+	if (g_reinit != EtatReinit::AUCUN) {
+		// Après confirmation : plus de bouton, un seul message. Le script
+		// redémarre kvmcomm, qui relance l'écran tout seul.
+		const bool ok = g_reinit == EtatReinit::EN_COURS;
+		lv_obj_t *m = paragraphe(tr(ok ? T::REINIT_EN_COURS : T::REINIT_ECHEC), F_600_15(), ok ? texte() : rouge(), 12);
+		// La carte suit le message : 12 px de marge en haut et en bas.
+		lv_obj_set_height(c, lv_obj_get_height(m) + 24);
+		return s;
+	}
+	lv_obj_t *t = paragraphe(tr(T::REINIT_TITRE), F_600_15(), texte(), 12);
+	int32_t y = 12 + lv_obj_get_height(t) + 8;
+	lv_obj_t *a = paragraphe(tr(T::REINIT_AIDE), F_500_12(), texte2(), y);
+	y += lv_obj_get_height(a) + 6;
+	paragraphe(tr(T::REINIT_GARDE), F_500_12(), texte3(), y);
+
+	const int32_t w2 = (w - 10) / 2;
+	// Mêmes boutons que la bascule (40 px à y 192) ; la confirmation en rouge,
+	// car l'action efface des données.
+	cible(bouton(s, MARGE, 192, w2, 40, surface2(), texte(), &ic_x, tr(T::ANNULER), { tr(T::REINITIALISER) }),
+	      Action::RETOUR, 0, surface());
+	cible(bouton(s, MARGE + w2 + 10, 192, w2, 40, rouge(), fond(), &ic_reset_s, tr(T::REINITIALISER), { tr(T::ANNULER) }),
+	      Action::REINITIALISER, 0, texte2());
 	return s;
 }

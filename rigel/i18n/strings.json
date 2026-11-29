@@ -748,6 +748,72 @@
    "ru": "Перейти",
    "uk": "Перейти",
    "ja": "切り替え"
+  },
+  "REINITIALISER": {
+   "en": "Reset",
+   "fr": "Réinitialiser",
+   "es": "Restablecer",
+   "zh": "恢复出厂设置",
+   "pt": "Repor",
+   "de": "Zurücksetzen",
+   "ru": "Сброс",
+   "uk": "Скидання",
+   "ja": "リセット"
+  },
+  "REINIT_TITRE": {
+   "en": "Reset the device?",
+   "fr": "Réinitialiser le boîtier ?",
+   "es": "¿Restablecer el dispositivo?",
+   "zh": "恢复出厂设置？",
+   "pt": "Repor o dispositivo?",
+   "de": "Gerät zurücksetzen?",
+   "ru": "Сбросить устройство?",
+   "uk": "Скинути пристрій?",
+   "ja": "デバイスをリセットしますか？"
+  },
+  "REINIT_AIDE": {
+   "en": "Settings, Wi-Fi and SSH keys are erased. Root password: sipeed.",
+   "fr": "Réglages, Wi-Fi et clés SSH effacés. Mot de passe root : sipeed.",
+   "es": "Se borran ajustes, Wi-Fi y claves SSH. Contraseña root: sipeed.",
+   "zh": "设置、Wi-Fi 和 SSH 密钥将被清除。root 密码：sipeed。",
+   "pt": "Definições, Wi-Fi e chaves SSH apagadas. Senha root: sipeed.",
+   "de": "Einstellungen, WLAN und SSH-Schlüssel werden gelöscht. Root-Passwort: sipeed.",
+   "ru": "Настройки, Wi-Fi и ключи SSH стираются. Пароль root: sipeed.",
+   "uk": "Налаштування, Wi-Fi і ключі SSH стираються. Пароль root: sipeed.",
+   "ja": "設定、Wi-Fi、SSH 鍵を消去。\nroot パスワード：sipeed"
+  },
+  "REINIT_GARDE": {
+   "en": "Installed software, Rigel included, stays.",
+   "fr": "Les logiciels installés, Rigel compris, restent.",
+   "es": "El software instalado, Rigel incluido, se mantiene.",
+   "zh": "已安装的软件（包括 Rigel）会保留。",
+   "pt": "O software instalado, Rigel incluído, fica.",
+   "de": "Installierte Software, auch Rigel, bleibt.",
+   "ru": "Установленные программы, включая Rigel, остаются.",
+   "uk": "Встановлені програми, зокрема Rigel, залишаються.",
+   "ja": "Rigel を含むソフトウェアは残ります。"
+  },
+  "REINIT_EN_COURS": {
+   "en": "Resetting… The screen restarts by itself.",
+   "fr": "Réinitialisation… L'écran redémarre tout seul.",
+   "es": "Restableciendo… La pantalla se reinicia sola.",
+   "zh": "正在恢复… 屏幕会自动重启。",
+   "pt": "A repor… O ecrã reinicia sozinho.",
+   "de": "Wird zurückgesetzt… Der Bildschirm startet von selbst neu.",
+   "ru": "Сброс… Экран перезапустится сам.",
+   "uk": "Скидання… Екран перезапуститься сам.",
+   "ja": "リセット中… 画面は自動で再起動します。"
+  },
+  "REINIT_ECHEC": {
+   "en": "Reset could not start.",
+   "fr": "La réinitialisation n'a pas pu démarrer.",
+   "es": "No se pudo iniciar el restablecimiento.",
+   "zh": "无法开始恢复。",
+   "pt": "Não foi possível iniciar a reposição.",
+   "de": "Zurücksetzen konnte nicht starten.",
+   "ru": "Не удалось начать сброс.",
+   "uk": "Не вдалося почати скидання.",
+   "ja": "リセットを開始できませんでした。"
   }
  }
 }

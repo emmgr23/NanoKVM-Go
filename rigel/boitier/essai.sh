@@ -19,5 +19,5 @@ remettre() {
 trap remettre INT TERM
 echo "Rigel is running. Use the touchscreen. Press Ctrl+C to go back to Sipeed's interface."
 # Réglages de l'essai dans /tmp : rien n'est écrit dans /var/lib.
-"$ICI/rigel_ui" --reglages /tmp/rigel-essai.conf
+"$ICI/rigel_ui" --reglages /tmp/rigel-essai.conf "$@"
 remettre

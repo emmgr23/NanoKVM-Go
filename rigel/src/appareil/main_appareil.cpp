@@ -24,6 +24,7 @@
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <csignal>
@@ -107,6 +108,48 @@ void basculer_sipeed()
 	}
 }
 
+// Bouton « Réinitialiser » confirmé : le script de Sipeed, celui du bouton
+// Reset de son écran. Il se relance lui-même dans une unité systemd à part,
+// remet à zéro l'état (pas les paquets), puis redémarre kvmcomm : Rigel est
+// arrêté et relancé par le garde. --reinit-script remplace le chemin pour un
+// essai sans effet (par exemple /bin/true).
+const char *g_script_reinit = "/kvmcomm/scripts/reset_to_default.sh";
+bool reinitialiser()
+{
+	if (access(g_script_reinit, X_OK) != 0) {
+		std::fprintf(stderr, "rigel: cannot run %s: %s\n", g_script_reinit, std::strerror(errno));
+		return false;
+	}
+	// Les réglages de Rigel (langue, luminosité, veille) repartent aussi des
+	// valeurs d'usine : le script de Sipeed ne connaît pas ce fichier.
+	if (unlink(g_chemin_reglages) != 0 && errno != ENOENT)
+		std::fprintf(stderr, "rigel: cannot remove %s: %s\n", g_chemin_reglages, std::strerror(errno));
+	// Double fork : le petit-enfant, sans parent, est repris par init ; rien
+	// ne reste à l'état zombie et aucun gestionnaire de SIGCHLD n'est touché.
+	const pid_t p = fork();
+	if (p < 0) {
+		std::fprintf(stderr, "rigel: fork: %s\n", std::strerror(errno));
+		return false;
+	}
+	if (p == 0) {
+		if (fork() != 0)
+			_exit(0);
+		setsid();
+		const int nul = open("/dev/null", O_RDWR);
+		if (nul >= 0) {
+			dup2(nul, 0);
+			dup2(nul, 1);
+			dup2(nul, 2);
+		}
+		execl(g_script_reinit, g_script_reinit, static_cast<char *>(nullptr));
+		_exit(127);
+	}
+	int etat = 0;
+	waitpid(p, &etat, 0);
+	std::fprintf(stderr, "rigel: factory reset started (%s)\n", g_script_reinit);
+	return WIFEXITED(etat) && WEXITSTATUS(etat) == 0;
+}
+
 // ---- --verifier ----
 int verifier()
 {
@@ -181,6 +224,8 @@ int main(int argc, char **argv)
 			demo = true;
 		else if (!std::strcmp(argv[i], "--reglages") && i + 1 < argc)
 			g_chemin_reglages = argv[++i];
+		else if (!std::strcmp(argv[i], "--reinit-script") && i + 1 < argc)
+			g_script_reinit = argv[++i];
 	}
 	std::signal(SIGTERM, sur_signal);
 	std::signal(SIGINT, sur_signal);
@@ -230,6 +275,7 @@ int main(int argc, char **argv)
 	h.enregistrer = enregistrer;
 	h.luminosite = luminosite;
 	h.basculer_sipeed = basculer_sipeed;
+	h.reinitialiser = reinitialiser;
 	h.animations = true;
 	app_demarrer(h);
 	std::fprintf(stderr, "rigel %s started (language %d)\n", VERSION_RIGEL, static_cast<int>(langue));
