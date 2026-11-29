@@ -19,7 +19,7 @@ cc -o "$T/kvm_ui.sipeed" "$T/sipeed.c"
 # DEMARRAGE_S=2 : le test du « long fonctionnement » dure 3 s au lieu d'une minute.
 cc -O2 -Wall -Wextra -o "$T/garde" "$ICI/src/appareil/rigel_garde.c" \
 	-DRIGEL="\"$T/lib/rigel_ui\"" -DSIPEED="\"$T/kvm_ui.sipeed\"" \
-	-DDESACTIVE="\"$T/lib/desactive\"" -DREPLI="\"$T/repli\"" -DDEMANDE="\"$T/demande\"" -DJOURNAL="\"$T/journal\"" -DDEMARRAGE_S=2 || exit 1
+	-DDESACTIVE="\"$T/lib/desactive\"" -DREPLI="\"$T/repli\"" -DDEMANDE="\"$T/demande\"" -DJOURNAL="\"$T/journal\"" -DECRAN="\"$T/fb0\"" -DDEMARRAGE_S=2 || exit 1
 ln -f "$T/garde" "$CHEMIN"    # lien dur, comme kvmcomm_pre.sh
 
 verifier() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "ÉCHEC $2"; echoue=1; fi; }
@@ -28,6 +28,8 @@ verifier() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "ÉCHEC $2"; echou
 #    pgrep -f "^chemin$" (le test de kvmcomm.sh) trouve toujours le processus.
 printf '#!/bin/sh\nexit 3\n' > "$T/lib/rigel_ui"; chmod +x "$T/lib/rigel_ui"
 rm -f "$T/repli"
+# Faux écran : 136 320 octets (240 x 284 x 2) à 0xFF, l'image laissée par Rigel.
+head -c 136320 /dev/zero | tr '\0' '\377' > "$T/fb0"
 "$CHEMIN" > "$T/a.out" 2> "$T/a.err" & pid=$!
 sleep 1
 trouve=$(pgrep -f "^$CHEMIN$")
@@ -35,6 +37,7 @@ wait $pid
 grep -q "SIPEED pid=$pid argv0=$CHEMIN" "$T/a.out"; verifier $? "A. plantage immédiat : Sipeed prend le même PID ($pid) et le même argv[0]"
 [ "$trouve" = "$pid" ]; verifier $? "A. pgrep -f \"^chemin\$\" trouve ce PID pendant le repli (kvmcomm ne voit rien)"
 [ -f "$T/repli" ]; verifier $? "A. repli noté pour le reste du démarrage"
+[ "$(wc -c < "$T/fb0")" = 136320 ] && ! tr -d '\0' < "$T/fb0" | grep -q .; verifier $? "A. écran mis au noir avant Sipeed (136 320 octets à zéro, bande gauche comprise)"
 
 # B. Repli déjà noté : Sipeed directement, Rigel n'est pas lancé.
 printf '#!/bin/sh\necho RIGEL-LANCE\nexit 3\n' > "$T/lib/rigel_ui"

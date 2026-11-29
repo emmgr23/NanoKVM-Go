@@ -23,9 +23,12 @@
  *     service soit redémarré : la vidéo ne s'interrompt pas.
  */
 #include <errno.h>
+#include <fcntl.h>
+#include <linux/fb.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/wait.h>
@@ -107,9 +110,44 @@ static void journal(const char *m)
 	fclose(f);
 }
 
+#ifndef ECRAN
+#define ECRAN "/dev/fb0"
+#endif
+
+/* Met l'écran au noir avant de passer la main à Sipeed. Son interface ne
+ * dessine que 270 colonnes sur 284 (14 « mortes » à gauche, pourtant visibles
+ * à la mire) : sans cela, la bande gauche garde l'image de Rigel. Taille :
+ * smem_len du framebuffer, ou la taille du fichier (test sur PC). */
+static void effacer_ecran(void)
+{
+	int fd = open(ECRAN, O_WRONLY | O_CLOEXEC);
+	if (fd < 0)
+		return;
+	size_t taille = 0;
+	struct fb_fix_screeninfo fix;
+	struct stat st;
+	if (ioctl(fd, FBIOGET_FSCREENINFO, &fix) == 0)
+		taille = fix.smem_len;
+	else if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode))
+		taille = (size_t)st.st_size;
+	/* 4 Mo au plus : la dalle du Go+ fait 240 x 284 x 2 = 136 320 octets par page. */
+	if (taille > 4u << 20)
+		taille = 4u << 20;
+	static const char zero[4096];
+	while (taille > 0) {
+		size_t n = taille < sizeof zero ? taille : sizeof zero;
+		ssize_t e = write(fd, zero, n);
+		if (e <= 0)
+			break;
+		taille -= (size_t)e;
+	}
+	close(fd);
+}
+
 static void sipeed(char **argv)
 {
 	journal("switching to Sipeed's interface");
+	effacer_ecran();
 	signal(SIGTERM, SIG_DFL);
 	signal(SIGINT, SIG_DFL);
 	/* argv inchangé : argv[0] reste le chemin que kvmcomm surveille. */
