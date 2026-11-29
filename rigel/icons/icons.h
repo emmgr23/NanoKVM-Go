@@ -34,6 +34,7 @@ extern const lv_image_dsc_t ic_languages_s;
 extern const lv_image_dsc_t ic_info_s;
 extern const lv_image_dsc_t ic_refresh_s;
 extern const lv_image_dsc_t ic_reset_s;
+extern const lv_image_dsc_t ic_cible_s;
 #ifdef __cplusplus
 }
 #endif

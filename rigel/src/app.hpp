@@ -9,7 +9,7 @@
 enum class Ecran {
 	ACCUEIL, ASSOCIER, REGLAGES, // premier niveau, parcouru en glissant
 	AGENT,                       // par dessus, quand une demande arrive
-	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, // sous-pages
+	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, // sous-pages
 	VEILLE,
 };
 const char *nom_ecran(Ecran e);
@@ -20,12 +20,21 @@ struct Hote {
 	void (*enregistrer)(Langue langue, const Reglages &r) = nullptr;
 	// Applique une luminosité en pour cent (rétroéclairage sur le boîtier).
 	void (*luminosite)(int pour_cent) = nullptr;
+	// Tourne l'affichage de quarts de tour (0 à 3) depuis la position d'usine.
+	void (*orientation)(int quarts) = nullptr;
 	// Passe sur l'interface de Sipeed jusqu'au prochain redémarrage (boîtier :
 	// marque dans /run puis sortie, le garde-fou fait le reste).
 	void (*basculer_sipeed)() = nullptr;
 	// Lance la remise à zéro de Sipeed (boîtier : reset_to_default.sh, détaché).
 	// Vrai si le script a démarré.
 	bool (*reinitialiser)() = nullptr;
+	// Valeurs brutes de la dalle tactile au dernier appui (avant correction).
+	bool (*toucher_brut)(int32_t &x, int32_t &y) = nullptr;
+	// Correction du toucher : 0 = suspendre (valeurs brutes), 1 = essayer la
+	// grille donnée, 2 = enregistrer la grille en cours, 3 = abandonner (revenir
+	// à la correction enregistrée). ax, ay : positions brutes de la grille
+	// (croissantes) ; dx, dy : écarts [i x 3 + j], i sur x brut, j sur y brut.
+	void (*correction)(int action, const float *ax, const float *ay, const float *dx, const float *dy) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

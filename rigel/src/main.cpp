@@ -1,5 +1,5 @@
 // main.cpp
-// Rendu sans écran des pages : un affichage LVGL en mémoire de 270 x 240 en
+// Rendu sans écran des pages : un affichage LVGL en mémoire de 284 x 240 en
 // RGB565 (le format du ST7789P3, lv_conf.h LV_COLOR_DEPTH 16), puis un PNG
 // par page à la taille réelle et un agrandi x2 pour la relecture.
 // Ensuite, un test de navigation : un doigt virtuel touche et glisse, et l'on
@@ -17,6 +17,7 @@
 #include <sys/stat.h>
 
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 #include <functional>
@@ -158,6 +159,30 @@ void controler(lv_obj_t *ecran, const char *page, bool donnees_longues)
 					}
 				}
 			}
+			// PONCTUATION EN DÉBUT DE LIGNE : en chinois et en japonais, une
+			// ligne ne commence jamais par 。、，）」 ; LVGL ne le sait pas et
+			// peut renvoyer le signe seul à la ligne (vu en portrait).
+			if (lv_label_get_long_mode(f) == LV_LABEL_LONG_WRAP && f == lv_obj_get_child(parent, lv_obj_get_index(f))) {
+				lv_obj_update_layout(f);
+				const char *txt = lv_label_get_text(f);
+				uint32_t i = 0, n = 0;
+				while (txt[i]) {
+					const uint32_t debut = i;
+					const uint32_t cp = lv_text_encoded_next(txt, &i);
+					if (n > 0 && (cp == 0x3002 || cp == 0x3001 || cp == 0xFF0C || cp == 0xFF09 || cp == 0x300D)) {
+						lv_point_t pos;
+						lv_label_get_letter_pos(f, n, &pos);
+						if (pos.x == 0) {
+							char m[200];
+							std::snprintf(m, sizeof m, "« %s »", txt);
+							signaler(page, "PONCTUATION EN DÉBUT DE LIGNE", m);
+							break;
+						}
+					}
+					(void)debut;
+					++n;
+				}
+			}
 			const lv_font_t *font = lv_obj_get_style_text_font(f, 0);
 			lv_point_t besoin;
 			lv_text_get_size(&besoin, nom, font, 0, lv_obj_get_style_text_line_space(f, 0), LV_COORD_MAX,
@@ -238,6 +263,24 @@ lv_obj_t *page_reinit_en_cours()
 	lv_obj_t *s = page_reinitialiser();
 	reinit_etat(EtatReinit::AUCUN);
 	return s;
+}
+// Étalonnage en cours (croix 5, un appui fait) et vérification avec un point.
+lv_obj_t *page_calib_milieu()
+{
+	EtatCalib e;
+	e.cible = 4;
+	e.appuis = 1;
+	calib_etat(e);
+	return page_calibrer();
+}
+lv_obj_t *page_calib_point()
+{
+	EtatCalib e;
+	e.point = true;
+	e.px = 200;
+	e.py = 70;
+	calib_etat(e);
+	return page_calib_verif();
 }
 lv_obj_t *page_reinit_echec()
 {
@@ -320,6 +363,55 @@ bool reinit_test() { ++g_reinits; return true; }
 int g_luminosite_appliquee = -1;
 void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
 void luminosite_test(int v) { g_luminosite_appliquee = v; }
+int g_orientation_appliquee = -1;
+// Toucher brut simulé : en paysage d'usine, brut x = 239 - y, brut y = x.
+bool toucher_brut_test(int32_t &x, int32_t &y)
+{
+	x = 239 - g_doigt.y;
+	y = g_doigt.x;
+	return true;
+}
+int g_corrections[4] = { 0, 0, 0, 0 };
+float g_corr_max = -1;
+void correction_test(int action, const float *, const float *, const float *dx, const float *dy)
+{
+	++g_corrections[action & 3];
+	if (action == 1) {
+		g_corr_max = 0;
+		for (int i = 0; i < 9; ++i)
+			g_corr_max = std::max(g_corr_max, std::max(std::abs(dx[i]), std::abs(dy[i])));
+	}
+}
+void orientation_test(int q) { g_orientation_appliquee = q; }
+
+// Centre du texte exact « t » sur l'écran actif (recherche en profondeur) :
+// faux si absent. Les coordonnées tiennent compte du défilement.
+bool centre_texte(lv_obj_t *o, const char *t, int32_t &x, int32_t &y)
+{
+	if (lv_obj_check_type(o, &lv_label_class) && !std::strcmp(lv_label_get_text(o), t)) {
+		lv_area_t a;
+		lv_obj_get_coords(o, &a);
+		x = (a.x1 + a.x2) / 2;
+		y = (a.y1 + a.y2) / 2;
+		return true;
+	}
+	for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i)
+		if (centre_texte(lv_obj_get_child(o, i), t, x, y))
+			return true;
+	return false;
+}
+
+// Zone qui défile de la page active (premier enfant défilable de l'écran).
+int32_t defilement_page()
+{
+	lv_obj_t *e = lv_screen_active();
+	for (uint32_t i = 0; i < lv_obj_get_child_count(e); ++i) {
+		lv_obj_t *c = lv_obj_get_child(e, i);
+		if (lv_obj_has_flag(c, LV_OBJ_FLAG_SCROLLABLE) && lv_obj_get_child_count(c) > 4)
+			return lv_obj_get_scroll_y(c);
+	}
+	return -1;
+}
 
 int g_etape = 0;
 std::string g_dossier_nav;
@@ -364,6 +456,9 @@ void test_navigation(const std::string &dossier)
 	h.luminosite = luminosite_test;
 	h.basculer_sipeed = basculer_test;
 	h.reinitialiser = reinit_test;
+	h.orientation = orientation_test;
+	h.toucher_brut = toucher_brut_test;
+	h.correction = correction_test;
 	h.animations = false;
 	app_demarrer(h);
 	attendre(100);
@@ -451,6 +546,51 @@ void test_navigation(const std::string &dossier)
 	toucher(cran_x(3), 80);
 	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite == 100 && g_luminosite_appliquee == 100,
 		 "cran 100 %");
+	// Orientation : la rangée (y 214 à 266) dépasse l'écran en paysage ; on
+	// fait défiler la page d'un glissement vertical, puis on touche 90°.
+	glisser(135, 200, 135, 100);
+	verifier(app_ecran() == Ecran::ECRAN && defilement_page() > 0, "glisser vers le haut : la page défile");
+	int32_t ox = 0, oy = 0;
+	const bool vu90 = centre_texte(lv_screen_active(), "90\xC2\xB0", ox, oy) && oy < theme::H;
+	if (vu90)
+		toucher(ox, oy);
+	verifier(vu90 && reglages().orientation == 1 && g_orientation_appliquee == 1 && theme::portrait() &&
+			 app_ecran() == Ecran::ECRAN,
+		 "tuile 90\xC2\xB0 : portrait appliqué et enregistré");
+	// Retour à 0° depuis le portrait : la page reconstruite repart en haut.
+	// L'affichage du test garde 240 px de haut : on fait défiler d'abord.
+	glisser(120, 200, 120, 100);
+	const bool vu0 = centre_texte(lv_screen_active(), "0\xC2\xB0", ox, oy) && oy < 240;
+	if (vu0)
+		toucher(ox, oy);
+	verifier(vu0 && reglages().orientation == 0 && g_orientation_appliquee == 0 && !theme::portrait(),
+		 "tuile 0\xC2\xB0 : retour au paysage");
+	// Étalonnage : la ligne est sous l'orientation ; on fait défiler, on la
+	// touche, puis neuf croix x 3 appuis à leur centre exact : écarts nuls.
+	glisser(135, 200, 135, 80);
+	int32_t ex = 0, ey = 0;
+	bool vue = centre_texte(lv_screen_active(), tr(T::CALIB_TITRE), ex, ey) && ey < theme::H;
+	if (vue)
+		toucher(ex, ey);
+	verifier(vue && app_ecran() == Ecran::CALIB && g_corrections[0] == 1, "ligne Étalonner : correction suspendue");
+	// Annuler pendant l'étalonnage : retour à Écran, correction enregistrée
+	// rétablie (action 3), puis on recommence pour de bon.
+	toucher(theme::W / 2, 220);
+	verifier(app_ecran() == Ecran::ECRAN && g_corrections[3] == 1, "Annuler : retour, correction rétablie");
+	glisser(135, 200, 135, 80); // la page Écran reconstruite repart en haut
+	vue = centre_texte(lv_screen_active(), tr(T::CALIB_TITRE), ex, ey) && ey < theme::H;
+	if (vue)
+		toucher(ex, ey);
+	verifier(vue && app_ecran() == Ecran::CALIB && g_corrections[0] == 2, "rouvrir l'étalonnage");
+	for (int k = 0; k < 9; ++k)
+		for (int n = 0; n < 3; ++n)
+			toucher(CALIB_X[k % 3], CALIB_Y[k / 3]);
+	verifier(app_ecran() == Ecran::CALIB_VERIF && g_corrections[1] == 1 && g_corr_max >= 0 && g_corr_max < 0.5f,
+		 "27 appuis au centre des croix : grille nulle essayée");
+	toucher(150, 60);
+	verifier(app_ecran() == Ecran::CALIB_VERIF, "vérification : un appui pose le point");
+	toucher(theme::W - MARGE - 50, theme::H - 28);
+	verifier(app_ecran() == Ecran::ECRAN && g_corrections[2] == 1, "Enregistrer : correction gardée, retour à Écran");
 	toucher(30, 18);
 	tuile(0, x, y);
 	toucher(x, y);
@@ -478,11 +618,19 @@ int main(int argc, char **argv)
 {
 	const std::string dossier = argc > 1 ? argv[1] : ".";
 	lv_init();
-	lv_display_t *disp = lv_display_create(theme::W, theme::H);
-	lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+	// Un affichage par format : en mode FULL, le tampon garde le pas de ligne
+	// de sa création, et changer seulement la résolution bloque le rendu
+	// (mesuré : lv_display_refr_timer ne rendait plus la main en portrait).
 	static std::vector<uint8_t> tampon(theme::W * theme::H * 2);
-	lv_display_set_buffers(disp, tampon.data(), nullptr, tampon.size(), LV_DISPLAY_RENDER_MODE_FULL);
-	lv_display_set_flush_cb(disp, flush);
+	auto creer_affichage = [&]() {
+		lv_display_t *d = lv_display_create(theme::W, theme::H);
+		lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565);
+		lv_display_set_buffers(d, tampon.data(), nullptr, tampon.size(), LV_DISPLAY_RENDER_MODE_FULL);
+		lv_display_set_flush_cb(d, flush);
+		lv_display_set_default(d);
+		return d;
+	};
+	lv_display_t *disp = creer_affichage();
 
 	// Instant figé pour des rendus reproductibles : samedi 28 novembre 2026, 10:42.
 	std::tm m {};
@@ -517,13 +665,21 @@ int main(int argc, char **argv)
 	};
 	const Jeu jeux[4] = { { "", &normales, false }, { "longues_", &longues, true },
 			      { "boitier_", &boitier, false }, { "hors_reseau_", &hors_reseau, false } };
+	// Paysage (284 x 240) puis portrait (240 x 284, dossiers « p_ »).
+	for (int f = 0; f < 2; ++f) {
+	theme::format_choisir(f == 1);
+	if (f == 1) {
+		lv_display_delete(disp);
+		disp = creer_affichage();
+	}
+	const char *pf = f == 1 ? "p_" : "";
 	for (const Jeu &j : jeux) {
 		g_longues = j.longues;
 		donnees_choisir(*j.d);
 		for (int l = 0; l < NB_LANGUES; ++l) {
 			langue_choisir(static_cast<Langue>(l));
-			std::printf("%s, données %s\n", codes[l], j.prefixe[0] ? j.prefixe : "normales");
-			const std::string d = dossier + "/" + j.prefixe + codes[l];
+			std::printf("%s%s, données %s\n", pf, codes[l], j.prefixe[0] ? j.prefixe : "normales");
+			const std::string d = dossier + "/" + pf + j.prefixe + codes[l];
 			mkdir(d.c_str(), 0755);
 			rendre(page_accueil, d, "1_accueil");
 			rendre(page_agent, d, "2_agent");
@@ -542,8 +698,17 @@ int main(int argc, char **argv)
 			rendre(page_reinitialiser, d, "13_reinitialiser");
 			rendre(page_reinit_en_cours, d, "13_reinit_en_cours");
 			rendre(page_reinit_echec, d, "13_reinit_echec");
+			// L'étalonnage se fait toujours en paysage d'usine.
+			if (!theme::portrait()) {
+				rendre(page_calib_milieu, d, "14_calibrer");
+				rendre(page_calib_point, d, "15_calib_verif");
+			}
 		}
 	}
+	}
+	theme::format_choisir(false);
+	lv_display_delete(disp);
+	disp = creer_affichage();
 	std::printf("navigation (données du boîtier, français)\n");
 	donnees_choisir(boitier);
 	test_navigation(dossier);

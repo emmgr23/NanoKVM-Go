@@ -90,15 +90,15 @@
    "ja": "Claude が実行を要求"
   },
   "AGENT_ORIGINE": {
-   "en": "From Emm’s iPhone  ·  2 s ago",
-   "fr": "Depuis l’iPhone d’Emm  ·  il y a 2 s",
-   "es": "Desde el iPhone de Emm  ·  hace 2 s",
-   "zh": "来自 Emm 的 iPhone  ·  2 秒前",
-   "pt": "Do iPhone de Emm  ·  há 2 s",
-   "de": "Von Emms iPhone  ·  vor 2 s",
-   "ru": "С iPhone Emm  ·  2 с назад",
-   "uk": "З iPhone Emm  ·  2 с тому",
-   "ja": "Emm の iPhone から  ·  2 秒前"
+   "en": "From Emm’s iPhone  ·  2 s ago",
+   "fr": "Depuis l’iPhone d’Emm  ·  il y a 2 s",
+   "es": "Desde el iPhone de Emm  ·  hace 2 s",
+   "zh": "来自 Emm 的 iPhone  ·  2 秒前",
+   "pt": "Do iPhone de Emm  ·  há 2 s",
+   "de": "Von Emms iPhone  ·  vor 2 s",
+   "ru": "С iPhone Emm  ·  2 с назад",
+   "uk": "З iPhone Emm  ·  2 с тому",
+   "ja": "Emm の iPhone から  ·  2 秒前"
   },
   "AGENT_RISQUE": {
    "en": "Changes installed apps",
@@ -272,8 +272,8 @@
    "zh": "应用",
    "pt": "Apps",
    "de": "Apps",
-   "ru": "Программы",
-   "uk": "Застосунки",
+   "ru": "Утилиты",
+   "uk": "Додатки",
    "ja": "アプリ"
   },
   "T_PLUS": {
@@ -709,23 +709,23 @@
    "en": "Rigel comes back when the device restarts.",
    "fr": "Rigel revient au prochain redémarrage du boîtier.",
    "es": "Rigel vuelve al reiniciar el dispositivo.",
-   "zh": "设备重启后恢复 Rigel。",
+   "zh": "设备重启后恢复 Rigel",
    "pt": "O Rigel volta ao reiniciar o dispositivo.",
    "de": "Rigel kehrt beim nächsten Neustart zurück.",
    "ru": "Rigel вернётся после перезапуска устройства.",
    "uk": "Rigel повернеться після перезапуску пристрою.",
-   "ja": "再起動で Rigel に戻ります。"
+   "ja": "再起動で Rigel に戻ります"
   },
   "BASCULER_VIDEO": {
    "en": "Video, keyboard and mouse keep working.",
    "fr": "La vidéo, le clavier et la souris continuent.",
    "es": "Vídeo, teclado y ratón siguen activos.",
-   "zh": "视频、键盘和鼠标照常工作。",
+   "zh": "视频、键盘和鼠标照常工作",
    "pt": "Vídeo, teclado e mouse continuam ativos.",
    "de": "Video, Tastatur und Maus laufen weiter.",
    "ru": "Видео, клавиатура и мышь продолжают работать.",
    "uk": "Відео, клавіатура й миша працюють далі.",
-   "ja": "映像と操作はそのまま使えます。"
+   "ja": "映像と操作はそのまま使えます"
   },
   "ANNULER": {
    "en": "Cancel",
@@ -775,7 +775,7 @@
    "en": "Settings, Wi-Fi and SSH keys are erased. Root password: sipeed.",
    "fr": "Réglages, Wi-Fi et clés SSH effacés. Mot de passe root : sipeed.",
    "es": "Se borran ajustes, Wi-Fi y claves SSH. Contraseña root: sipeed.",
-   "zh": "设置、Wi-Fi 和 SSH 密钥将被清除。root 密码：sipeed。",
+   "zh": "设置、Wi-Fi 和 SSH 密钥将被清除\nroot 密码：sipeed",
    "pt": "Definições, Wi-Fi e chaves SSH apagadas. Senha root: sipeed.",
    "de": "Einstellungen, WLAN und SSH-Schlüssel werden gelöscht. Root-Passwort: sipeed.",
    "ru": "Настройки, Wi-Fi и ключи SSH стираются. Пароль root: sipeed.",
@@ -786,34 +786,133 @@
    "en": "Installed software, Rigel included, stays.",
    "fr": "Les logiciels installés, Rigel compris, restent.",
    "es": "El software instalado, Rigel incluido, se mantiene.",
-   "zh": "已安装的软件（包括 Rigel）会保留。",
+   "zh": "已安装的软件（包括 Rigel）会保留",
    "pt": "O software instalado, Rigel incluído, fica.",
    "de": "Installierte Software, auch Rigel, bleibt.",
    "ru": "Установленные программы, включая Rigel, остаются.",
    "uk": "Встановлені програми, зокрема Rigel, залишаються.",
-   "ja": "Rigel を含むソフトウェアは残ります。"
+   "ja": "Rigel を含むソフトウェアは残ります"
   },
   "REINIT_EN_COURS": {
    "en": "Resetting… The screen restarts by itself.",
    "fr": "Réinitialisation… L'écran redémarre tout seul.",
    "es": "Restableciendo… La pantalla se reinicia sola.",
-   "zh": "正在恢复… 屏幕会自动重启。",
+   "zh": "正在恢复… 屏幕会自动重启",
    "pt": "A repor… O ecrã reinicia sozinho.",
    "de": "Wird zurückgesetzt… Der Bildschirm startet von selbst neu.",
    "ru": "Сброс… Экран перезапустится сам.",
    "uk": "Скидання… Екран перезапуститься сам.",
-   "ja": "リセット中… 画面は自動で再起動します。"
+   "ja": "リセット中… 画面は自動で再起動します"
   },
   "REINIT_ECHEC": {
    "en": "Reset could not start.",
    "fr": "La réinitialisation n'a pas pu démarrer.",
    "es": "No se pudo iniciar el restablecimiento.",
-   "zh": "无法开始恢复。",
+   "zh": "无法开始恢复",
    "pt": "Não foi possível iniciar a reposição.",
    "de": "Zurücksetzen konnte nicht starten.",
    "ru": "Не удалось начать сброс.",
    "uk": "Не вдалося почати скидання.",
-   "ja": "リセットを開始できませんでした。"
+   "ja": "リセットを開始できませんでした"
+  },
+  "ORIENTATION": {
+   "en": "Orientation",
+   "fr": "Orientation",
+   "es": "Orientación",
+   "zh": "屏幕方向",
+   "pt": "Orientação",
+   "de": "Ausrichtung",
+   "ru": "Ориентация",
+   "uk": "Орієнтація",
+   "ja": "画面の向き"
+  },
+  "CALIB_TITRE": {
+   "en": "Calibrate touch",
+   "fr": "Étalonner le toucher",
+   "es": "Calibrar el tacto",
+   "zh": "校准触摸",
+   "pt": "Calibrar o toque",
+   "de": "Touch kalibrieren",
+   "ru": "Калибровка касаний",
+   "uk": "Калібрування дотиків",
+   "ja": "タッチを調整"
+  },
+  "CALIB_CONSIGNE": {
+   "en": "Tap the center of the cross 3 times",
+   "fr": "Touchez 3 fois le centre de la croix",
+   "es": "Toca 3 veces el centro de la cruz",
+   "zh": "点按十字中心 3 次",
+   "pt": "Toque 3 vezes no centro da cruz",
+   "de": "Tippe 3-mal auf die Mitte des Kreuzes",
+   "ru": "Коснитесь центра креста 3 раза",
+   "uk": "Торкніться центру хреста 3 рази",
+   "ja": "十字の中心を 3 回タップ"
+  },
+  "CALIB_CABLE": {
+   "en": "USB cable at the top",
+   "fr": "Câble USB en haut",
+   "es": "Cable USB arriba",
+   "zh": "USB 线朝上",
+   "pt": "Cabo USB em cima",
+   "de": "USB-Kabel oben",
+   "ru": "Кабель USB сверху",
+   "uk": "Кабель USB зверху",
+   "ja": "USB ケーブルを上に"
+  },
+  "CALIB_CROIX": {
+   "en": "Cross %d of 9",
+   "fr": "Croix %d sur 9",
+   "es": "Cruz %d de 9",
+   "zh": "第 %d 个，共 9 个",
+   "pt": "Cruz %d de 9",
+   "de": "Kreuz %d von 9",
+   "ru": "Крест %d из 9",
+   "uk": "Хрест %d з 9",
+   "ja": "9 個中 %d 個目"
+  },
+  "CALIB_VERIF": {
+   "en": "Tap the crosses to check",
+   "fr": "Touchez les croix pour vérifier",
+   "es": "Toca las cruces para comprobar",
+   "zh": "点按十字进行检查",
+   "pt": "Toque nas cruzes para verificar",
+   "de": "Tippe zum Prüfen auf die Kreuze",
+   "ru": "Коснитесь крестов для проверки",
+   "uk": "Торкніться хрестів для перевірки",
+   "ja": "十字をタップして確認"
+  },
+  "CALIB_VERIF_AIDE": {
+   "en": "The red dot shows where the tap lands",
+   "fr": "Le point rouge montre où l'appui arrive",
+   "es": "El punto rojo muestra dónde llega el toque",
+   "zh": "红点显示触摸的位置",
+   "pt": "O ponto vermelho mostra onde o toque chega",
+   "de": "Der rote Punkt zeigt, wo der Tipp ankommt",
+   "ru": "Красная точка показывает место касания",
+   "uk": "Червона точка показує місце дотику",
+   "ja": "赤い点がタップの位置です"
+  },
+  "RECOMMENCER": {
+   "en": "Start over",
+   "fr": "Recommencer",
+   "es": "Repetir",
+   "zh": "重新开始",
+   "pt": "Recomeçar",
+   "de": "Neu starten",
+   "ru": "Заново",
+   "uk": "Заново",
+   "ja": "やり直す"
+  },
+  "ENREGISTRER": {
+   "en": "Save",
+   "fr": "Enregistrer",
+   "es": "Guardar",
+   "zh": "保存",
+   "pt": "Guardar",
+   "de": "Speichern",
+   "ru": "Сохранить",
+   "uk": "Зберегти",
+   "ja": "保存"
   }
  }
 }

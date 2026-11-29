@@ -18,20 +18,24 @@
 #include "src/drivers/display/fb/lv_linux_fbdev.h"
 
 #include "../app.hpp"
+#include "../theme.hpp"
 #include "materiel.hpp"
 
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <string>
 #include <vector>
 
 namespace {
@@ -39,7 +43,9 @@ namespace {
 constexpr const char *FRAMEBUFFER = "/dev/fb0";
 constexpr const char *TACTILE = "/dev/input/event0";
 // Dalle physique 284 x 240, visible 270 x 240 (README et lvgl_ui_internal.hpp de kvm_ui).
-constexpr int32_t PHYS_L = 284, PHYS_H = 240, VIS_L = 270, VIS_H = 240;
+// Dalle 240 x 284 (framebuffer). Toute la surface est utilisée : la mire du
+// 29/11 montre les 14 lignes que Sipeed laisse noires bien visibles.
+constexpr int32_t PHYS_L = 284, PHYS_H = 240, VIS_L = 284, VIS_H = 240;
 // Tampons de dessin : 256 lignes, deux tampons, rendu partiel (kFbdevBufferLines,
 // kFbdevBufferCount de kvm_ui). 256 x 270 x 2 octets = 138 Ko chacun.
 constexpr uint32_t LIGNES_TAMPON = 256;
@@ -64,6 +70,124 @@ int g_fd_tactile = -1;
 int32_t g_x = 0, g_y = 0;
 bool g_appui = false;
 
+// ---- Correction du toucher ----
+// La dalle tactile n'est pas juste partout : mesuré le 29/11 sur le Go+
+// d'Emm, le coin haut droit tombait 10 à 25 px trop à gauche, les autres
+// coins à moins de 12 px. On corrige dans l'espace brut de la dalle (avant
+// la rotation de LVGL, donc valable dans les 4 orientations) avec une grille
+// de 3 x 3 écarts mesurés par --calibrer, interpolés en bilinéaire.
+struct Correction {
+	bool active = false;
+	float ax[3] = { 0, 0, 0 }, ay[3] = { 0, 0, 0 }; // positions brutes attendues, croissantes
+	float dx[3][3] = {}, dy[3][3] = {};             // écart attendu - mesuré, [i sur x][j sur y]
+};
+Correction g_corr;
+bool g_sans_correction = false;
+const char *g_chemin_tactile = "/var/lib/rigel/tactile.conf";
+
+// Position relative dans la grille (0 à 2), prolongée au-delà des bords.
+float cellule(const float *a, float v, int &i)
+{
+	i = v < a[1] ? 0 : 1;
+	return (v - a[i]) / (a[i + 1] - a[i]);
+}
+
+void corriger_toucher(int32_t &x, int32_t &y)
+{
+	if (!g_corr.active || g_sans_correction)
+		return;
+	int i, j;
+	const float u = cellule(g_corr.ax, x, i), v = cellule(g_corr.ay, y, j);
+	auto bil = [&](float (*t)[3]) {
+		return t[i][j] * (1 - u) * (1 - v) + t[i + 1][j] * u * (1 - v) + t[i][j + 1] * (1 - u) * v +
+		       t[i + 1][j + 1] * u * v;
+	};
+	x += static_cast<int32_t>(std::lround(bil(g_corr.dx)));
+	y += static_cast<int32_t>(std::lround(bil(g_corr.dy)));
+}
+
+bool correction_lire(const char *chemin)
+{
+	std::FILE *f = std::fopen(chemin, "re");
+	if (!f)
+		return false;
+	Correction c;
+	int version = 0, n = 0;
+	if (std::fscanf(f, "tactile %d", &version) == 1 && version == 1) {
+		for (int i = 0; i < 3; ++i)
+			for (int j = 0; j < 3; ++j)
+				n += std::fscanf(f, "%f %f %f %f", &c.ax[i], &c.ay[j], &c.dx[i][j], &c.dy[i][j]) == 4;
+	}
+	std::fclose(f);
+	if (n != 9)
+		return false;
+	c.active = true;
+	g_corr = c;
+	return true;
+}
+
+bool toucher_brut(int32_t &x, int32_t &y)
+{
+	x = g_x;
+	y = g_y;
+	return g_fd_tactile >= 0;
+}
+
+bool correction_ecrire(const char *chemin, const Correction &c)
+{
+	std::string dossier(chemin);
+	dossier.resize(dossier.rfind('/'));
+	mkdir(dossier.c_str(), 0755);
+	const std::string tmp = std::string(chemin) + ".tmp";
+	std::FILE *f = std::fopen(tmp.c_str(), "we");
+	if (!f)
+		return false;
+	std::fprintf(f, "tactile 1\n");
+	for (int i = 0; i < 3; ++i)
+		for (int j = 0; j < 3; ++j)
+			std::fprintf(f, "%.1f %.1f %.2f %.2f\n", c.ax[i], c.ay[j], c.dx[i][j], c.dy[i][j]);
+	const bool ok = std::fflush(f) == 0;
+	std::fclose(f);
+	return ok && std::rename(tmp.c_str(), chemin) == 0;
+}
+
+// Page « Étalonner le toucher » : voir Hote::correction.
+void correction(int action, const float *ax, const float *ay, const float *dx, const float *dy)
+{
+	switch (action) {
+	case 0:
+		g_sans_correction = true;
+		break;
+	case 1: {
+		Correction c;
+		for (int i = 0; i < 3; ++i) {
+			c.ax[i] = ax[i];
+			c.ay[i] = ay[i];
+			for (int j = 0; j < 3; ++j) {
+				c.dx[i][j] = dx[i * 3 + j];
+				c.dy[i][j] = dy[i * 3 + j];
+			}
+		}
+		c.active = true;
+		g_corr = c;
+		g_sans_correction = false;
+		break;
+	}
+	case 2:
+		g_sans_correction = false;
+		if (g_corr.active && !correction_ecrire(g_chemin_tactile, g_corr))
+			std::fprintf(stderr, "rigel: cannot write %s\n", g_chemin_tactile);
+		else
+			std::fprintf(stderr, "rigel: touch correction saved to %s\n", g_chemin_tactile);
+		break;
+	default:
+		g_sans_correction = false;
+		g_corr = Correction {};
+		correction_lire(g_chemin_tactile);
+		break;
+	}
+}
+
 void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 {
 	input_event ev;
@@ -77,8 +201,10 @@ void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 			g_appui = ev.value != 0;
 		}
 	}
-	d->point.x = g_x;
-	d->point.y = g_y;
+	int32_t x = g_x, y = g_y;
+	corriger_toucher(x, y);
+	d->point.x = x;
+	d->point.y = y;
 	d->state = g_appui ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
@@ -92,6 +218,23 @@ void enregistrer(Langue l, const Reglages &r)
 }
 
 void luminosite(int p) { materiel::luminosite_appliquer(p); }
+
+// Orientation : quarts de tour depuis la position d'usine. Toute la dalle
+// est visible (mire du 29/11) : aucun décalage, quelle que soit la rotation.
+lv_display_t *g_disp = nullptr;
+void orientation(int q)
+{
+	static const lv_display_rotation_t ROT[4] = { LV_DISPLAY_ROTATION_270, LV_DISPLAY_ROTATION_0,
+						      LV_DISPLAY_ROTATION_90, LV_DISPLAY_ROTATION_180 };
+	static const int32_t DX[4] = { 0, 0, 0, 0 };
+	static const int32_t DY[4] = { 0, 0, 0, 0 };
+	q &= 3;
+	theme::format_choisir(q & 1);
+	lv_display_set_offset(g_disp, DX[q], DY[q]);
+	lv_display_set_rotation(g_disp, ROT[q]);
+	static const int DEG[4] = { 270, 0, 90, 180 };
+	std::fprintf(stderr, "rigel: orientation %d (LVGL rotation %d, offset %d,%d)\n", q, DEG[q], DX[q], DY[q]);
+}
 
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
 // sur Sipeed, puis on sort ; le garde-fou se remplace par Sipeed (même PID),
@@ -214,9 +357,189 @@ int verifier()
 
 } // namespace
 
+// ---- --calibrer : grille de 3 x 3 cibles ----
+// En orientation 0 (paysage d'usine), LVGL place x = brut y et y = 239 -
+// brut x (mesuré le 29/11 : brut 204,21 donne 21,35). Une cible à la fois,
+// trois appuis chacune ; la moyenne des valeurs brutes donne l'écart.
+struct Calibrage {
+	int cible = 0, appuis = 0;
+	float somme_x = 0, somme_y = 0;
+	float mesure_x[9] = {}, mesure_y[9] = {};
+	lv_obj_t *croix_h = nullptr, *croix_v = nullptr, *texte = nullptr;
+} g_cal;
+const int32_t CAL_X[3] = { 24, 142, 259 }, CAL_Y[3] = { 24, 120, 215 };
+
+void cal_montrer()
+{
+	const int32_t x = CAL_X[g_cal.cible % 3], y = CAL_Y[g_cal.cible / 3];
+	lv_obj_set_pos(g_cal.croix_h, x - 12, y);
+	lv_obj_set_pos(g_cal.croix_v, x, y - 12);
+	lv_label_set_text_fmt(g_cal.texte, "%d / 9   %d", g_cal.cible + 1, 3 - g_cal.appuis);
+}
+
+void cal_appui(lv_event_t *)
+{
+	g_cal.somme_x += g_x;
+	g_cal.somme_y += g_y;
+	if (++g_cal.appuis < 3) {
+		cal_montrer();
+		return;
+	}
+	g_cal.mesure_x[g_cal.cible] = g_cal.somme_x / 3;
+	g_cal.mesure_y[g_cal.cible] = g_cal.somme_y / 3;
+	std::printf("target %d  logical %3d,%3d  raw mean %.1f,%.1f\n", g_cal.cible + 1,
+		    static_cast<int>(CAL_X[g_cal.cible % 3]), static_cast<int>(CAL_Y[g_cal.cible / 3]),
+		    g_cal.mesure_x[g_cal.cible], g_cal.mesure_y[g_cal.cible]);
+	std::fflush(stdout);
+	g_cal.appuis = 0;
+	g_cal.somme_x = g_cal.somme_y = 0;
+	if (++g_cal.cible < 9) {
+		cal_montrer();
+		return;
+	}
+	// Écarts dans l'espace brut : attendu (239 - y, x) moins mesuré. Axes
+	// bruts croissants : x brut = 239 - y logique (215, 119, 24 à l'envers).
+	{
+		// Le dossier n'existe pas forcément (firmware complet sans installer.sh).
+		std::string dossier(g_chemin_tactile);
+		dossier.resize(dossier.rfind('/'));
+		mkdir(dossier.c_str(), 0755);
+	}
+	std::FILE *f = std::fopen(g_chemin_tactile, "we");
+	if (f)
+		std::fprintf(f, "tactile 1\n");
+	for (int i = 0; i < 3; ++i)	// i : x brut croissant
+		for (int j = 0; j < 3; ++j) { // j : y brut croissant
+			const int k = (2 - i) * 3 + j; // ligne logique 2 - i, colonne j
+			const float ax = 239.f - CAL_Y[2 - i], ay = static_cast<float>(CAL_X[j]);
+			const float dx = ax - g_cal.mesure_x[k], dy = ay - g_cal.mesure_y[k];
+			std::printf("grid raw %5.1f,%5.1f  correction %+5.1f,%+5.1f\n", ax, ay, dx, dy);
+			if (f)
+				std::fprintf(f, "%.1f %.1f %.2f %.2f\n", ax, ay, dx, dy);
+		}
+	if (f) {
+		std::fclose(f);
+		std::printf("saved %s\n", g_chemin_tactile);
+	} else {
+		std::printf("cannot write %s\n", g_chemin_tactile);
+	}
+	std::fflush(stdout);
+	lv_label_set_text(g_cal.texte, "OK");
+	g_arret = 1;
+}
+
+void calibrer()
+{
+	g_sans_correction = true;
+	lv_obj_t *s = lv_obj_create(nullptr);
+	lv_obj_remove_style_all(s);
+	lv_obj_set_style_bg_color(s, lv_color_hex(0x000000), 0);
+	lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+	lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+	auto trait = [&](int32_t w, int32_t h) {
+		lv_obj_t *o = lv_obj_create(s);
+		lv_obj_remove_style_all(o);
+		lv_obj_set_style_bg_color(o, lv_color_hex(0xFFFFFF), 0);
+		lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+		lv_obj_set_size(o, w, h);
+		lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+		return o;
+	};
+	// Croix de 25 px, traits de 1 px.
+	g_cal.croix_h = trait(25, 1);
+	g_cal.croix_v = trait(1, 25);
+	g_cal.texte = lv_label_create(s);
+	lv_obj_set_style_text_color(g_cal.texte, lv_color_hex(0xA0A0A0), 0);
+	lv_obj_align(g_cal.texte, LV_ALIGN_CENTER, 0, 40);
+	lv_obj_add_event_cb(s, cal_appui, LV_EVENT_PRESSED, nullptr);
+	lv_screen_load(s);
+	cal_montrer();
+	std::printf("calibration: tap the center of the cross, 3 times per cross (9 crosses)\n");
+	std::fflush(stdout);
+}
+
+// ---- --tactile : mire de toucher ----
+// Cinq cibles (quatre coins à 24 px des bords, et le centre) dans l'orientation
+// choisie. Chaque appui affiche un point là où LVGL le place et écrit sur
+// stderr la cible la plus proche, le point LVGL et les valeurs brutes de la
+// dalle : de quoi mesurer l'écart et corriger l'échelle du toucher.
+lv_obj_t *g_point = nullptr;
+void sur_appui_mire(lv_event_t *e)
+{
+	lv_indev_t *in = lv_indev_active();
+	if (!in)
+		return;
+	lv_point_t p;
+	lv_indev_get_point(in, &p);
+	const int32_t W = theme::W, H = theme::H;
+	const lv_point_t cibles[5] = { { 24, 24 }, { W - 25, 24 }, { 24, H - 25 }, { W - 25, H - 25 }, { W / 2, H / 2 } };
+	static const char *NOMS[5] = { "top-left", "top-right", "bottom-left", "bottom-right", "center" };
+	int k = 0;
+	for (int i = 1; i < 5; ++i)
+		if (std::abs(cibles[i].x - p.x) + std::abs(cibles[i].y - p.y) <
+		    std::abs(cibles[k].x - p.x) + std::abs(cibles[k].y - p.y))
+			k = i;
+	std::printf("touch %-12s target %3d,%3d  lvgl %3d,%3d  gap %+4d,%+4d  raw %3d,%3d\n", NOMS[k],
+		    static_cast<int>(cibles[k].x), static_cast<int>(cibles[k].y), static_cast<int>(p.x),
+		    static_cast<int>(p.y), static_cast<int>(p.x - cibles[k].x), static_cast<int>(p.y - cibles[k].y), g_x,
+		    g_y);
+	std::fflush(stdout);
+	lv_obj_set_pos(g_point, p.x - 4, p.y - 4);
+	(void)e;
+}
+
+void mire_tactile()
+{
+	lv_obj_t *s = lv_obj_create(nullptr);
+	lv_obj_remove_style_all(s);
+	lv_obj_set_style_bg_color(s, lv_color_hex(0x000000), 0);
+	lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+	lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+	const int32_t W = theme::W, H = theme::H;
+	const lv_point_t cibles[5] = { { 24, 24 }, { W - 25, 24 }, { 24, H - 25 }, { W - 25, H - 25 }, { W / 2, H / 2 } };
+	for (const lv_point_t &c : cibles) {
+		// Croix blanche de 21 px, centre en c.
+		lv_obj_t *h = lv_obj_create(s);
+		lv_obj_remove_style_all(h);
+		lv_obj_set_style_bg_color(h, lv_color_hex(0xFFFFFF), 0);
+		lv_obj_set_style_bg_opa(h, LV_OPA_COVER, 0);
+		lv_obj_set_size(h, 21, 1);
+		lv_obj_set_pos(h, c.x - 10, c.y);
+		lv_obj_remove_flag(h, LV_OBJ_FLAG_CLICKABLE);
+		lv_obj_t *v = lv_obj_create(s);
+		lv_obj_remove_style_all(v);
+		lv_obj_set_style_bg_color(v, lv_color_hex(0xFFFFFF), 0);
+		lv_obj_set_style_bg_opa(v, LV_OPA_COVER, 0);
+		lv_obj_set_size(v, 1, 21);
+		lv_obj_set_pos(v, c.x, c.y - 10);
+		lv_obj_remove_flag(v, LV_OBJ_FLAG_CLICKABLE);
+	}
+	// Cadre vert sur le bord de la zone dessinée : il doit toucher les 4 bords.
+	lv_obj_t *cadre = lv_obj_create(s);
+	lv_obj_remove_style_all(cadre);
+	lv_obj_set_size(cadre, W, H);
+	lv_obj_set_style_border_color(cadre, lv_color_hex(0x00C800), 0);
+	lv_obj_set_style_border_width(cadre, 2, 0);
+	lv_obj_remove_flag(cadre, LV_OBJ_FLAG_CLICKABLE);
+	g_point = lv_obj_create(s);
+	lv_obj_remove_style_all(g_point);
+	lv_obj_set_size(g_point, 9, 9);
+	lv_obj_set_style_radius(g_point, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_bg_color(g_point, lv_color_hex(0xFF3030), 0);
+	lv_obj_set_style_bg_opa(g_point, LV_OPA_COVER, 0);
+	lv_obj_set_pos(g_point, -20, -20);
+	lv_obj_remove_flag(g_point, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_event_cb(s, sur_appui_mire, LV_EVENT_PRESSED, nullptr);
+	lv_screen_load(s);
+	std::printf("touch test, orientation %dx%d: tap the center of each white cross\n", static_cast<int>(W),
+		    static_cast<int>(H));
+	std::fflush(stdout);
+}
+
 int main(int argc, char **argv)
 {
-	bool demo = false;
+	bool demo = false, tactile = false, calibration = false;
+	int orientation_forcee = -1;
 	for (int i = 1; i < argc; ++i) {
 		if (!std::strcmp(argv[i], "--verifier"))
 			return verifier();
@@ -226,6 +549,14 @@ int main(int argc, char **argv)
 			g_chemin_reglages = argv[++i];
 		else if (!std::strcmp(argv[i], "--reinit-script") && i + 1 < argc)
 			g_script_reinit = argv[++i];
+		else if (!std::strcmp(argv[i], "--tactile"))
+			tactile = true;
+		else if (!std::strcmp(argv[i], "--calibrer"))
+			calibration = true;
+		else if (!std::strcmp(argv[i], "--tactile-conf") && i + 1 < argc)
+			g_chemin_tactile = argv[++i];
+		else if (!std::strcmp(argv[i], "--orientation") && i + 1 < argc)
+			orientation_forcee = std::atoi(argv[++i]) & 3;
 	}
 	std::signal(SIGTERM, sur_signal);
 	std::signal(SIGINT, sur_signal);
@@ -244,7 +575,9 @@ int main(int argc, char **argv)
 	lv_display_set_physical_resolution(disp, PHYS_H, PHYS_L);
 	lv_display_set_offset(disp, PHYS_L - VIS_L, 0);
 	lv_display_set_rotation(disp, LV_DISPLAY_ROTATION_270);
-	const uint32_t taille = lv_display_get_horizontal_resolution(disp) * 2u * LIGNES_TAMPON;
+	g_disp = disp;
+	// Tampon pour la plus large des deux orientations (270 px en paysage).
+	const uint32_t taille = VIS_L * 2u * LIGNES_TAMPON;
 	static std::vector<uint8_t> t1(taille), t2(taille);
 	lv_display_set_buffers(disp, t1.data(), t2.data(), taille, LV_DISPLAY_RENDER_MODE_PARTIAL);
 
@@ -262,7 +595,14 @@ int main(int argc, char **argv)
 	Reglages r;
 	materiel::reglages_lire(g_chemin_reglages, langue, r);
 	langue_choisir(langue);
+	if (calibration)
+		orientation_forcee = 0; // la grille et ses formules sont en orientation 0
+	if (orientation_forcee >= 0)
+		r.orientation = orientation_forcee;
+	if (correction_lire(g_chemin_tactile))
+		std::fprintf(stderr, "rigel: touch correction loaded from %s\n", g_chemin_tactile);
 	reglages_choisir(r);
+	orientation(r.orientation);
 
 	static materiel::Etat etat = materiel::lire();
 	if (demo)
@@ -274,16 +614,25 @@ int main(int argc, char **argv)
 	Hote h;
 	h.enregistrer = enregistrer;
 	h.luminosite = luminosite;
+	h.orientation = orientation;
 	h.basculer_sipeed = basculer_sipeed;
 	h.reinitialiser = reinitialiser;
+	h.toucher_brut = toucher_brut;
+	h.correction = correction;
 	h.animations = true;
-	app_demarrer(h);
+	if (calibration)
+		calibrer();
+	else if (tactile)
+		mire_tactile();
+	else
+		app_demarrer(h);
 	std::fprintf(stderr, "rigel %s started (language %d)\n", VERSION_RIGEL, static_cast<int>(langue));
 
 	uint32_t dernier_reseau = millisecondes();
 	while (!g_arret) {
 		const uint32_t attente = lv_timer_handler();
-		app_tic();
+		if (!tactile && !calibration)
+			app_tic();
 		if (!demo && millisecondes() - dernier_reseau > PERIODE_RESEAU_MS) {
 			dernier_reseau = millisecondes();
 			materiel::Etat nouveau = materiel::lire();

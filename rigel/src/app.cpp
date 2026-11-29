@@ -4,7 +4,9 @@
 // un toucher et refermées par le chevron ou un glissement vers la droite ;
 // la veille après le délai choisi sans toucher.
 #include "app.hpp"
+#include "theme.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -48,11 +50,14 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::VEILLE: return page_veille();
 	case Ecran::BASCULER: return page_basculer();
 	case Ecran::REINIT: return page_reinitialiser();
+	case Ecran::CALIB: return page_calibrer();
+	case Ecran::CALIB_VERIF: return page_calib_verif();
 	}
 	return page_accueil();
 }
 
 void sur_geste(lv_event_t *e);
+void sur_appui_calib(lv_event_t *e);
 
 // Affiche l'écran `e`. `sens` : +1 la nouvelle page arrive par la droite
 // (on avance), -1 par la gauche (on revient), 0 sans glissement (fondu court).
@@ -63,6 +68,8 @@ void afficher(Ecran e, int sens)
 		g_dernier_niveau1 = e;
 	lv_obj_t *s = fabriquer(e);
 	lv_obj_add_event_cb(s, sur_geste, LV_EVENT_GESTURE, nullptr);
+	if (e == Ecran::CALIB || e == Ecran::CALIB_VERIF)
+		lv_obj_add_event_cb(s, sur_appui_calib, LV_EVENT_PRESSED, nullptr);
 	std::strcpy(g_minute, heure_texte());
 	lv_screen_load_anim_t anim = LV_SCR_LOAD_ANIM_NONE;
 	// 180 ms : assez pour que l'œil suive d'où vient la page, assez court
@@ -93,6 +100,99 @@ void retour()
 	if (g_profondeur == 0)
 		return;
 	afficher(g_pile[--g_profondeur], -1);
+}
+
+// ---- Étalonnage du toucher ----
+// Toujours en paysage d'usine : les formules de la grille (x LVGL = brut y,
+// y LVGL = 239 - brut x, mesurées le 29/11) valent pour cette orientation.
+// L'orientation choisie revient à la sortie.
+EtatCalib g_cal;
+int g_cal_orientation = 0;
+int32_t g_cal_bx[3], g_cal_by[3];
+float g_cal_mx[9], g_cal_my[9];
+
+void calib_orientation(int q)
+{
+	theme::format_choisir(q & 1);
+	if (g_hote.orientation)
+		g_hote.orientation(q);
+}
+
+void calib_debut()
+{
+	g_cal = EtatCalib {};
+	calib_etat(g_cal);
+	if (g_hote.correction)
+		g_hote.correction(0, nullptr, nullptr, nullptr, nullptr);
+}
+
+void calib_fin(int action)
+{
+	if (g_hote.correction)
+		g_hote.correction(action, nullptr, nullptr, nullptr, nullptr);
+	if (g_cal_orientation != 0)
+		calib_orientation(g_cal_orientation);
+}
+
+// Médiane de trois : un appui à côté sur les trois ne déplace pas la mesure
+// (avec la moyenne, un écart de 15 px en devenait un de 5).
+int32_t mediane3(const int32_t *v)
+{
+	int32_t t[3] = { v[0], v[1], v[2] };
+	std::sort(t, t + 3);
+	return t[1];
+}
+
+void calib_reconstruire(void *) { afficher(g_ecran, 0); }
+
+void sur_appui_calib(lv_event_t *)
+{
+	if (g_ecran == Ecran::CALIB_VERIF) {
+		lv_indev_t *in = lv_indev_active();
+		if (!in)
+			return;
+		lv_point_t p;
+		lv_indev_get_point(in, &p);
+		g_cal.point = true;
+		g_cal.px = p.x;
+		g_cal.py = p.y;
+		calib_etat(g_cal);
+		lv_async_call(calib_reconstruire, nullptr);
+		return;
+	}
+	int32_t x = 0, y = 0;
+	if (!g_hote.toucher_brut || !g_hote.toucher_brut(x, y))
+		return;
+	g_cal_bx[g_cal.appuis] = x;
+	g_cal_by[g_cal.appuis] = y;
+	if (++g_cal.appuis == 3) {
+		g_cal_mx[g_cal.cible] = static_cast<float>(mediane3(g_cal_bx));
+		g_cal_my[g_cal.cible] = static_cast<float>(mediane3(g_cal_by));
+		g_cal.appuis = 0;
+		if (++g_cal.cible == 9) {
+			// Grille brute croissante : x brut = 239 - y logique, y brut = x
+			// logique. Écart = attendu - mesuré.
+			float ax[3], ay[3], dx[9], dy[9];
+			for (int i = 0; i < 3; ++i) {
+				ax[i] = 239.f - static_cast<float>(CALIB_Y[2 - i]);
+				ay[i] = static_cast<float>(CALIB_X[i]);
+			}
+			for (int i = 0; i < 3; ++i)
+				for (int j = 0; j < 3; ++j) {
+					const int k = (2 - i) * 3 + j;
+					dx[i * 3 + j] = ax[i] - g_cal_mx[k];
+					dy[i * 3 + j] = ay[j] - g_cal_my[k];
+				}
+			if (g_hote.correction)
+				g_hote.correction(1, ax, ay, dx, dy);
+			calib_etat(g_cal);
+			g_ecran = Ecran::CALIB_VERIF;
+			lv_async_call(calib_reconstruire, nullptr);
+			return;
+		}
+	}
+	calib_etat(g_cal);
+	lv_async_call(calib_reconstruire, nullptr);
 }
 
 void enregistrer()
@@ -133,7 +233,26 @@ void executer(void *p)
 	const auto d = *static_cast<Demande *>(p);
 	lv_free(p);
 	switch (d.a) {
-	case Action::RETOUR: retour(); break;
+	case Action::RETOUR:
+		if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
+			calib_fin(3);
+		retour();
+		break;
+	case Action::OUVRIR_CALIB:
+		g_cal_orientation = reglages().orientation;
+		if (g_cal_orientation != 0)
+			calib_orientation(0);
+		calib_debut();
+		ouvrir(Ecran::CALIB);
+		break;
+	case Action::CALIB_RECOMMENCER:
+		calib_debut();
+		afficher(Ecran::CALIB, 0);
+		break;
+	case Action::CALIB_ENREGISTRER:
+		calib_fin(2);
+		retour();
+		break;
 	case Action::REVEIL: reveil(); break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
 	case Action::OUVRIR_ECRAN: ouvrir(Ecran::ECRAN); break;
@@ -163,6 +282,19 @@ void executer(void *p)
 			g_hote.luminosite(d.arg);
 		enregistrer();
 		// La page se reconstruit pour montrer le cran choisi.
+		afficher(Ecran::ECRAN, 0);
+		break;
+	}
+	case Action::ORIENTATION: {
+		Reglages r = reglages();
+		r.orientation = d.arg & 3;
+		reglages_choisir(r);
+		// Le format (paysage ou portrait) change avant la reconstruction de la
+		// page ; l'hôte tourne l'affichage physique.
+		theme::format_choisir(r.orientation & 1);
+		if (g_hote.orientation)
+			g_hote.orientation(r.orientation);
+		enregistrer();
 		afficher(Ecran::ECRAN, 0);
 		break;
 	}
@@ -206,6 +338,9 @@ void actionner(Action a, int arg)
 void geste_differe(void *p)
 {
 	const auto dir = static_cast<lv_dir_t>(reinterpret_cast<intptr_t>(p));
+	// Pendant l'étalonnage, un appui qui glisse un peu n'est pas un geste.
+	if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
+		return;
 	if (g_ecran == Ecran::VEILLE) {
 		reveil();
 		return;
@@ -254,6 +389,8 @@ const char *nom_ecran(Ecran e)
 	case Ecran::VEILLE: return "veille";
 	case Ecran::BASCULER: return "basculer";
 	case Ecran::REINIT: return "reinit";
+	case Ecran::CALIB: return "calib";
+	case Ecran::CALIB_VERIF: return "calib_verif";
 	}
 	return "?";
 }
@@ -274,7 +411,8 @@ void app_tic()
 	// Veille : 1 min, 5 min, ou jamais.
 	static const uint32_t DELAIS_MS[3] = { 60u * 1000u, 5u * 60u * 1000u, 0u };
 	const uint32_t delai = DELAIS_MS[reglages().veille];
-	if (!g_en_veille && delai && lv_display_get_inactive_time(nullptr) > delai)
+	const bool calib = g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF;
+	if (!g_en_veille && !calib && delai && lv_display_get_inactive_time(nullptr) > delai)
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.

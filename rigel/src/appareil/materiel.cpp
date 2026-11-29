@@ -77,6 +77,8 @@ void reglages_lire(const char *chemin, Langue &langue, Reglages &r)
 			r.luminosite = std::clamp(std::atoi(val), 20, 100);
 		} else if (!std::strcmp(cle, "veille")) {
 			r.veille = std::clamp(std::atoi(val), 0, 2);
+		} else if (!std::strcmp(cle, "orientation")) {
+			r.orientation = std::clamp(std::atoi(val), 0, 3);
 		}
 	}
 	std::fclose(f);
@@ -91,8 +93,8 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r)
 	std::FILE *f = std::fopen(tmp.c_str(), "we");
 	if (!f)
 		return false;
-	std::fprintf(f, "langue=%s\nluminosite=%d\nveille=%d\n", CODES[static_cast<int>(langue)], r.luminosite,
-		     r.veille);
+	std::fprintf(f, "langue=%s\nluminosite=%d\nveille=%d\norientation=%d\n", CODES[static_cast<int>(langue)],
+		     r.luminosite, r.veille, r.orientation);
 	if (std::fflush(f) != 0) {
 		std::fclose(f);
 		return false;

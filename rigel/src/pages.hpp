@@ -20,6 +20,21 @@ lv_obj_t *page_ecran();
 lv_obj_t *page_a_propos();
 lv_obj_t *page_basculer();
 lv_obj_t *page_reinitialiser();
+lv_obj_t *page_calibrer();
+lv_obj_t *page_calib_verif();
+
+// Étalonnage du toucher : grille de 3 x 3 croix en paysage d'usine (284 x 240),
+// à 24 px des bords (hors des coins arrondis de la vitre, rayon d'environ
+// 19 px estimé sur la photo de la mire), et au centre.
+constexpr int32_t CALIB_X[3] = { 24, 142, 259 };
+constexpr int32_t CALIB_Y[3] = { 24, 120, 215 };
+struct EtatCalib {
+	int cible = 0;  // 0 à 8, ligne x 3 + colonne
+	int appuis = 0; // 0 à 2 sur la croix en cours
+	bool point = false;
+	int32_t px = 0, py = 0; // dernier appui de la vérification (coordonnées LVGL)
+};
+void calib_etat(const EtatCalib &e);
 
 // Données affichées. Sur le boîtier, fournies par donnees_appareil.cpp ;
 // dans l'outil de rendu, trois jeux (normal, long, vide).
@@ -42,6 +57,9 @@ void donnees_choisir(const Donnees &d);
 struct Reglages {
 	int luminosite = 75; // pour cent : 25, 50, 75 ou 100 (kvm_ui accepte 20 à 100, app_config_defaults.hpp)
 	int veille = 0;      // 0 = après 1 min, 1 = après 5 min, 2 = jamais
+	// Quart de tours depuis la position d'usine (paysage de Sipeed) : 0, 1,
+	// 2 ou 3, soit 0°, 90°, 180° et 270°. 1 et 3 : portrait 240 x 270.
+	int orientation = 0;
 };
 void reglages_choisir(const Reglages &r);
 // État de la page Réinitialiser : confirmation, script lancé, ou échec.
@@ -71,6 +89,10 @@ enum class Action : int {
 	BASCULER_SIPEED,  // confirmé : passer sur l'interface de Sipeed
 	OUVRIR_REINIT,    // page de confirmation de la remise à zéro
 	REINITIALISER,    // confirmé : lancer reset_to_default.sh de Sipeed
+	ORIENTATION,      // arg = quarts de tour (0 à 3)
+	OUVRIR_CALIB,     // étalonnage du toucher
+	CALIB_RECOMMENCER,
+	CALIB_ENREGISTRER,
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);
@@ -89,4 +111,4 @@ constexpr lv_obj_flag_t EST_CIBLE = LV_OBJ_FLAG_USER_3;
 constexpr const char *URL_SOURCE = "https://github.com/emmgr23/rigel-nanokvm-go-firmware";
 // Fiche App Store de KVM Remote (lien court universel), QR de la page Associer.
 constexpr const char *URL_APP = "https://apps.apple.com/app/id6825457720";
-constexpr const char *VERSION_RIGEL = "0.2.4";
+constexpr const char *VERSION_RIGEL = "0.2.9";

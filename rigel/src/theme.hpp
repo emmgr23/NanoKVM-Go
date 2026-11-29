@@ -42,9 +42,19 @@ inline const lv_font_t *F_600_18() { return langue_actuelle() == Langue::JA ? &i
 inline const lv_font_t *F_700_22() { return langue_actuelle() == Langue::JA ? &inter_ja_700_22 : &inter_700_22; }
 
 
-// Taille logique de l'écran (README kvm_ui : canevas visible 270 x 240).
-constexpr int32_t W = 270;
-constexpr int32_t H = 240;
+// Taille logique de l'écran : toute la dalle, 284 x 240 en paysage et
+// 240 x 284 en portrait. Sipeed n'utilise que 270 x 240 (« the left 14
+// physical pixels are a dead area », README de kvm_ui) ; la mire du 29/11 sur
+// le Go+ d'Emm montre les 284 lignes allumées et visibles. Variables : la
+// page Écran change l'orientation à chaud.
+inline int32_t W = 284;
+inline int32_t H = 240;
+inline bool portrait() { return W < H; }
+inline void format_choisir(bool en_portrait)
+{
+	W = en_portrait ? 240 : 284;
+	H = en_portrait ? 284 : 240;
+}
 
 // Marge extérieure : 12 px, trois pas de grille, assez pour que le
 // bord arrondi de la vitre ne mange pas les contenus.
