@@ -957,6 +957,61 @@
    "ru": "Выйти",
    "uk": "Вийти",
    "ja": "終了"
+  },
+  "FUSEAU": {
+   "en": "Time zone",
+   "fr": "Fuseau horaire",
+   "es": "Zona horaria",
+   "zh": "时区",
+   "pt": "Fuso horário",
+   "de": "Zeitzone",
+   "ru": "Часовой пояс",
+   "uk": "Часовий пояс",
+   "ja": "タイムゾーン"
+  },
+  "AUTOMATIQUE": {
+   "en": "Automatic",
+   "fr": "Automatique",
+   "es": "Automática",
+   "zh": "自动",
+   "pt": "Automático",
+   "de": "Automatisch",
+   "ru": "Авто",
+   "uk": "Авто",
+   "ja": "自動"
+  },
+  "MANUEL": {
+   "en": "Manual",
+   "fr": "Manuel",
+   "es": "Manual",
+   "zh": "手动",
+   "pt": "Manual",
+   "de": "Manuell",
+   "ru": "Вручную",
+   "uk": "Вручну",
+   "ja": "手動"
+  },
+  "FUSEAU_AIDE": {
+   "en": "Set from the device's internet address.",
+   "fr": "Réglé d’après l’adresse internet du boîtier.",
+   "es": "Según la dirección de internet del dispositivo.",
+   "zh": "根据设备的网络地址设置",
+   "pt": "Definido pelo endereço de internet do dispositivo.",
+   "de": "Aus der Internetadresse des Geräts.",
+   "ru": "По интернет-адресу устройства.",
+   "uk": "За інтернет-адресою пристрою.",
+   "ja": "デバイスのインターネットアドレスから設定"
+  },
+  "FUSEAU_AIDE_MANUEL": {
+   "en": "Choose it on the device's web page.",
+   "fr": "Choisissez-le sur la page web du boîtier.",
+   "es": "Elígela en la página web del dispositivo.",
+   "zh": "请在设备网页中选择",
+   "pt": "Escolha-o na página web do dispositivo.",
+   "de": "Wähle sie auf der Weboberfläche des Geräts.",
+   "ru": "Выберите его на веб-странице устройства.",
+   "uk": "Виберіть його на вебсторінці пристрою.",
+   "ja": "デバイスのWebページで選択してください"
   }
  }
 }

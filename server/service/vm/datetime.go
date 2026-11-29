@@ -17,7 +17,9 @@ import (
 	authservice "NanoKVM-Server/service/auth"
 	"NanoKVM-Server/utils"
 
+	"NanoKVM-Server/service/rigel"
 	"github.com/gin-gonic/gin"
+
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 )
@@ -65,6 +67,9 @@ func (s *Service) SetTimeZone(c *gin.Context) {
 		return
 	}
 
+	// Rigel : un fuseau choisi à la main passe en mode manuel, sinon le mode
+	// automatique (service/rigel/fuseau.go) le remplacerait.
+	rigel.MarquerFuseauManuel()
 	rsp.OkRsp(c)
 	log.Debugf("set timezone %s success", req.Timezone)
 }

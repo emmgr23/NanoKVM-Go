@@ -40,6 +40,10 @@ struct Hote {
 	const char *applis_racine = nullptr;
 	// Lance une application en plein écran et rend la main à sa sortie (boîtier).
 	void (*lancer_appli)(const Appli &a) = nullptr;
+	// Fuseau horaire : lit le mode et le fuseau en cours ; écrit le mode
+	// (le serveur du boîtier applique le mode automatique).
+	void (*fuseau_lire)(bool &automatique, std::string &zone) = nullptr;
+	void (*fuseau_mode)(bool automatique) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

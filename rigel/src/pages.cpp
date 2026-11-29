@@ -48,6 +48,25 @@ namespace {
 std::vector<Appli> g_applis;
 }
 void applis_choisir(const std::vector<Appli> &a) { g_applis = a; }
+
+namespace {
+bool g_fuseau_auto = true;
+std::string g_fuseau_zone;
+}
+namespace {
+lv_obj_t *g_zone_ecran = nullptr; // zone qui défile de la page Écran
+}
+void ecran_defiler_bas()
+{
+	if (g_zone_ecran && lv_obj_is_valid(g_zone_ecran))
+		lv_obj_scroll_to_y(g_zone_ecran, LV_COORD_MAX, LV_ANIM_OFF);
+}
+
+void fuseau_afficher(bool automatique, const std::string &zone)
+{
+	g_fuseau_auto = automatique;
+	g_fuseau_zone = zone;
+}
 const std::vector<Appli> &applis() { return g_applis; }
 void reglages_choisir(const Reglages &r) { g_r = r; }
 const Reglages &reglages() { return g_r; }
@@ -898,6 +917,7 @@ lv_obj_t *page_ecran()
 	lv_obj_set_scroll_dir(z, LV_DIR_VER);
 	lv_obj_set_scrollbar_mode(z, LV_SCROLLBAR_MODE_ACTIVE);
 	lv_obj_set_style_pad_bottom(z, 12, 0);
+	g_zone_ecran = z;
 
 	// Grosses tuiles indépendantes de 52 px de haut, 6 px d'écart : une
 	// rangée de 4 fait 57 px de large par tuile en paysage (49 en portrait),
@@ -966,8 +986,22 @@ lv_obj_t *page_ecran()
 	lv_obj_set_style_clip_corner(l, true, 0);
 	ligne_liste(l, 0, &ic_cible_s, tr(T::CALIB_TITRE), nullptr, false, false, Action::OUVRIR_CALIB);
 
-	// Pied 26 px sous la ligne (280 + 44 = 324).
-	lv_obj_t *p = texte_(z, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 350 - y0);
+	// Fuseau horaire : Automatique (d'après l'adresse internet du boîtier,
+	// service/rigel/fuseau.go) ou Manuel (choisi sur la page web). Même rangée
+	// de grosses tuiles, 14 px sous la ligne d'étalonnage (280 + 44 + 14 = 338).
+	const char *modes[2] = { tr(T::AUTOMATIQUE), tr(T::MANUEL) };
+	legende(tr(T::FUSEAU), 338);
+	rangee(356, modes, 2, g_fuseau_auto ? 0 : 1, Action::FUSEAU, nullptr);
+	// Fuseau en cours, puis une ligne d'aide qui dit d'où il vient.
+	lv_obj_t *fz = texte_(z, g_fuseau_zone.empty() ? "-" : g_fuseau_zone.c_str(), F_600_13(), texte(), MARGE, 416 - y0);
+	borner(fz, w);
+	lv_obj_t *fa = texte_(z, tr(g_fuseau_auto ? T::FUSEAU_AIDE : T::FUSEAU_AIDE_MANUEL), F_500_12(), texte3(), MARGE, 436 - y0);
+	lv_obj_set_width(fa, w);
+	lv_label_set_long_mode(fa, LV_LABEL_LONG_WRAP);
+	lv_obj_update_layout(fa);
+
+	// Pied 26 px sous l'aide.
+	lv_obj_t *p = texte_(z, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 436 + lv_obj_get_height(fa) + 26 - y0);
 	lv_obj_set_width(p, W);
 	lv_obj_set_style_text_align(p, LV_TEXT_ALIGN_CENTER, 0);
 	return s;

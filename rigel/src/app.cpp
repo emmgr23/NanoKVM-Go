@@ -268,8 +268,36 @@ void executer(void *p)
 		break;
 	case Action::REVEIL: reveil(); break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
-	case Action::OUVRIR_ECRAN: ouvrir(Ecran::ECRAN); break;
+	case Action::OUVRIR_ECRAN: {
+		// Fuseau relu à chaque ouverture : le mode automatique a pu le changer.
+		if (g_hote.fuseau_lire) {
+			bool a = true;
+			std::string zone;
+			g_hote.fuseau_lire(a, zone);
+			fuseau_afficher(a, zone);
+		}
+		ouvrir(Ecran::ECRAN);
+		break;
+	}
 	case Action::OUVRIR_PLUS: ouvrir(Ecran::PLUS); break;
+	case Action::FUSEAU: {
+		const bool automatique = d.arg == 0;
+		if (g_hote.fuseau_mode)
+			g_hote.fuseau_mode(automatique);
+		journal(Niveau::INFO, "reglages", "time zone mode %s", automatique ? "auto" : "manual");
+		bool a = automatique;
+		std::string zone;
+		if (g_hote.fuseau_lire)
+			g_hote.fuseau_lire(a, zone);
+		else
+			zone = "Europe/Lisbon"; // test : pas de système à lire
+		fuseau_afficher(automatique, zone);
+		// La page se reconstruit ; la rangée du fuseau est en bas de la zone qui
+		// défile : on y revient, pour garder sous le doigt ce qu'on vient de toucher.
+		afficher(Ecran::ECRAN, 0);
+		ecran_defiler_bas();
+		break;
+	}
 	case Action::OUVRIR_APPLIS:
 		// Relue à chaque ouverture : une application installée depuis la page
 		// web apparaît sans redémarrer Rigel.

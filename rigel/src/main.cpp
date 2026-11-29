@@ -293,6 +293,22 @@ std::vector<Appli> applis_demo()
 		a.insert(a.begin() + 1, { "longue", "Application au nom vraiment beaucoup trop long pour la ligne", "" });
 	return a;
 }
+// Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.
+lv_obj_t *page_ecran_fuseau()
+{
+	fuseau_afficher(true, "Europe/Lisbon");
+	lv_obj_t *s = page_ecran();
+	ecran_defiler_bas();
+	return s;
+}
+lv_obj_t *page_ecran_fuseau_manuel()
+{
+	fuseau_afficher(false, g_longues ? "America/Argentina/ComodRivadavia" : "Asia/Shanghai");
+	lv_obj_t *s = page_ecran();
+	ecran_defiler_bas();
+	fuseau_afficher(true, "Europe/Lisbon");
+	return s;
+}
 lv_obj_t *page_applis_liste()
 {
 	applis_choisir(applis_demo());
@@ -747,6 +763,8 @@ int main(int argc, char **argv)
 			rendre(page_applis_liste, d, "16_applis");
 			rendre(page_applis_vide, d, "16_applis_vide");
 			rendre(page_appli_quitter, d, "17_appli_quitter");
+			rendre(page_ecran_fuseau, d, "05_ecran_fuseau");
+			rendre(page_ecran_fuseau_manuel, d, "05_ecran_fuseau_manuel");
 			// L'étalonnage se fait toujours en paysage d'usine.
 			if (!theme::portrait()) {
 				rendre(page_calib_milieu, d, "14_calibrer");

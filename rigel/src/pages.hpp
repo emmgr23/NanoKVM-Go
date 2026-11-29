@@ -62,6 +62,10 @@ void donnees_choisir(const Donnees &d);
 // Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
 void applis_choisir(const std::vector<Appli> &a);
 const std::vector<Appli> &applis();
+// Fuseau horaire montré par la page Écran : mode et nom (Europe/Lisbon).
+void fuseau_afficher(bool automatique, const std::string &zone);
+// Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
+void ecran_defiler_bas();
 
 // Réglages de l'utilisateur, enregistrés sur le boîtier par l'hôte.
 struct Reglages {
@@ -105,6 +109,7 @@ enum class Action : int {
 	CALIB_ENREGISTRER,
 	OUVRIR_APPLIS,    // liste des applications
 	LANCER_APPLI,     // arg = rang dans la liste
+	FUSEAU,           // arg 0 = automatique, 1 = manuel
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);

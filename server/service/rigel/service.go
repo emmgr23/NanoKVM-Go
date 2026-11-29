@@ -10,11 +10,37 @@ import (
 
 // Service répond aux requêtes /api/rigel/journal.
 type Service struct {
-	Dir string
+	Dir    string
+	Fuseau *Fuseau
 }
 
 func NewService() *Service {
-	return &Service{Dir: DefaultDir}
+	return &Service{Dir: DefaultDir, Fuseau: NouveauFuseau(DefaultDir)}
+}
+
+// TimezoneMode : GET /api/rigel/timezone -> {"mode": "auto"|"manual", "zone": "Europe/Lisbon"}.
+func (s *Service) TimezoneMode(c *gin.Context) {
+	var rsp proto.Response
+	rsp.OkRspWithData(c, gin.H{"mode": s.Fuseau.Mode(), "zone": s.Fuseau.Actuel()})
+}
+
+// SetTimezoneMode : POST /api/rigel/timezone {"mode": "auto"|"manual"}. Le
+// retour en automatique est pris en compte en 30 s au plus (Fuseau.Lancer).
+func (s *Service) SetTimezoneMode(c *gin.Context) {
+	var rsp proto.Response
+	var req struct {
+		Mode string `json:"mode"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
+	}
+	if err := s.Fuseau.ChoisirMode(req.Mode); err != nil {
+		rsp.ErrRsp(c, -2, "invalid mode")
+		return
+	}
+	NoterJournal(s.Dir, "fuseau", "info", "time zone mode "+req.Mode)
+	rsp.OkRsp(c)
 }
 
 // Days : GET /api/rigel/journal/days -> {"days": ["2026-11-29", ...]}, du plus récent au plus ancien.

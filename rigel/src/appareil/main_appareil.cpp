@@ -432,6 +432,44 @@ void lancer_appli(const Appli &a)
 	lv_display_trigger_activity(g_disp);
 }
 
+// ---- Fuseau horaire ----
+// Le mode est lu et appliqué par le serveur du boîtier (service/rigel/fuseau.go,
+// FichierModeFuseau) : Rigel ne fait qu'écrire « auto » ou « manual » ; le
+// serveur relit le fichier toutes les 30 s.
+constexpr const char *FICHIER_MODE_FUSEAU = "/etc/kvm/rigel_timezone_mode";
+
+void fuseau_lire(bool &automatique, std::string &zone)
+{
+	char mode[16] = {};
+	automatique = true;
+	if (FILE *f = std::fopen(FICHIER_MODE_FUSEAU, "r")) {
+		if (std::fgets(mode, sizeof mode, f))
+			automatique = std::strncmp(mode, "manual", 6) != 0;
+		std::fclose(f);
+	}
+	// /etc/localtime -> /usr/share/zoneinfo/Europe/Lisbon, comme getIANATimezone de Sipeed.
+	char lien[256] = {};
+	const ssize_t n = readlink("/etc/localtime", lien, sizeof lien - 1);
+	zone.clear();
+	if (n > 0) {
+		const std::string l(lien, static_cast<size_t>(n));
+		const size_t i = l.rfind("zoneinfo/");
+		if (i != std::string::npos)
+			zone = l.substr(i + 9);
+	}
+}
+
+void fuseau_mode(bool automatique)
+{
+	mkdir("/etc/kvm", 0755);
+	if (FILE *f = std::fopen(FICHIER_MODE_FUSEAU, "w")) {
+		std::fputs(automatique ? "auto\n" : "manual\n", f);
+		std::fclose(f);
+	} else {
+		journal(Niveau::ERREUR, "reglages", "cannot write %s: %s", FICHIER_MODE_FUSEAU, std::strerror(errno));
+	}
+}
+
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
 // sur Sipeed, puis on sort ; le garde-fou se remplace par Sipeed (même PID),
 // sans redémarrer kvmcomm, donc sans couper la vidéo.
@@ -819,6 +857,8 @@ int main(int argc, char **argv)
 	h.toucher_brut = toucher_brut;
 	h.correction = correction;
 	h.applis_racine = demo ? nullptr : RACINE_APPLIS;
+	h.fuseau_lire = demo ? nullptr : fuseau_lire;
+	h.fuseau_mode = demo ? nullptr : fuseau_mode;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.animations = true;
 	if (calibration)

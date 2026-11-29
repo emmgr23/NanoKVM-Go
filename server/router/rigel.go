@@ -1,6 +1,8 @@
 package router
 
 import (
+	"context"
+
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/service/rigel"
 
@@ -18,4 +20,10 @@ func rigelRouter(r *gin.Engine) {
 	api.GET("/journal/days", service.Days)     // jours qui ont un journal, du plus récent
 	api.GET("/journal", service.Journal)       // un jour à partir d'un décalage
 	api.GET("/journal/system", service.System) // services de Sipeed (journald)
+
+	api.GET("/timezone", service.TimezoneMode)     // {mode: auto|manual, zone}
+	api.POST("/timezone", service.SetTimezoneMode) // {mode: auto|manual}
+
+	// Fuseau horaire automatique : tourne tant que le serveur tourne.
+	go service.Fuseau.Lancer(context.Background())
 }
