@@ -913,6 +913,50 @@
    "ru": "Сохранить",
    "uk": "Зберегти",
    "ja": "保存"
+  },
+  "APPLIS_VIDE": {
+   "en": "No apps installed",
+   "fr": "Aucune application installée",
+   "es": "Ninguna aplicación instalada",
+   "zh": "未安装应用",
+   "pt": "Nenhuma aplicação instalada",
+   "de": "Keine Apps installiert",
+   "ru": "Нет установленных приложений",
+   "uk": "Немає встановлених програм",
+   "ja": "アプリがインストールされていません"
+  },
+  "APPLIS_AIDE": {
+   "en": "Install them from the device's web page.",
+   "fr": "Installez-en depuis la page web du boîtier.",
+   "es": "Instálalas desde la página web del dispositivo.",
+   "zh": "可在设备网页中安装",
+   "pt": "Instale-as na página web do dispositivo.",
+   "de": "Installiere sie über die Weboberfläche des Geräts.",
+   "ru": "Установите их через веб-страницу устройства.",
+   "uk": "Встановіть їх через вебсторінку пристрою.",
+   "ja": "デバイスのWebページからインストールできます"
+  },
+  "APPLI_QUITTER": {
+   "en": "Quit the app?",
+   "fr": "Quitter l’application ?",
+   "es": "¿Salir de la aplicación?",
+   "zh": "退出应用？",
+   "pt": "Sair da aplicação?",
+   "de": "App beenden?",
+   "ru": "Выйти из приложения?",
+   "uk": "Вийти з програми?",
+   "ja": "アプリを終了しますか？"
+  },
+  "QUITTER": {
+   "en": "Quit",
+   "fr": "Quitter",
+   "es": "Salir",
+   "zh": "退出",
+   "pt": "Sair",
+   "de": "Beenden",
+   "ru": "Выйти",
+   "uk": "Вийти",
+   "ja": "終了"
   }
  }
 }

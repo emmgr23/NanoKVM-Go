@@ -9,7 +9,7 @@
 enum class Ecran {
 	ACCUEIL, ASSOCIER, REGLAGES, // premier niveau, parcouru en glissant
 	AGENT,                       // par dessus, quand une demande arrive
-	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, // sous-pages
+	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, // sous-pages
 	VEILLE,
 };
 const char *nom_ecran(Ecran e);
@@ -35,6 +35,11 @@ struct Hote {
 	// à la correction enregistrée). ax, ay : positions brutes de la grille
 	// (croissantes) ; dx, dy : écarts [i x 3 + j], i sur x brut, j sur y brut.
 	void (*correction)(int action, const float *ax, const float *ay, const float *dx, const float *dy) = nullptr;
+	// Dossier des applications au format de Sipeed (/kvmcomm/apps sur le
+	// boîtier) ; nullptr en test : la page montre la liste de démonstration.
+	const char *applis_racine = nullptr;
+	// Lance une application en plein écran et rend la main à sa sortie (boîtier).
+	void (*lancer_appli)(const Appli &a) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

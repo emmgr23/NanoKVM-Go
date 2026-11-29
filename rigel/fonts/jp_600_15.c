@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 15 px
  * Bpp: 4
- * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 15 -o /home/claude/ui2/fonts/jp_600_15.c --lv-font-name jp_600_15 --font /home/claude/assets/jp_ttf/noto-sans-jp-105-600-normal.ttf --symbols 十曜許 --font /home/claude/assets/jp_ttf/noto-sans-jp-106-600-normal.ttf --symbols 整起 --font /home/claude/assets/jp_ttf/noto-sans-jp-107-600-normal.ttf --symbols 去含替準赤 --font /home/claude/assets/jp_ttf/noto-sans-jp-108-600-normal.ttf --symbols 接消 --font /home/claude/assets/jp_ttf/noto-sans-jp-109-600-normal.ttf --symbols 反字存残求火非 --font /home/claude/assets/jp_ttf/noto-sans-jp-110-600-normal.ttf --symbols 了備映済版置 --font /home/claude/assets/jp_ttf/noto-sans-jp-111-600-normal.ttf --symbols 再完戻未直 --font /home/claude/assets/jp_ttf/noto-sans-jp-112-600-normal.ttf --symbols 位土始常 --font /home/claude/assets/jp_ttf/noto-sans-jp-113-600-normal.ttf --symbols 切号向好確続言認語調追限 --font /home/claude/assets/jp_ttf/noto-sans-jp-114-600-normal.ttf --symbols 保個像化在安心期木次良面 --font /home/claude/assets/jp_ttf/noto-sans-jp-115-600-normal.ttf --symbols む加可回変実明更水現設 --font /home/claude/assets/jp_ttf/noto-sans-jp-116-600-normal.ttf --symbols モ他作使名後文自要金開：？ --font /home/claude/assets/jp_ttf/noto-sans-jp-117-600-normal.ttf --symbols 上中分前動報定情新本画目行 --font /home/claude/assets/jp_ttf/noto-sans-jp-118-600-normal.ttf --symbols 日月点 --font /home/claude/assets/jp_ttf/noto-sans-jp-119-600-normal.ttf --symbols 、。いえかがきぐこさしすせそたてでとなにのはへまみやらりるれをんアイウェキクグケコジスセソタチッテデトドネバパビピフブプペメャュョラリルレロワンー --font /home/claude/assets/jp_ttf/noto-sans-jp-82-600-normal.ttf --symbols 署 --font /home/claude/assets/jp_ttf/noto-sans-jp-84-600-normal.ttf --symbols 拒 --font /home/claude/assets/jp_ttf/noto-sans-jp-85-600-normal.ttf --symbols 鍵 --font /home/claude/assets/jp_ttf/noto-sans-jp-93-600-normal.ttf --symbols 否 --font /home/claude/assets/jp_ttf/noto-sans-jp-94-600-normal.ttf --symbols 秒 --font /home/claude/assets/jp_ttf/noto-sans-jp-96-600-normal.ttf --symbols 操 --font /home/claude/assets/jp_ttf/noto-sans-jp-99-600-normal.ttf --symbols 暗
+ * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 15 -o /home/claude/ui2/fonts/jp_600_15.c --lv-font-name jp_600_15 --font /home/claude/assets/jp_ttf/noto-sans-jp-105-600-normal.ttf --symbols 十曜許 --font /home/claude/assets/jp_ttf/noto-sans-jp-106-600-normal.ttf --symbols 整起 --font /home/claude/assets/jp_ttf/noto-sans-jp-107-600-normal.ttf --symbols 去含替準赤 --font /home/claude/assets/jp_ttf/noto-sans-jp-108-600-normal.ttf --symbols 接消 --font /home/claude/assets/jp_ttf/noto-sans-jp-109-600-normal.ttf --symbols 反字存残求火非 --font /home/claude/assets/jp_ttf/noto-sans-jp-110-600-normal.ttf --symbols 了備映済版置 --font /home/claude/assets/jp_ttf/noto-sans-jp-111-600-normal.ttf --symbols 再完戻未直 --font /home/claude/assets/jp_ttf/noto-sans-jp-112-600-normal.ttf --symbols 位土始常終 --font /home/claude/assets/jp_ttf/noto-sans-jp-113-600-normal.ttf --symbols 切号向好確続言認語調追限 --font /home/claude/assets/jp_ttf/noto-sans-jp-114-600-normal.ttf --symbols 保個像化在安心期木次良面 --font /home/claude/assets/jp_ttf/noto-sans-jp-115-600-normal.ttf --symbols む加可回変実明更水現設 --font /home/claude/assets/jp_ttf/noto-sans-jp-116-600-normal.ttf --symbols モ他作使名後文自要金開：？ --font /home/claude/assets/jp_ttf/noto-sans-jp-117-600-normal.ttf --symbols 上中分前動報定情新本画目行 --font /home/claude/assets/jp_ttf/noto-sans-jp-118-600-normal.ttf --symbols 日月点 --font /home/claude/assets/jp_ttf/noto-sans-jp-119-600-normal.ttf --symbols 、。いえかがきぐこさしすせそたてでとなにのはへまみやらりるれをんアイウェキクグケコジスセソタチッテデトドネバパビピフブプペメャュョラリルレロワンー --font /home/claude/assets/jp_ttf/noto-sans-jp-82-600-normal.ttf --symbols 署 --font /home/claude/assets/jp_ttf/noto-sans-jp-84-600-normal.ttf --symbols 拒 --font /home/claude/assets/jp_ttf/noto-sans-jp-85-600-normal.ttf --symbols 鍵 --font /home/claude/assets/jp_ttf/noto-sans-jp-93-600-normal.ttf --symbols 否 --font /home/claude/assets/jp_ttf/noto-sans-jp-94-600-normal.ttf --symbols 秒 --font /home/claude/assets/jp_ttf/noto-sans-jp-96-600-normal.ttf --symbols 操 --font /home/claude/assets/jp_ttf/noto-sans-jp-99-600-normal.ttf --symbols 暗
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -2270,6 +2270,23 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
     0x0,
 
+    /* U+7D42 "終" */
+    0x0, 0x36, 0x0, 0x0, 0x58, 0x0, 0x0, 0x0,
+    0xb, 0xc0, 0x0, 0xe, 0xd3, 0x33, 0x0, 0x4,
+    0xf4, 0xa6, 0x9, 0xff, 0xff, 0xf8, 0x5, 0xfb,
+    0x4f, 0x46, 0xff, 0x32, 0xaf, 0x20, 0xc, 0xed,
+    0x94, 0xfa, 0xdc, 0x5f, 0x80, 0x0, 0x1e, 0xd9,
+    0x46, 0x3, 0xff, 0xc0, 0x0, 0x4, 0xf6, 0xac,
+    0x0, 0x9f, 0xfc, 0x20, 0x8, 0xff, 0xff, 0xf8,
+    0xef, 0x94, 0xef, 0x92, 0x24, 0x6f, 0x48, 0xab,
+    0x49, 0x31, 0x9f, 0x40, 0xe8, 0xfa, 0xb0, 0x2,
+    0xbf, 0xb1, 0x0, 0x2f, 0x6f, 0x6f, 0x21, 0x0,
+    0x4a, 0x0, 0x7, 0xf3, 0xf3, 0xa3, 0xdf, 0xb5,
+    0x0, 0x0, 0x58, 0x3f, 0x30, 0x1, 0x6b, 0xfe,
+    0x81, 0x0, 0x3, 0xf3, 0x0, 0x0, 0x2, 0x9d,
+    0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,
+
     /* U+7D9A "続" */
     0x0, 0x36, 0x0, 0x0, 0x6, 0xb0, 0x0, 0x0,
     0xb, 0xc0, 0x5, 0x55, 0xbf, 0x55, 0x51, 0x3,
@@ -2805,29 +2822,30 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 14449, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14562, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14675, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 14788, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 14886, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 14991, .adv_w = 240, .box_w = 12, .box_h = 15, .ofs_x = 2, .ofs_y = -2},
-    {.bitmap_index = 15081, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14788, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14901, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 14999, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15104, .adv_w = 240, .box_w = 12, .box_h = 15, .ofs_x = 2, .ofs_y = -2},
     {.bitmap_index = 15194, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15307, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15412, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15517, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15622, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15307, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15420, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15525, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15630, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 15735, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 15848, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15961, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16066, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15961, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16074, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16179, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16292, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16405, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 16510, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16623, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 16714, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 16819, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16932, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 17030, .adv_w = 240, .box_w = 3, .box_h = 11, .ofs_x = 6, .ofs_y = 0},
-    {.bitmap_index = 17047, .adv_w = 240, .box_w = 9, .box_h = 13, .ofs_x = 3, .ofs_y = -1}
+    {.bitmap_index = 16405, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16518, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 16623, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16736, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 16827, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 16932, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 17045, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 17143, .adv_w = 240, .box_w = 3, .box_h = 11, .ofs_x = 6, .ofs_y = 0},
+    {.bitmap_index = 17160, .adv_w = 240, .box_w = 9, .box_h = 13, .ofs_x = 3, .ofs_y = -1}
 };
 
 /*---------------------
@@ -2854,10 +2872,10 @@ static const uint16_t unicode_list_0[] = {
     0x361f, 0x3696, 0x36db, 0x36f3, 0x36fe, 0x3707, 0x371e, 0x3727,
     0x3729, 0x372b, 0x3b20, 0x3b8a, 0x3c33, 0x3c41, 0x3d87, 0x3e07,
     0x3e95, 0x406a, 0x40b8, 0x4247, 0x43fd, 0x453a, 0x46ed, 0x46f3,
-    0x48b9, 0x49d1, 0x4d99, 0x4f6d, 0x4f71, 0x51e9, 0x526e, 0x584b,
-    0x5980, 0x59ff, 0x5a2c, 0x5a30, 0x5a8c, 0x5a9d, 0x5abe, 0x5d63,
-    0x5d76, 0x5ffc, 0x61d0, 0x6374, 0x658a, 0x664f, 0x675d, 0x6761,
-    0xcf19, 0xcf1e
+    0x48b9, 0x49d1, 0x4d41, 0x4d99, 0x4f6d, 0x4f71, 0x51e9, 0x526e,
+    0x584b, 0x5980, 0x59ff, 0x5a2c, 0x5a30, 0x5a8c, 0x5a9d, 0x5abe,
+    0x5d63, 0x5d76, 0x5ffc, 0x61d0, 0x6374, 0x658a, 0x664f, 0x675d,
+    0x6761, 0xcf19, 0xcf1e
 };
 
 /*Collect the unicode lists and glyph_id offsets*/
@@ -2865,7 +2883,7 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
 {
     {
         .range_start = 12289, .range_length = 53023, .glyph_id_start = 1,
-        .unicode_list = unicode_list_0, .glyph_id_ofs_list = NULL, .list_length = 178, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
+        .unicode_list = unicode_list_0, .glyph_id_ofs_list = NULL, .list_length = 179, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
     }
 };
 

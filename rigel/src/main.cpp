@@ -282,6 +282,27 @@ lv_obj_t *page_calib_point()
 	calib_etat(e);
 	return page_calib_verif();
 }
+// Applications : le catalogue de Sipeed (7 noms relus dans NanoKVM-Go-Apps le
+// 29/11), plus un nom très long en données longues pour le troncage.
+std::vector<Appli> applis_demo()
+{
+	std::vector<Appli> a;
+	for (const char *n : { "Bad Apple", "Conway", "Crypto", "Hello World", "Nyan Cat", "Pomodoro", "Voice Bridge" })
+		a.push_back({ "demo", n, "/kvmcomm/apps/demo/main.py" });
+	if (g_longues)
+		a.insert(a.begin() + 1, { "longue", "Application au nom vraiment beaucoup trop long pour la ligne", "" });
+	return a;
+}
+lv_obj_t *page_applis_liste()
+{
+	applis_choisir(applis_demo());
+	return page_applis();
+}
+lv_obj_t *page_applis_vide()
+{
+	applis_choisir({});
+	return page_applis();
+}
 lv_obj_t *page_reinit_echec()
 {
 	reinit_etat(EtatReinit::ECHEC);
@@ -357,6 +378,13 @@ void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 
 int g_enregistrements = 0;
 int g_bascules = 0;
+int g_lancements = 0;
+std::string g_derniere_appli;
+void lancer_appli_test(const Appli &a)
+{
+	++g_lancements;
+	g_derniere_appli = a.nom;
+}
 void basculer_test() { ++g_bascules; }
 int g_reinits = 0;
 bool reinit_test() { ++g_reinits; return true; }
@@ -459,6 +487,7 @@ void test_navigation(const std::string &dossier)
 	h.orientation = orientation_test;
 	h.toucher_brut = toucher_brut_test;
 	h.correction = correction_test;
+	h.lancer_appli = lancer_appli_test;
 	h.animations = false;
 	app_demarrer(h);
 	attendre(100);
@@ -476,6 +505,23 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
 	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser au bord : on reste");
+	// Apps : liste de démonstration (pas de dossier en test), toucher lance.
+	applis_choisir(applis_demo());
+	tuile(7, x, y);
+	toucher(x, y);
+	verifier(app_ecran() == Ecran::APPLIS, "tuile Apps : liste des applications");
+	toucher(135, 38 + 2 * 40 + 20);
+	verifier(g_lancements == 1 && g_derniere_appli == "Crypto" && app_ecran() == Ecran::APPLIS,
+		 "toucher la 3e ligne : Crypto lancée, retour sur la liste");
+	glisser(135, 60, 135, 200);
+	attendre(600);
+	glisser(135, 200, 135, 40);
+	attendre(600);
+	toucher(135, 38 + 3 * 40 + 20);
+	verifier(g_lancements == 2 && g_derniere_appli == "Voice Bridge",
+		 "défiler jusqu'en bas, toucher la dernière : Voice Bridge");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::REGLAGES, "chevron : retour aux Réglages");
 	tuile(8, x, y);
 	toucher(x, y);
 	verifier(app_ecran() == Ecran::PLUS, "tuile Plus");
@@ -698,6 +744,9 @@ int main(int argc, char **argv)
 			rendre(page_reinitialiser, d, "13_reinitialiser");
 			rendre(page_reinit_en_cours, d, "13_reinit_en_cours");
 			rendre(page_reinit_echec, d, "13_reinit_echec");
+			rendre(page_applis_liste, d, "16_applis");
+			rendre(page_applis_vide, d, "16_applis_vide");
+			rendre(page_appli_quitter, d, "17_appli_quitter");
 			// L'étalonnage se fait toujours en paysage d'usine.
 			if (!theme::portrait()) {
 				rendre(page_calib_milieu, d, "14_calibrer");

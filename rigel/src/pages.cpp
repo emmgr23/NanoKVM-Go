@@ -4,6 +4,7 @@
 // décident rien : un toucher appelle l'actionneur branché par app.cpp.
 #include "pages.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <initializer_list>
 #include <vector>
@@ -42,6 +43,12 @@ lv_obj_t *borner(lv_obj_t *l, int32_t w)
 } // namespace
 
 void donnees_choisir(const Donnees &d) { g_d = d; }
+
+namespace {
+std::vector<Appli> g_applis;
+}
+void applis_choisir(const std::vector<Appli> &a) { g_applis = a; }
+const std::vector<Appli> &applis() { return g_applis; }
 void reglages_choisir(const Reglages &r) { g_r = r; }
 const Reglages &reglages() { return g_r; }
 void reinit_etat(EtatReinit e) { g_reinit = e; }
@@ -474,7 +481,7 @@ lv_obj_t *page_reglages()
 		{ &ic_wifi, tr(T::T_WIFI), true, Action::OUVRIR_WIFI },	{ &ic_usb, tr(T::T_USB), true, rien },
 		{ &ic_terminal, tr(T::T_SSH), true, rien },		{ &ic_sparkles, tr(T::T_IA), true, rien },
 		{ &ic_history, tr(T::T_MEMOIRE), false, rien },		{ &ic_sun, tr(T::T_ECRAN), false, Action::OUVRIR_ECRAN },
-		{ &ic_globe, tr(T::T_DISTANCE), true, rien },		{ &ic_grid, tr(T::T_APPS), false, rien },
+		{ &ic_globe, tr(T::T_DISTANCE), true, rien },		{ &ic_grid, tr(T::T_APPS), false, Action::OUVRIR_APPLIS },
 		{ &ic_more, tr(T::T_PLUS), false, Action::OUVRIR_PLUS },
 	};
 	// 3 colonnes et 2 écarts de 6 : 82 px en paysage (12 + 260 + 12 = 284),
@@ -650,6 +657,90 @@ lv_obj_t *page_plus()
 	ligne_liste(l, y, &ic_reset_s, tr(T::REINITIALISER), nullptr, false, true, Action::OUVRIR_REINIT, h);
 	y += h;
 	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS, h);
+	return s;
+}
+
+// APPS : les applications installées au format de Sipeed (/kvmcomm/apps),
+// lancées en plein écran comme dans l'interface de Sipeed (17_APPLICATIONS.md, A0).
+// Lignes de 40 px, comme la liste des langues ; la liste défile au delà de ce
+// qui tient sous l'en-tête.
+lv_obj_t *page_applis()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::T_APPS));
+	const int32_t h = 40, w = W - 2 * MARGE;
+	const int n = static_cast<int>(g_applis.size());
+	if (n == 0) {
+		// Rien d'installé : deux lignes centrées, la seconde dit où en installer.
+		lv_obj_t *t = texte_(s, tr(T::APPLIS_VIDE), F_600_15(), texte(), 0, 0);
+		lv_obj_set_width(t, W - 2 * MARGE);
+		lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+		lv_obj_t *a = texte_(s, tr(T::APPLIS_AIDE), F_500_12(), texte2(), 0, 0);
+		lv_obj_set_width(a, W - 2 * MARGE);
+		lv_obj_set_style_text_align(a, LV_TEXT_ALIGN_CENTER, 0);
+		lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
+		lv_obj_update_layout(s);
+		// Bloc centré dans la place sous l'en-tête (38 px), 8 px entre les deux textes.
+		const int32_t ht = lv_obj_get_height(t), ha = lv_obj_get_height(a);
+		const int32_t y = 38 + (H - 38 - ht - 8 - ha) / 2;
+		lv_obj_set_pos(t, MARGE, y);
+		lv_obj_set_pos(a, MARGE, y + ht + 8);
+		return s;
+	}
+	// Lignes entières seulement : (240 - 38 - 10) / 40 = 4 en paysage,
+	// (284 - 38 - 10) / 40 = 5 en portrait ; 10 px de marge sous la liste.
+	const int visibles = std::min(n, static_cast<int>((H - 38 - 10) / h));
+	lv_obj_t *l = boite(s, MARGE, 38, w, visibles * h, surface(), RAYON);
+	lv_obj_set_style_clip_corner(l, true, 0);
+	if (n > visibles) {
+		lv_obj_add_flag(l, LV_OBJ_FLAG_SCROLLABLE);
+		lv_obj_set_scroll_dir(l, LV_DIR_VER);
+		lv_obj_set_scrollbar_mode(l, LV_SCROLLBAR_MODE_ACTIVE);
+		// Pas d'aimantation ici : mesuré au test de navigation du 29/11, après un
+		// défilement jusqu'en bas, LVGL alignait la dernière ligne en haut de la
+		// liste et laissait 120 px vides dessous.
+	}
+	for (int i = 0; i < n; ++i) {
+		zone(l, 0, i * h, w, h, 0, Action::LANCER_APPLI, i);
+		icone(l, &ic_grid_s, texte2(), 14, i * h + 12);
+		// Nom venu d'app.json : longueur non bornée par nous, tronqué si besoin.
+		// 40 px à gauche (icône), 32 px à droite (chevron).
+		borner(texte_(l, g_applis[i].nom.c_str(), F_600_13(), texte(), 40, i * h + 11), w - 40 - 32);
+		icone(l, &ic_next, texte3(), w - 26, i * h + 12);
+		if (i < n - 1)
+			boite(l, 40, i * h + h - 1, w - 40 - 14, 1, filet(), 0);
+	}
+	return s;
+}
+
+// Confirmation de sortie d'une application (geste réservé du bord, comme
+// l'interface de Sipeed). Dessinée par-dessus l'application mise en pause ; les
+// appuis sont lus par l'hôte, d'où des rectangles de boutons connus d'avance.
+void appli_quitter_boutons(lv_area_t &annuler, lv_area_t &quitter)
+{
+	// Carte de 128 px centrée ; boutons de 44 px (au dessus des 32 px d'une
+	// cible au doigt), 14 px des bords de la carte, 10 px entre eux.
+	const int32_t ch = 128, cy = (H - ch) / 2, w = W - 2 * MARGE;
+	const int32_t wb = (w - 2 * 14 - 10) / 2, yb = cy + ch - 14 - 44;
+	annuler = { MARGE + 14, yb, MARGE + 14 + wb - 1, yb + 44 - 1 };
+	quitter = { MARGE + 14 + wb + 10, yb, MARGE + 14 + 2 * wb + 10 - 1, yb + 44 - 1 };
+}
+
+lv_obj_t *page_appli_quitter()
+{
+	lv_obj_t *s = ecran_vide();
+	const int32_t ch = 128, cy = (H - ch) / 2, w = W - 2 * MARGE;
+	lv_obj_t *c = boite(s, MARGE, cy, w, ch, surface(), RAYON);
+	lv_obj_t *t = texte_(c, tr(T::APPLI_QUITTER), F_600_15(), texte(), 14, 20);
+	lv_obj_set_width(t, w - 28);
+	lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+	lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+	lv_area_t a, q;
+	appli_quitter_boutons(a, q);
+	// Annuler revient à l'application : flèche de retour ; Quitter la ferme : croix.
+	bouton(s, a.x1, a.y1, lv_area_get_width(&a), 44, surface2(), texte(), &ic_back, tr(T::ANNULER), { tr(T::QUITTER) });
+	bouton(s, q.x1, q.y1, lv_area_get_width(&q), 44, rouge(), fond(), &ic_x, tr(T::QUITTER), { tr(T::ANNULER) });
 	return s;
 }
 

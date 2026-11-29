@@ -30,12 +30,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -245,6 +247,189 @@ void orientation(int q)
 	lv_display_set_rotation(g_disp, ROT[q]);
 	static const int DEG[4] = { 270, 0, 90, 180 };
 	journal(Niveau::INFO, "ecran", "orientation %d (LVGL rotation %d, offset %d,%d)", q, DEG[q], static_cast<int>(DX[q]), static_cast<int>(DY[q]));
+}
+
+// ---- Applications au format de Sipeed (17_APPLICATIONS.md, A0) ----
+// Même contrat que l'hôte de Sipeed (README du dépôt NanoKVM-Go-Apps, branche
+// base, et kvm_ui/.../lvgl_app_session.cpp) : APPBASE_FB_ROTATE, PYTHONPATH avec
+// /kvmcomm/apps (appbase.py partagé), dossier de l'application comme dossier
+// courant, « python3 main.py » ; geste réservé : appui dans une bande de 40 px
+// d'un bord (exit_gesture_zone_px), glissement vers l'intérieur d'au moins un
+// huitième de la largeur, puis confirmation dessinée par l'hôte, application
+// mise en pause (SIGSTOP) et tactile pris en exclusivité (EVIOCGRAB).
+constexpr int BANDE_SORTIE = 40;          // px, exit_gesture_zone_px de Sipeed
+constexpr uint32_t ATTENTE_ARRET_MS = 2000; // SIGTERM, puis SIGKILL après 2 s
+constexpr std::streamsize APP_JSON_MAX = 1 << 20; // 1 Mio, limite du serveur de Sipeed
+
+// Point tactile dans le repère de l'écran affiché (après rotation LVGL).
+// Orientation 0 (ROTATION_270) : x = y brut, y = 239 - x brut (mesuré le 29/11).
+// Orientation 2 (ROTATION_90) : le symétrique, x = 283 - y brut, y = x brut
+// (déduit, pas encore mesuré). Les applications ne tournent qu'en 0 ou 2.
+void point_session(int q, int32_t &x, int32_t &y)
+{
+	int32_t bx = g_x, by = g_y;
+	corriger_toucher(bx, by);
+	if (q == 2) {
+		x = 283 - by;
+		y = bx;
+	} else {
+		x = by;
+		y = 239 - bx;
+	}
+}
+
+// Lit les événements en attente ; vrai si l'état « appuyé » a changé.
+bool lire_evenements()
+{
+	const bool avant = g_appui;
+	input_event ev;
+	while (g_fd_tactile >= 0 && read(g_fd_tactile, &ev, sizeof ev) == static_cast<ssize_t>(sizeof ev)) {
+		if (ev.type == EV_ABS) {
+			if (ev.code == ABS_MT_POSITION_X || ev.code == ABS_X)
+				g_x = ev.value;
+			else if (ev.code == ABS_MT_POSITION_Y || ev.code == ABS_Y)
+				g_y = ev.value;
+		} else if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
+			g_appui = ev.value != 0;
+		}
+	}
+	return g_appui != avant;
+}
+
+void arreter_appli(pid_t pid)
+{
+	kill(pid, SIGCONT); // une application en pause ne traiterait pas SIGTERM
+	kill(pid, SIGTERM);
+	const uint32_t debut = millisecondes();
+	while (millisecondes() - debut < ATTENTE_ARRET_MS) {
+		if (waitpid(pid, nullptr, WNOHANG) == pid)
+			return;
+		usleep(20000);
+	}
+	kill(pid, SIGKILL);
+	waitpid(pid, nullptr, 0);
+	journal(Niveau::AVERT, "applis", "app did not stop within %u ms, killed", ATTENTE_ARRET_MS);
+}
+
+void lancer_appli(const Appli &a)
+{
+	std::ifstream f(a.dossier.empty() ? std::string() : std::string(RACINE_APPLIS) + "/" + a.dossier + "/app.json", std::ios::binary);
+	std::string json(static_cast<size_t>(APP_JSON_MAX) + 1, '\0');
+	f.read(&json[0], APP_JSON_MAX + 1);
+	json.resize(static_cast<size_t>(std::max<std::streamsize>(0, f.gcount())));
+	std::vector<std::pair<std::string, std::string>> env;
+	std::string erreur;
+	if (json.empty() || static_cast<std::streamsize>(json.size()) > APP_JSON_MAX || !applis_env(json, env, erreur)) {
+		journal(Niveau::ERREUR, "applis", "cannot launch %s: %s", a.dossier.c_str(), erreur.empty() ? "app.json unreadable" : erreur.c_str());
+		return;
+	}
+	if (g_fd_tactile < 0) {
+		// Comme Sipeed : sans tactile, pas de geste de sortie, donc pas de lancement.
+		journal(Niveau::ERREUR, "applis", "no touch input, app not launched");
+		return;
+	}
+	// Les applications sont dessinées en paysage : en portrait, on repasse en
+	// paysage d'usine le temps de la session (rotation remise ensuite).
+	const int q = reglages().orientation & 3;
+	const int qs = (q & 1) ? 0 : q;
+	if (qs != q)
+		orientation(qs);
+	const char *rotation = qs == 2 ? "270" : "90";
+	const std::string dossier = std::string(RACINE_APPLIS) + "/" + a.dossier;
+
+	const pid_t pid = fork();
+	if (pid < 0) {
+		journal(Niveau::ERREUR, "applis", "fork: %s", std::strerror(errno));
+		if (qs != q)
+			orientation(q);
+		return;
+	}
+	if (pid == 0) {
+		setenv("APPBASE_FB_ROTATE", rotation, 1);
+		for (const auto &[k, v] : env)
+			setenv(k.c_str(), v.c_str(), 1);
+		std::string pp = RACINE_APPLIS;
+		if (const char *avant = getenv("PYTHONPATH"); avant && *avant)
+			pp += std::string(":") + avant;
+		setenv("PYTHONPATH", pp.c_str(), 1);
+		if (chdir(dossier.c_str()) != 0)
+			_exit(127);
+		execlp("python3", "python3", a.script.c_str(), static_cast<char *>(nullptr));
+		_exit(127);
+	}
+	journal(Niveau::INFO, "applis", "%s started (pid %d, APPBASE_FB_ROTATE=%s)", a.dossier.c_str(), static_cast<int>(pid), rotation);
+
+	lv_obj_t *avant = lv_screen_active();
+	lv_obj_t *dialogue = nullptr;
+	bool fini = false, geste = false, attendre_lacher = false;
+	int32_t x0 = 0;
+	int cote = 0; // -1 bord gauche, +1 bord droit, 0 aucun
+	int statut = 0;
+	while (!fini) {
+		if (waitpid(pid, &statut, WNOHANG) == pid) {
+			journal(Niveau::INFO, "applis", "%s exited (status %d)", a.dossier.c_str(), WIFEXITED(statut) ? WEXITSTATUS(statut) : -1);
+			break;
+		}
+		if (g_arret) {
+			arreter_appli(pid);
+			break;
+		}
+		const bool change = lire_evenements();
+		int32_t x = 0, y = 0;
+		point_session(qs, x, y);
+		if (!dialogue) {
+			if (change && g_appui) {
+				cote = x < BANDE_SORTIE ? -1 : (x >= theme::W - BANDE_SORTIE ? 1 : 0);
+				x0 = x;
+				geste = false;
+			} else if (g_appui && cote != 0 && !geste && (x - x0) * -cote >= theme::W / 8) {
+				// Glissement vers l'intérieur d'un huitième de largeur (35 px sur 284).
+				geste = true;
+				kill(pid, SIGSTOP);
+				ioctl(g_fd_tactile, EVIOCGRAB, 1);
+				dialogue = page_appli_quitter();
+				lv_screen_load(dialogue);
+				lv_refr_now(g_disp);
+				attendre_lacher = true;
+				journal(Niveau::INFO, "applis", "exit gesture: app paused, confirmation shown");
+			} else if (change && !g_appui) {
+				cote = 0;
+			}
+		} else if (change && !g_appui) {
+			// Le glissement qui a ouvert la confirmation ne compte pas : il faut un nouvel appui.
+			if (attendre_lacher) {
+				attendre_lacher = false;
+			} else {
+				lv_area_t annuler, quitter;
+				appli_quitter_boutons(annuler, quitter);
+				auto dans = [&](const lv_area_t &r) { return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2; };
+				if (dans(quitter)) {
+					journal(Niveau::INFO, "applis", "%s: quit confirmed", a.dossier.c_str());
+					arreter_appli(pid);
+					fini = true;
+				} else if (dans(annuler)) {
+					journal(Niveau::INFO, "applis", "%s: resumed", a.dossier.c_str());
+					ioctl(g_fd_tactile, EVIOCGRAB, 0);
+					lv_screen_load(avant);
+					lv_obj_delete(dialogue);
+					dialogue = nullptr;
+					cote = 0;
+					kill(pid, SIGCONT);
+				}
+			}
+		}
+		usleep(10000); // 10 ms : le geste est suivi à 100 Hz
+	}
+	ioctl(g_fd_tactile, EVIOCGRAB, 0);
+	if (dialogue) {
+		lv_screen_load(avant);
+		lv_obj_delete(dialogue);
+	}
+	g_appui = false;
+	if (qs != q)
+		orientation(q);
+	// La session a duré : on repart du retour, pas d'une mise en veille immédiate.
+	lv_display_trigger_activity(g_disp);
 }
 
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
@@ -633,6 +818,8 @@ int main(int argc, char **argv)
 	h.reinitialiser = reinitialiser;
 	h.toucher_brut = toucher_brut;
 	h.correction = correction;
+	h.applis_racine = demo ? nullptr : RACINE_APPLIS;
+	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.animations = true;
 	if (calibration)
 		calibrer();

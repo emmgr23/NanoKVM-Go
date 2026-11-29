@@ -45,6 +45,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::WIFI: return page_wifi();
 	case Ecran::ECRAN: return page_ecran();
 	case Ecran::PLUS: return page_plus();
+	case Ecran::APPLIS: return page_applis();
 	case Ecran::LANGUE: return page_langue();
 	case Ecran::MAJ: return page_maj();
 	case Ecran::A_PROPOS: return page_a_propos();
@@ -269,6 +270,26 @@ void executer(void *p)
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
 	case Action::OUVRIR_ECRAN: ouvrir(Ecran::ECRAN); break;
 	case Action::OUVRIR_PLUS: ouvrir(Ecran::PLUS); break;
+	case Action::OUVRIR_APPLIS:
+		// Relue à chaque ouverture : une application installée depuis la page
+		// web apparaît sans redémarrer Rigel.
+		if (g_hote.applis_racine)
+			applis_choisir(applis_lister(g_hote.applis_racine));
+		journal(Niveau::INFO, "applis", "%zu apps listed", applis().size());
+		ouvrir(Ecran::APPLIS);
+		break;
+	case Action::LANCER_APPLI:
+		if (d.arg >= 0 && d.arg < static_cast<int>(applis().size())) {
+			const Appli a = applis()[static_cast<size_t>(d.arg)];
+			journal(Niveau::INFO, "applis", "launch %s", a.dossier.c_str());
+			if (g_hote.lancer_appli) {
+				g_hote.lancer_appli(a);
+				// Retour de l'application : l'écran est redessiné en entier, elle
+				// a écrit directement dans le framebuffer.
+				afficher(Ecran::APPLIS, 0);
+			}
+		}
+		break;
 	case Action::OUVRIR_LANGUE: ouvrir(Ecran::LANGUE); break;
 	case Action::OUVRIR_MAJ: ouvrir(Ecran::MAJ); break;
 	case Action::OUVRIR_A_PROPOS: ouvrir(Ecran::A_PROPOS); break;
@@ -409,6 +430,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::REINIT: return "reinit";
 	case Ecran::CALIB: return "calib";
 	case Ecran::CALIB_VERIF: return "calib_verif";
+	case Ecran::APPLIS: return "applis";
 	}
 	return "?";
 }

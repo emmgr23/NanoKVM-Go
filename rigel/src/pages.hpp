@@ -4,6 +4,9 @@
 // reconstruit la page quand une donnée ou la langue change.
 #pragma once
 #include "lvgl.h"
+#include "applis.hpp"
+
+#include <vector>
 
 lv_obj_t *page_accueil();
 lv_obj_t *page_agent();
@@ -12,6 +15,10 @@ lv_obj_t *page_reglages();
 lv_obj_t *page_wifi();
 lv_obj_t *page_veille();
 lv_obj_t *page_plus();
+lv_obj_t *page_applis();
+// Confirmation « Quitter l'application ? » et rectangles de ses deux boutons.
+lv_obj_t *page_appli_quitter();
+void appli_quitter_boutons(lv_area_t &annuler, lv_area_t &quitter);
 lv_obj_t *page_langue();
 lv_obj_t *page_langue_milieu();
 lv_obj_t *page_langue_fin();
@@ -52,6 +59,9 @@ struct Donnees {
 	bool demo = true;
 };
 void donnees_choisir(const Donnees &d);
+// Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
+void applis_choisir(const std::vector<Appli> &a);
+const std::vector<Appli> &applis();
 
 // Réglages de l'utilisateur, enregistrés sur le boîtier par l'hôte.
 struct Reglages {
@@ -93,6 +103,8 @@ enum class Action : int {
 	OUVRIR_CALIB,     // étalonnage du toucher
 	CALIB_RECOMMENCER,
 	CALIB_ENREGISTRER,
+	OUVRIR_APPLIS,    // liste des applications
+	LANCER_APPLI,     // arg = rang dans la liste
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);
