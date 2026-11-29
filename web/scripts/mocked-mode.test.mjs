@@ -26,6 +26,8 @@ const submenuCounterSource = fs.readFileSync(
   'utf8'
 );
 const appSource = fs.readFileSync(path.join(webRoot, 'src/app.tsx'), 'utf8');
+// Rigel : les jetons antd (dont les couches 1100) vivent dans lib/theme.ts depuis les 3 thèmes.
+const themeSource = fs.readFileSync(path.join(webRoot, 'src/lib/theme.ts'), 'utf8');
 const layersSource = fs.readFileSync(path.join(webRoot, 'src/lib/layers.ts'), 'utf8');
 const menuItemSource = fs.readFileSync(path.join(webRoot, 'src/components/menu-item.tsx'), 'utf8');
 const layeringConsumerSources = [
@@ -427,10 +429,10 @@ test('global layering scale is centralized in lib/layers.ts', () => {
   assert.match(layersSource, /export const LAYER_ONBOARDING = 1210;/);
   assert.match(layersSource, /export const LAYER_RECORDER = 9999;/);
 
-  // Static message/notification holders receive the dark theme and the 1100 token.
+  // Static message/notification holders receive the active theme and the 1100 token.
   assert.match(appSource, /ConfigProvider\.config\(\{ theme: themeConfig \}\)/);
-  assert.match(appSource, /Message: \{[\s\S]*?zIndexPopup: 1100/);
-  assert.match(appSource, /Notification: \{[\s\S]*?zIndexPopup: 1100/);
+  assert.match(themeSource, /Message: \{[\s\S]*?zIndexPopup: 1100/);
+  assert.match(themeSource, /Notification: \{[\s\S]*?zIndexPopup: 1100/);
 
   // Menu popover layers come from lib/layers.ts; menu-item re-exports them.
   assert.match(menuItemSource, /from '@\/lib\/layers\.ts'/);
