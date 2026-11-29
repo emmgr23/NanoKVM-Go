@@ -1,7 +1,6 @@
 import { http } from 'msw';
 
 import { ok } from '../response.ts';
-import type { MockState } from '../state.ts';
 
 // Journal de Rigel en mode simulé : des lignes du même format que celles du
 // boîtier (événements réels de Rigel, du garde et des services de Sipeed),
@@ -55,7 +54,7 @@ function exemples(day: string) {
   ];
 }
 
-export function createRigelHandlers(origin: string, _state: MockState) {
+export function createRigelHandlers(origin: string) {
   let tick = 0;
   return [
     http.get(`${origin}/api/rigel/journal/days`, () => ok({ days: [0, 1, 2, 4].map(jour) })),

@@ -35,6 +35,6 @@ export function createHttpHandlers(
     ...createZeroTierHandlers(origin, state),
     ...createNetBirdHandlers(origin, state),
     ...createCloudflareHandlers(origin, state),
-    ...createRigelHandlers(origin, state)
+    ...createRigelHandlers(origin)
   ];
 }

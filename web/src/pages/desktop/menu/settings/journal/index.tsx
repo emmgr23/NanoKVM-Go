@@ -39,11 +39,13 @@ function lineText(e: JournalEntry) {
   return `${e.t} ${e.lvl.toUpperCase()} ${e.src}: ${e.msg}`;
 }
 
+// Couleurs claires sur fond sombre (thèmes sombre et cyberpunk, classe dark),
+// foncées sur le fond clair du thème clair.
 const levelClass: Record<string, string> = {
   debug: 'text-neutral-500',
-  info: 'text-sky-300',
-  warn: 'text-amber-300',
-  error: 'text-red-400'
+  info: 'text-sky-700 dark:text-sky-300',
+  warn: 'text-amber-700 dark:text-amber-300',
+  error: 'text-red-600 dark:text-red-400'
 };
 
 export const Journal = () => {
@@ -246,7 +248,7 @@ export const Journal = () => {
       type="button"
       onClick={() => setView(id)}
       className={clsx(
-        'h-8 shrink-0 rounded-md px-3 text-sm transition-colors',
+        'h-8 shrink-0 cursor-pointer rounded-md border-0 px-3 font-[inherit] text-sm transition-colors',
         view === id
           ? 'bg-neutral-100 font-medium text-neutral-900'
           : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700',
@@ -319,7 +321,7 @@ export const Journal = () => {
             type="button"
             onClick={copy}
             title={t('settings.journal.copy')}
-            className="flex h-7 items-center gap-1 rounded bg-neutral-800 px-2 text-xs text-neutral-200 hover:bg-neutral-700"
+            className="flex h-7 cursor-pointer items-center gap-1 rounded border-0 bg-neutral-800 px-2 font-[inherit] text-xs text-neutral-200 hover:bg-neutral-700"
           >
             <CopyIcon size={13} />
             {t('settings.journal.copy')}
@@ -329,7 +331,7 @@ export const Journal = () => {
               type="button"
               onClick={() => setLive([])}
               title={t('settings.journal.clear')}
-              className="flex h-7 items-center gap-1 rounded bg-neutral-800 px-2 text-xs text-neutral-200 hover:bg-neutral-700"
+              className="flex h-7 cursor-pointer items-center gap-1 rounded border-0 bg-neutral-800 px-2 font-[inherit] text-xs text-neutral-200 hover:bg-neutral-700"
             >
               <EraserIcon size={13} />
               {t('settings.journal.clear')}
@@ -339,7 +341,7 @@ export const Journal = () => {
             type="button"
             onClick={download}
             title={t('settings.journal.download')}
-            className="flex h-7 items-center justify-center rounded bg-neutral-800 px-2 text-neutral-200 hover:bg-neutral-700"
+            className="flex h-7 cursor-pointer items-center justify-center rounded border-0 bg-neutral-800 px-2 font-[inherit] text-neutral-200 hover:bg-neutral-700"
           >
             <DownloadIcon size={13} />
           </button>

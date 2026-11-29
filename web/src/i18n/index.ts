@@ -11,6 +11,7 @@ import onboardingMessages from './onboarding.ts';
 import portalMessages from './portal.ts';
 import remoteNetworkMessages from './remote-network.ts';
 import screenTimelapseRetentionLocaleMessages from './retention.ts';
+import themeMessages from './theme.ts';
 import screenTimelapseRecordingMessages from './timelapse-recording.ts';
 import updateMessages from './update.ts';
 
@@ -107,7 +108,14 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
     ...source,
     translation: {
       ...translation,
-      settings: { ...settings, journal: journalMessages(language) }
+      settings: {
+        ...settings,
+        journal: journalMessages(language),
+        appearance: {
+          ...asTranslationObject(settings.appearance),
+          theme: themeMessages(language)
+        }
+      }
     }
   } as ResourceLanguage;
 }

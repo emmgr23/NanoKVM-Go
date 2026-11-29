@@ -46,7 +46,9 @@ const allowedSameAsEnglish = new Set([
   'settings.device.usbId.pid',
   // « Live » : le nom de la vue en direct du journal, le même dans toutes les
   // applications d'Emm (Live et Aujourd'hui).
-  'settings.journal.live'
+  'settings.journal.live',
+  // « Cyberpunk » : nom du thème, un genre reconnu tel quel dans ces langues.
+  'settings.appearance.theme.cyberpunk'
 ]);
 
 const allowedSameAsEnglishByLanguage = {
@@ -276,6 +278,7 @@ function loadLocaleFiles() {
   const onboardingMessages = loadTsModule(path.join(i18nRoot, 'onboarding.ts'));
   const remoteNetworkMessages = loadTsModule(path.join(i18nRoot, 'remote-network.ts'));
   const journalMessages = loadTsModule(path.join(i18nRoot, 'journal.ts'));
+  const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
     .filter((name) => name.endsWith('.ts'))
@@ -333,7 +336,11 @@ function loadLocaleFiles() {
           settings: {
             ...withUpdate.settings,
             remoteNetwork: remoteNetworkMessages(language),
-            journal: journalMessages(language)
+            journal: journalMessages(language),
+            appearance: {
+              ...withUpdate.settings.appearance,
+              theme: themeMessages(language)
+            }
           },
           mouse: {
             ...withUpdate.mouse,

@@ -1,3 +1,5 @@
+@import './themes.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -22,7 +24,6 @@ html,
 body {
   padding: 0;
   margin: 0;
-  background: #000;
 }
 
 ::-webkit-scrollbar {

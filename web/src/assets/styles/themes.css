@@ -1,0 +1,116 @@
+/* Thèmes : valeurs R G B lues par tailwind.config.js (neutral, white, black).
+   Sombre = la palette neutral de Tailwind, celle de l'interface de Sipeed. */
+:root,
+[data-theme='dark'] {
+  --n-50: 250 250 250;
+  --n-100: 245 245 245;
+  --n-200: 229 229 229;
+  --n-300: 212 212 212;
+  --n-400: 163 163 163;
+  --n-500: 115 115 115;
+  --n-600: 82 82 82;
+  --n-700: 64 64 64;
+  --n-800: 38 38 38;
+  --n-900: 23 23 23;
+  --n-950: 10 10 10;
+  --c-white: 255 255 255;
+  --c-black: 0 0 0;
+  --page-bg: #000;
+}
+
+/* Clair : l'échelle inversée (un fond neutral-900 devient neutral-100, un
+   texte neutral-400 devient neutral-600), blanc et noir échangés. */
+[data-theme='light'] {
+  --n-50: 10 10 10;
+  --n-100: 23 23 23;
+  --n-200: 38 38 38;
+  --n-300: 64 64 64;
+  --n-400: 82 82 82;
+  --n-500: 115 115 115;
+  --n-600: 163 163 163;
+  --n-700: 212 212 212;
+  --n-800: 229 229 229;
+  --n-900: 241 241 243;
+  --n-950: 250 250 250;
+  --c-white: 17 17 17;
+  --c-black: 255 255 255;
+  --page-bg: #f4f4f5;
+}
+
+/* Cyberpunk : bleu nuit violacé, textes teintés de cyan. */
+[data-theme='cyberpunk'] {
+  --n-50: 242 251 255;
+  --n-100: 227 246 255;
+  --n-200: 201 230 255;
+  --n-300: 169 196 240;
+  --n-400: 127 147 214;
+  --n-500: 88 104 170;
+  --n-600: 52 62 124;
+  --n-700: 33 40 90;
+  --n-800: 20 24 56;
+  --n-900: 11 13 31;
+  --n-950: 5 6 15;
+  --c-white: 232 253 255;
+  --c-black: 2 2 8;
+  --page-bg: #02020a;
+  --neon: #00f0ff;
+  --neon-2: #ff2a6d;
+}
+
+html,
+body {
+  background: var(--page-bg);
+}
+
+[data-theme='cyberpunk'] body {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Lignes de balayage très légères sur tout l'écran (3 px de pas), sans
+   capter les clics. */
+[data-theme='cyberpunk'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2000;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 240 255 / 0.035) 0,
+    rgb(0 240 255 / 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Fenêtres et menus : liseré néon et halo. */
+[data-theme='cyberpunk'] .ant-modal-content,
+[data-theme='cyberpunk'] .ant-popover-inner,
+[data-theme='cyberpunk'] .ant-dropdown-menu,
+[data-theme='cyberpunk'] .ant-select-dropdown {
+  box-shadow:
+    0 0 0 1px rgb(0 240 255 / 0.45),
+    0 0 28px rgb(0 240 255 / 0.18),
+    inset 0 0 40px rgb(255 42 109 / 0.05) !important;
+}
+
+/* Titres en majuscules espacées avec une lueur cyan. */
+[data-theme='cyberpunk'] .text-base.font-bold,
+[data-theme='cyberpunk'] .text-lg.font-bold,
+[data-theme='cyberpunk'] .text-xl.font-bold {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--neon);
+  text-shadow:
+    0 0 6px rgb(0 240 255 / 0.6),
+    0 0 18px rgb(0 240 255 / 0.25);
+}
+
+[data-theme='cyberpunk'] ::selection {
+  background: var(--neon-2);
+  color: #02020a;
+}
+
+[data-theme='cyberpunk'] ::-webkit-scrollbar-thumb {
+  background: rgb(0 240 255 / 0.35);
+}

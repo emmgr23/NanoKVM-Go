@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 
 import { getDefaultMenuDisabledItems } from '@/lib/localstorage.ts';
+import { getTheme, type ThemeName } from '@/lib/theme.ts';
 
 export const settingTabIDs = [
   'about',
@@ -46,3 +47,6 @@ export const screenTimelapseEnabledAtom = atom(false);
 
 // menu display mode: 'off' | 'auto' | 'always'
 export const menuDisplayModeAtom = atom<string>('auto');
+
+// Thème de l'interface web : sombre, clair ou cyberpunk (lib/theme.ts).
+export const themeAtom = atom<ThemeName>(getTheme());
