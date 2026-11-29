@@ -4,6 +4,7 @@
 // un toucher et refermées par le chevron ou un glissement vers la droite ;
 // la veille après le délai choisi sans toucher.
 #include "app.hpp"
+#include "journal.hpp"
 #include "theme.hpp"
 
 #include <algorithm>
@@ -63,6 +64,8 @@ void sur_appui_calib(lv_event_t *e);
 // (on avance), -1 par la gauche (on revient), 0 sans glissement (fondu court).
 void afficher(Ecran e, int sens)
 {
+	if (e != g_ecran)
+		journal(Niveau::INFO, "ecran", "page %s", nom_ecran(e));
 	g_ecran = e;
 	if (index_niveau1(e) >= 0)
 		g_dernier_niveau1 = e;
@@ -183,6 +186,13 @@ void sur_appui_calib(lv_event_t *)
 					dx[i * 3 + j] = ax[i] - g_cal_mx[k];
 					dy[i * 3 + j] = ay[j] - g_cal_my[k];
 				}
+			float pire = 0;
+			for (int i = 0; i < 9; ++i)
+				pire = std::max(pire, std::max(dx[i] < 0 ? -dx[i] : dx[i], dy[i] < 0 ? -dy[i] : dy[i]));
+			journal(Niveau::INFO, "toucher", "calibration measured, largest correction %.1f px", pire);
+			for (int i = 0; i < 3; ++i)
+				journal(Niveau::DEBUG, "toucher", "grid row %d: %+.1f,%+.1f  %+.1f,%+.1f  %+.1f,%+.1f", i, dx[i * 3],
+					dy[i * 3], dx[i * 3 + 1], dy[i * 3 + 1], dx[i * 3 + 2], dy[i * 3 + 2]);
 			if (g_hote.correction)
 				g_hote.correction(1, ax, ay, dx, dy);
 			calib_etat(g_cal);
@@ -206,6 +216,7 @@ void veille()
 	if (g_en_veille)
 		return;
 	g_en_veille = true;
+	journal(Niveau::INFO, "ecran", "standby after %u s idle", lv_display_get_inactive_time(nullptr) / 1000u);
 	g_profondeur = 0;
 	afficher(Ecran::VEILLE, 0);
 	// En veille, le rétroéclairage descend au minimum permis par kvm_ui (20 %).
@@ -250,6 +261,7 @@ void executer(void *p)
 		afficher(Ecran::CALIB, 0);
 		break;
 	case Action::CALIB_ENREGISTRER:
+		journal(Niveau::INFO, "toucher", "calibration saved");
 		calib_fin(2);
 		retour();
 		break;
@@ -268,6 +280,7 @@ void executer(void *p)
 	case Action::CHOISIR_LANGUE:
 		if (d.arg >= 0 && d.arg < NB_LANGUES && static_cast<Langue>(d.arg) != langue_actuelle()) {
 			langue_choisir(static_cast<Langue>(d.arg));
+			journal(Niveau::INFO, "reglages", "language %d", d.arg);
 			enregistrer();
 			// La page se reconstruit dans la nouvelle langue, sans glissement :
 			// on reste au même endroit, seuls les mots changent.
@@ -275,6 +288,7 @@ void executer(void *p)
 		}
 		break;
 	case Action::LUMINOSITE: {
+		journal(Niveau::INFO, "reglages", "brightness %d %%", d.arg);
 		Reglages r = reglages();
 		r.luminosite = d.arg;
 		reglages_choisir(r);
@@ -286,6 +300,7 @@ void executer(void *p)
 		break;
 	}
 	case Action::ORIENTATION: {
+		journal(Niveau::INFO, "reglages", "orientation %d deg", 90 * (d.arg & 3));
 		Reglages r = reglages();
 		r.orientation = d.arg & 3;
 		reglages_choisir(r);
@@ -299,6 +314,7 @@ void executer(void *p)
 		break;
 	}
 	case Action::VEILLE: {
+		journal(Niveau::INFO, "reglages", "standby delay choice %d", d.arg);
 		Reglages r = reglages();
 		r.veille = d.arg;
 		reglages_choisir(r);
@@ -308,6 +324,7 @@ void executer(void *p)
 	}
 	case Action::OUVRIR_BASCULER: ouvrir(Ecran::BASCULER); break;
 	case Action::BASCULER_SIPEED:
+		journal(Niveau::INFO, "reglages", "switch to Sipeed's interface requested");
 		if (g_hote.basculer_sipeed)
 			g_hote.basculer_sipeed();
 		break;
@@ -316,6 +333,7 @@ void executer(void *p)
 		ouvrir(Ecran::REINIT);
 		break;
 	case Action::REINITIALISER:
+		journal(Niveau::AVERT, "reglages", "factory reset requested");
 		reinit_etat(g_hote.reinitialiser && g_hote.reinitialiser() ? EtatReinit::EN_COURS : EtatReinit::ECHEC);
 		afficher(Ecran::REINIT, 0);
 		break;

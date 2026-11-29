@@ -5,6 +5,7 @@ import { initReactI18next } from 'react-i18next';
 import appMessages from './apps.ts';
 import fullscreenMessages from './fullscreen.ts';
 import inputProfileMessages from './input-profile.ts';
+import journalMessages from './journal.ts';
 import { getCurrentLanguage } from './locale.ts';
 import onboardingMessages from './onboarding.ts';
 import portalMessages from './portal.ts';
@@ -97,10 +98,21 @@ function withUpdateMessages(language: string, resource: ResourceLanguage): Resou
   } as ResourceLanguage;
 }
 
-function withRemoteNetworkMessages(
-  language: string,
-  resource: ResourceLanguage
-): ResourceLanguage {
+// Page Journal (Rigel) : settings.journal.
+function withJournalMessages(language: string, resource: ResourceLanguage): ResourceLanguage {
+  const source = resource as unknown as TranslationObject;
+  const translation = asTranslationObject(source.translation);
+  const settings = asTranslationObject(translation.settings);
+  return {
+    ...source,
+    translation: {
+      ...translation,
+      settings: { ...settings, journal: journalMessages(language) }
+    }
+  } as ResourceLanguage;
+}
+
+function withRemoteNetworkMessages(language: string, resource: ResourceLanguage): ResourceLanguage {
   const source = resource as unknown as TranslationObject;
   const translation = asTranslationObject(source.translation);
   const settings = asTranslationObject(translation.settings);
@@ -153,21 +165,24 @@ function getResources(): Resource {
   for (const path in modules) {
     const moduleName = path.split('/').pop()?.replace('.ts', '');
     if (moduleName) {
-      resources[moduleName] = withRemoteNetworkMessages(
+      resources[moduleName] = withJournalMessages(
         moduleName,
-        withInputProfileMessages(
+        withRemoteNetworkMessages(
           moduleName,
-          withOnboardingMessages(
+          withInputProfileMessages(
             moduleName,
-            withPortalMessages(
+            withOnboardingMessages(
               moduleName,
-              withUpdateMessages(
+              withPortalMessages(
                 moduleName,
-                withFullscreenMessages(
+                withUpdateMessages(
                   moduleName,
-                  withAppMessages(
+                  withFullscreenMessages(
                     moduleName,
-                    withScreenTimelapseMessages(moduleName, modules[path].default)
+                    withAppMessages(
+                      moduleName,
+                      withScreenTimelapseMessages(moduleName, modules[path].default)
+                    )
                   )
                 )
               )

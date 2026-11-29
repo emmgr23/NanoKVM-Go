@@ -19,7 +19,7 @@ cc -o "$T/kvm_ui.sipeed" "$T/sipeed.c"
 # DEMARRAGE_S=2 : le test du « long fonctionnement » dure 3 s au lieu d'une minute.
 cc -O2 -Wall -Wextra -o "$T/garde" "$ICI/src/appareil/rigel_garde.c" \
 	-DRIGEL="\"$T/lib/rigel_ui\"" -DSIPEED="\"$T/kvm_ui.sipeed\"" \
-	-DDESACTIVE="\"$T/lib/desactive\"" -DREPLI="\"$T/repli\"" -DDEMANDE="\"$T/demande\"" -DDEMARRAGE_S=2 || exit 1
+	-DDESACTIVE="\"$T/lib/desactive\"" -DREPLI="\"$T/repli\"" -DDEMANDE="\"$T/demande\"" -DJOURNAL="\"$T/journal\"" -DDEMARRAGE_S=2 || exit 1
 ln -f "$T/garde" "$CHEMIN"    # lien dur, comme kvmcomm_pre.sh
 
 verifier() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "ÉCHEC $2"; echoue=1; fi; }
@@ -104,5 +104,12 @@ grep -q "SIPEED pid=$pid" "$T/j.out"; verifier $? "J. desactive posé en marche 
 rm -f "$T/lib/desactive"
 
 grep -q RIGEL_GARDE_MARQUEUR_1 "$T/garde"; verifier $? "marqueur présent dans le binaire (reconnu par l'installeur)"
+# Journal : les événements du garde sont dans le fichier du jour, en JSON valide.
+f="$T/journal/$(date +%Y-%m-%d).jsonl"
+[ -s "$f" ] && python3 -c "
+import json,sys
+l=[json.loads(x) for x in open(sys.argv[1])]
+assert all(e['src']=='garde' and e['t'] and e['msg'] for e in l) and any('Sipeed' in e['msg'] for e in l)
+" "$f"; verifier $? "journal : lignes JSON du garde dans le fichier du jour"
 rm -rf "$T"
 exit $echoue

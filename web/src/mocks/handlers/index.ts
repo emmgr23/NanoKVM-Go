@@ -9,6 +9,7 @@ import { createCloudflareHandlers } from './cloudflare.ts';
 import { createDeviceHandlers } from './device.ts';
 import { createFRPHandlers } from './frp.ts';
 import { createNetBirdHandlers } from './netbird.ts';
+import { createRigelHandlers } from './rigel.ts';
 import { createStorageHandlers } from './storage.ts';
 import { createTailscaleHandlers } from './tailscale.ts';
 import { createZeroTierHandlers } from './zerotier.ts';
@@ -33,6 +34,7 @@ export function createHttpHandlers(
     ...createFRPHandlers(origin, state),
     ...createZeroTierHandlers(origin, state),
     ...createNetBirdHandlers(origin, state),
-    ...createCloudflareHandlers(origin, state)
+    ...createCloudflareHandlers(origin, state),
+    ...createRigelHandlers(origin, state)
   ];
 }

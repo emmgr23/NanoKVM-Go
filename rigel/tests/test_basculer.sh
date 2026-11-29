@@ -23,7 +23,7 @@ cc -DNOM='"SIPEED"' -o "$R/kvmcomm/ui/kvm_ui.sipeed" "$T/faux.c"
 cc -O2 -o "$R/kvmcomm/ui/kvm_ui" "$ICI/src/appareil/rigel_garde.c" \
 	-DRIGEL="\"$R/var/lib/rigel/rigel_ui\"" -DSIPEED="\"$R/kvmcomm/ui/kvm_ui.sipeed\"" \
 	-DDESACTIVE="\"$R/var/lib/rigel/desactive\"" -DREPLI="\"$R/run/rigel-repli\"" \
-	-DDEMANDE="\"$R/run/rigel-sipeed\"" -DDEMARRAGE_S=60 || exit 1
+	-DDEMANDE="\"$R/run/rigel-sipeed\"" -DJOURNAL="\"$R/journal\"" -DDEMARRAGE_S=60 || exit 1
 ln -f "$R/kvmcomm/ui/kvm_ui" "$RUNTIME"
 B="$ICI/boitier/basculer.sh"
 

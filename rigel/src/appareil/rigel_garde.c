@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -77,10 +78,33 @@ static int existe(const char *p)
 	return stat(p, &st) == 0;
 }
 
+#ifndef JOURNAL
+#define JOURNAL "/var/lib/rigel/journal"
+#endif
+
+/* Aussi dans le journal du jour de Rigel (une ligne JSON, source « garde ») :
+ * le serveur le montre dans l'interface web et l'app iOS. Les messages sont
+ * les nôtres, sans guillemet ni barre oblique inverse à échapper. */
 static void journal(const char *m)
 {
 	fprintf(stderr, "rigel_garde: %s\n", m);
 	fflush(stderr);
+	struct timeval tv;
+	gettimeofday(&tv, NULL);
+	struct tm t;
+	localtime_r(&tv.tv_sec, &t);
+	char jour[16], quand[32], zone[8], chemin[256];
+	strftime(jour, sizeof jour, "%Y-%m-%d", &t);
+	strftime(quand, sizeof quand, "%Y-%m-%dT%H:%M:%S", &t);
+	strftime(zone, sizeof zone, "%z", &t);
+	mkdir(JOURNAL, 0755);
+	snprintf(chemin, sizeof chemin, "%s/%s.jsonl", JOURNAL, jour);
+	FILE *f = fopen(chemin, "ae");
+	if (!f)
+		return;
+	fprintf(f, "{\"t\":\"%s.%03ld%.3s:%s\",\"src\":\"garde\",\"lvl\":\"info\",\"msg\":\"%s\"}\n", quand,
+		(long)(tv.tv_usec / 1000), zone, zone + 3, m);
+	fclose(f);
 }
 
 static void sipeed(char **argv)

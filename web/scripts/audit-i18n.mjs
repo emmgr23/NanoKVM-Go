@@ -43,7 +43,10 @@ const allowedSameAsEnglish = new Set([
   'settings.ai.screenTimelapsePlayerUnsupported',
   'settings.device.usbId.title',
   'settings.device.usbId.vid',
-  'settings.device.usbId.pid'
+  'settings.device.usbId.pid',
+  // « Live » : le nom de la vue en direct du journal, le même dans toutes les
+  // applications d'Emm (Live et Aujourd'hui).
+  'settings.journal.live'
 ]);
 
 const allowedSameAsEnglishByLanguage = {
@@ -62,7 +65,12 @@ const allowedSameAsEnglishByLanguage = {
     'storage.files.sort.type',
     'storage.files.download'
   ]),
-  de: new Set(['mouse.inputAdapter.touchpad', 'storage.files.sort.name', 'download.sha256']),
+  de: new Set([
+    'mouse.inputAdapter.touchpad',
+    'storage.files.sort.name',
+    'download.sha256',
+    'settings.journal.sourceSystem'
+  ]),
   es: new Set([
     'portal.manual',
     'settings.remoteNetwork.status.bad',
@@ -267,6 +275,7 @@ function loadLocaleFiles() {
   const inputProfileMessages = loadTsModule(path.join(i18nRoot, 'input-profile.ts'));
   const onboardingMessages = loadTsModule(path.join(i18nRoot, 'onboarding.ts'));
   const remoteNetworkMessages = loadTsModule(path.join(i18nRoot, 'remote-network.ts'));
+  const journalMessages = loadTsModule(path.join(i18nRoot, 'journal.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
     .filter((name) => name.endsWith('.ts'))
@@ -323,7 +332,8 @@ function loadLocaleFiles() {
           onboarding: onboardingMessages(language),
           settings: {
             ...withUpdate.settings,
-            remoteNetwork: remoteNetworkMessages(language)
+            remoteNetwork: remoteNetworkMessages(language),
+            journal: journalMessages(language)
           },
           mouse: {
             ...withUpdate.mouse,

@@ -111,4 +111,4 @@ constexpr lv_obj_flag_t EST_CIBLE = LV_OBJ_FLAG_USER_3;
 constexpr const char *URL_SOURCE = "https://github.com/emmgr23/rigel-nanokvm-go-firmware";
 // Fiche App Store de KVM Remote (lien court universel), QR de la page Associer.
 constexpr const char *URL_APP = "https://apps.apple.com/app/id6825457720";
-constexpr const char *VERSION_RIGEL = "0.2.9";
+constexpr const char *VERSION_RIGEL = "0.3.0";

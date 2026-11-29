@@ -65,6 +65,7 @@ func server(r *gin.Engine) {
 		localRouter,
 		extensionsRouter,
 		speedtestRouter,
+		rigelRouter,
 	}
 
 	for _, fn := range routers {

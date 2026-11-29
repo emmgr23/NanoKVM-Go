@@ -20,7 +20,7 @@ if(RIGEL_APPAREIL)
 endif()
 
 file(GLOB FONTS ${CMAKE_SOURCE_DIR}/fonts/*.c)
-set(INTERFACE src/pages.cpp src/app.cpp src/i18n.cpp icons/icons.c ${FONTS})
+set(INTERFACE src/pages.cpp src/app.cpp src/i18n.cpp src/journal.cpp icons/icons.c ${FONTS})
 
 option(RIGEL_APPAREIL "Programmes du boîtier (rigel_ui, rigel_garde) au lieu de l'outil de rendu" OFF)
 if(RIGEL_APPAREIL)

@@ -18,6 +18,7 @@
 #include "src/drivers/display/fb/lv_linux_fbdev.h"
 
 #include "../app.hpp"
+#include "../journal.hpp"
 #include "../theme.hpp"
 #include "materiel.hpp"
 
@@ -176,9 +177,9 @@ void correction(int action, const float *ax, const float *ay, const float *dx, c
 	case 2:
 		g_sans_correction = false;
 		if (g_corr.active && !correction_ecrire(g_chemin_tactile, g_corr))
-			std::fprintf(stderr, "rigel: cannot write %s\n", g_chemin_tactile);
+			journal(Niveau::ERREUR, "toucher", "cannot write %s", g_chemin_tactile);
 		else
-			std::fprintf(stderr, "rigel: touch correction saved to %s\n", g_chemin_tactile);
+			journal(Niveau::INFO, "toucher", "correction saved to %s", g_chemin_tactile);
 		break;
 	default:
 		g_sans_correction = false;
@@ -203,6 +204,14 @@ void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 	}
 	int32_t x = g_x, y = g_y;
 	corriger_toucher(x, y);
+	// Journal : chaque appui (niveau debug), valeurs brutes et corrigées.
+	static bool avant = false;
+	if (g_appui != avant) {
+		avant = g_appui;
+		if (g_appui)
+			journal(Niveau::DEBUG, "toucher", "press raw %d,%d corrected %d,%d on %s", static_cast<int>(g_x),
+				static_cast<int>(g_y), static_cast<int>(x), static_cast<int>(y), nom_ecran(app_ecran()));
+	}
 	d->point.x = x;
 	d->point.y = y;
 	d->state = g_appui ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
@@ -210,11 +219,13 @@ void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 
 // ---- Hôte de la navigation ----
 const char *g_chemin_reglages = materiel::FICHIER_REGLAGES;
+// Journal lu par le serveur (interface web, app iOS) : aujourd'hui et 5 jours.
+const char *g_dossier_journal = "/var/lib/rigel/journal";
 
 void enregistrer(Langue l, const Reglages &r)
 {
 	if (!materiel::reglages_ecrire(g_chemin_reglages, l, r))
-		std::fprintf(stderr, "rigel: cannot write %s\n", g_chemin_reglages);
+		journal(Niveau::ERREUR, "reglages", "cannot write %s", g_chemin_reglages);
 }
 
 void luminosite(int p) { materiel::luminosite_appliquer(p); }
@@ -233,7 +244,7 @@ void orientation(int q)
 	lv_display_set_offset(g_disp, DX[q], DY[q]);
 	lv_display_set_rotation(g_disp, ROT[q]);
 	static const int DEG[4] = { 270, 0, 90, 180 };
-	std::fprintf(stderr, "rigel: orientation %d (LVGL rotation %d, offset %d,%d)\n", q, DEG[q], DX[q], DY[q]);
+	journal(Niveau::INFO, "ecran", "orientation %d (LVGL rotation %d, offset %d,%d)", q, DEG[q], static_cast<int>(DX[q]), static_cast<int>(DY[q]));
 }
 
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
@@ -247,7 +258,7 @@ void basculer_sipeed()
 		std::fclose(f);
 		g_arret = 1;
 	} else {
-		std::fprintf(stderr, "rigel: cannot write %s: %s\n", DEMANDE_SIPEED, std::strerror(errno));
+		journal(Niveau::ERREUR, "reglages", "cannot write %s: %s", DEMANDE_SIPEED, std::strerror(errno));
 	}
 }
 
@@ -260,18 +271,18 @@ const char *g_script_reinit = "/kvmcomm/scripts/reset_to_default.sh";
 bool reinitialiser()
 {
 	if (access(g_script_reinit, X_OK) != 0) {
-		std::fprintf(stderr, "rigel: cannot run %s: %s\n", g_script_reinit, std::strerror(errno));
+		journal(Niveau::ERREUR, "reglages", "cannot run %s: %s", g_script_reinit, std::strerror(errno));
 		return false;
 	}
 	// Les réglages de Rigel (langue, luminosité, veille) repartent aussi des
 	// valeurs d'usine : le script de Sipeed ne connaît pas ce fichier.
 	if (unlink(g_chemin_reglages) != 0 && errno != ENOENT)
-		std::fprintf(stderr, "rigel: cannot remove %s: %s\n", g_chemin_reglages, std::strerror(errno));
+		journal(Niveau::AVERT, "reglages", "cannot remove %s: %s", g_chemin_reglages, std::strerror(errno));
 	// Double fork : le petit-enfant, sans parent, est repris par init ; rien
 	// ne reste à l'état zombie et aucun gestionnaire de SIGCHLD n'est touché.
 	const pid_t p = fork();
 	if (p < 0) {
-		std::fprintf(stderr, "rigel: fork: %s\n", std::strerror(errno));
+		journal(Niveau::ERREUR, "reglages", "fork: %s", std::strerror(errno));
 		return false;
 	}
 	if (p == 0) {
@@ -289,7 +300,7 @@ bool reinitialiser()
 	}
 	int etat = 0;
 	waitpid(p, &etat, 0);
-	std::fprintf(stderr, "rigel: factory reset started (%s)\n", g_script_reinit);
+	journal(Niveau::AVERT, "reglages", "factory reset started (%s)", g_script_reinit);
 	return WIFEXITED(etat) && WEXITSTATUS(etat) == 0;
 }
 
@@ -551,6 +562,8 @@ int main(int argc, char **argv)
 			g_script_reinit = argv[++i];
 		else if (!std::strcmp(argv[i], "--tactile"))
 			tactile = true;
+		else if (!std::strcmp(argv[i], "--journal") && i + 1 < argc)
+			g_dossier_journal = argv[++i];
 		else if (!std::strcmp(argv[i], "--calibrer"))
 			calibration = true;
 		else if (!std::strcmp(argv[i], "--tactile-conf") && i + 1 < argc)
@@ -558,6 +571,7 @@ int main(int argc, char **argv)
 		else if (!std::strcmp(argv[i], "--orientation") && i + 1 < argc)
 			orientation_forcee = std::atoi(argv[++i]) & 3;
 	}
+	journal_ouvrir(g_dossier_journal);
 	std::signal(SIGTERM, sur_signal);
 	std::signal(SIGINT, sur_signal);
 
@@ -583,7 +597,7 @@ int main(int argc, char **argv)
 
 	g_fd_tactile = open(TACTILE, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 	if (g_fd_tactile < 0)
-		std::fprintf(stderr, "rigel: touch %s unavailable: %s\n", TACTILE, std::strerror(errno));
+		journal(Niveau::ERREUR, "toucher", "%s unavailable: %s", TACTILE, std::strerror(errno));
 	lv_indev_t *in = lv_indev_create();
 	lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
 	lv_indev_set_display(in, disp);
@@ -600,7 +614,7 @@ int main(int argc, char **argv)
 	if (orientation_forcee >= 0)
 		r.orientation = orientation_forcee;
 	if (correction_lire(g_chemin_tactile))
-		std::fprintf(stderr, "rigel: touch correction loaded from %s\n", g_chemin_tactile);
+		journal(Niveau::INFO, "toucher", "correction loaded from %s", g_chemin_tactile);
 	reglages_choisir(r);
 	orientation(r.orientation);
 
@@ -626,7 +640,7 @@ int main(int argc, char **argv)
 		mire_tactile();
 	else
 		app_demarrer(h);
-	std::fprintf(stderr, "rigel %s started (language %d)\n", VERSION_RIGEL, static_cast<int>(langue));
+	journal(Niveau::INFO, "rigel", "%s started: language %d, brightness %d %%, standby %d, orientation %d", VERSION_RIGEL, static_cast<int>(langue), r.luminosite, r.veille, r.orientation);
 
 	uint32_t dernier_reseau = millisecondes();
 	while (!g_arret) {
@@ -638,12 +652,15 @@ int main(int argc, char **argv)
 			materiel::Etat nouveau = materiel::lire();
 			if (!(nouveau == etat)) {
 				etat = nouveau;
+				const Donnees dn = materiel::donnees(etat);
+				journal(Niveau::INFO, "reseau", "address %s, Wi-Fi %s", dn.ip && *dn.ip ? dn.ip : "none",
+					dn.ssid && *dn.ssid ? dn.ssid : "none");
 				app_donnees(materiel::donnees(etat));
 			}
 		}
 		// Au plus 10 ms de sommeil : le tactile reste lu à 25 Hz ou plus.
 		usleep(1000u * (attente < 10 ? (attente ? attente : 1) : 10));
 	}
-	std::fprintf(stderr, "rigel: stop requested\n");
+	journal(Niveau::INFO, "rigel", "stop requested");
 	return 0;
 }

@@ -12,6 +12,7 @@ import {
   NetworkIcon,
   PackageIcon,
   PaletteIcon,
+  ScrollTextIcon,
   SettingsIcon,
   SmartphoneIcon,
   UserRoundIcon,
@@ -41,6 +42,7 @@ import { AI } from './ai';
 import { Appearance } from './appearance';
 import { Apps } from './apps';
 import { Device } from './device';
+import { Journal } from './journal';
 import { RemoteNetwork } from './remote-network';
 import { Screen } from './screen';
 import { Update } from './update';
@@ -83,6 +85,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       icon: <CircleArrowUpIcon size={16} />,
       component: <Update setIsLocked={setIsLocked} />
     },
+    { id: 'journal', icon: <ScrollTextIcon size={16} />, component: <Journal /> },
     { id: 'account', icon: <UserRoundIcon size={16} />, component: <Account /> }
   ];
 
@@ -187,7 +190,9 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     >
       <div className="flex h-[80vh] max-h-[700px] rounded-lg outline outline-1 outline-neutral-700">
         <div className="flex h-full min-h-0 max-w-[260px] flex-col space-y-0.5 rounded-l-lg bg-neutral-800 px-1 sm:w-1/5 md:w-1/4 md:px-2">
-          <div className="hidden shrink-0 px-3 pt-10 text-xl font-semibold sm:block">{t('settings.title')}</div>
+          <div className="hidden shrink-0 px-3 pt-10 text-xl font-semibold sm:block">
+            {t('settings.title')}
+          </div>
           <div className="h-10 shrink-0 sm:h-5" />
           <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-0.5">
