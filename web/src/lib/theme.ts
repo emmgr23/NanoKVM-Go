@@ -1,19 +1,20 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd';
 
-// Thèmes de l'interface web : sombre (celui de Sipeed), clair et cyberpunk.
+// Thèmes de l'interface web : sombre (celui de Sipeed), clair, cyberpunk et
+// néon (jaune et cyan, demandé par Emm le 30/11).
 // Les couleurs neutral, white et black de Tailwind lisent des variables CSS
 // (tailwind.config.js) que chaque thème redéfinit (assets/styles/themes.css) :
 // tous les écrans existants suivent sans être réécrits.
 
-export type ThemeName = 'dark' | 'light' | 'cyberpunk';
-export const themeNames: ThemeName[] = ['dark', 'light', 'cyberpunk'];
+export type ThemeName = 'dark' | 'light' | 'cyberpunk' | 'neon';
+export const themeNames: ThemeName[] = ['dark', 'light', 'cyberpunk', 'neon'];
 
 const THEME_KEY = 'nano-kvm-theme';
 
 export function getTheme(): ThemeName {
   try {
     const v = localStorage.getItem(THEME_KEY);
-    if (v === 'light' || v === 'cyberpunk' || v === 'dark') return v;
+    if (v === 'light' || v === 'cyberpunk' || v === 'dark' || v === 'neon') return v;
   } catch {
     // stockage indisponible : thème par défaut
   }
@@ -76,6 +77,31 @@ export function antdThemeConfig(name: ThemeName): ThemeConfig {
         colorBgElevated: '#0b0d1f',
         colorBorder: '#1f2552',
         colorTextBase: '#e8fdff',
+        borderRadius: 2,
+        fontFamily: CYBER_FONT
+      },
+      components: shared
+    };
+  }
+  if (name === 'neon') {
+    // Néon : jaune vif sur fond presque noir teinté de bleu, cyan pour les
+    // informations. Texte foncé sur les boutons jaunes : le blanc sur ce jaune
+    // tombe à un contraste de 1,2:1, le quasi-noir monte à 16:1.
+    return {
+      algorithm: antdTheme.darkAlgorithm,
+      token: {
+        colorPrimary: '#f2e600',
+        colorInfo: '#00e5f0',
+        colorLink: '#00e5f0',
+        colorSuccess: '#3dffa8',
+        colorWarning: '#ffb000',
+        colorError: '#ff3b5c',
+        colorBgBase: '#04080b',
+        colorBgContainer: '#0a1218',
+        colorBgElevated: '#0a1218',
+        colorBorder: '#1c3440',
+        colorTextBase: '#f4f9e8',
+        colorTextLightSolid: '#06090b',
         borderRadius: 2,
         fontFamily: CYBER_FONT
       },

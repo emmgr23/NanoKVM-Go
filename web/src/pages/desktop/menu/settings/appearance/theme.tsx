@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { setTheme, type ThemeName } from '@/lib/theme.ts';
 import { themeAtom } from '@/jotai/settings.ts';
 
-// Choix du thème : sombre (celui de Sipeed), clair, cyberpunk. Il s'applique
+// Choix du thème : sombre (celui de Sipeed), clair, cyberpunk, néon. Il s'applique
 // tout de suite et reste enregistré dans le navigateur.
 export const Theme = () => {
   const { t } = useTranslation();
@@ -14,7 +14,8 @@ export const Theme = () => {
   const options = [
     { value: 'dark', label: t('settings.appearance.theme.dark') },
     { value: 'light', label: t('settings.appearance.theme.light') },
-    { value: 'cyberpunk', label: t('settings.appearance.theme.cyberpunk') }
+    { value: 'cyberpunk', label: t('settings.appearance.theme.cyberpunk') },
+    { value: 'neon', label: t('settings.appearance.theme.neon') }
   ];
 
   function handleChange(value: string) {

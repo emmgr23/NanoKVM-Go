@@ -21,6 +21,7 @@ import {
 import { useMenuBounds } from '@/hooks/useMenuBounds.ts';
 import { useMenuVisibility } from '@/hooks/useMenuVisibility.ts';
 import { useResponsiveDevice } from '@/hooks/useResponsiveDevice.ts';
+import { KvmWordmark } from '@/components/kvm-wordmark.tsx';
 import { MobileMenuItemProvider } from '@/components/menu-item.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
@@ -544,6 +545,7 @@ export const Menu = () => {
                     <GripVerticalIcon size={18} />
                   </div>
                 </strong>
+                <KvmWordmark />
                 <Divider type="vertical" />
 
                 <MobileMenuItemProvider dismissMenuKey={dismissMenuKey}>

@@ -114,3 +114,124 @@ body {
 [data-theme='cyberpunk'] ::-webkit-scrollbar-thumb {
   background: rgb(0 240 255 / 0.35);
 }
+
+/* Néon (30/11) : presque noir teinté de bleu pétrole, textes légèrement
+   chauds ; jaune vif pour l'accent, cyan pour le relief et les infos. */
+[data-theme='neon'] {
+  --n-50: 250 252 240;
+  --n-100: 238 246 226;
+  --n-200: 214 230 214;
+  --n-300: 178 204 196;
+  --n-400: 128 160 160;
+  --n-500: 86 116 122;
+  --n-600: 52 78 88;
+  --n-700: 32 54 64;
+  --n-800: 18 32 40;
+  --n-900: 10 18 24;
+  --n-950: 4 8 11;
+  --c-white: 244 249 232;
+  --c-black: 2 4 6;
+  --page-bg: #020507;
+  --neon: #f2e600;
+  --neon-2: #00e5f0;
+}
+
+[data-theme='neon'] body {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Lignes de balayage cyan très légères (3 px de pas), sans capter les clics. */
+[data-theme='neon'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2000;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 229 240 / 0.03) 0,
+    rgb(0 229 240 / 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Fenêtres et menus : liseré jaune, halo cyan. */
+[data-theme='neon'] .ant-modal-content,
+[data-theme='neon'] .ant-popover-inner,
+[data-theme='neon'] .ant-dropdown-menu,
+[data-theme='neon'] .ant-select-dropdown {
+  box-shadow:
+    0 0 0 1px rgb(242 230 0 / 0.5),
+    0 0 26px rgb(0 229 240 / 0.16) !important;
+}
+
+/* Titres : jaune, majuscules espacées, ombre cyan décalée de 2 px. */
+[data-theme='neon'] .text-base.font-bold,
+[data-theme='neon'] .text-lg.font-bold,
+[data-theme='neon'] .text-xl.font-bold {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--neon);
+  text-shadow: 2px 1px 0 rgb(0 229 240 / 0.55);
+}
+
+[data-theme='neon'] ::selection {
+  background: var(--neon);
+  color: #020507;
+}
+
+[data-theme='neon'] ::-webkit-scrollbar-thumb {
+  background: rgb(242 230 0 / 0.35);
+}
+
+/* Marque KVM de la barre de menu : visible seulement avec ce thème. */
+.kvm-mot {
+  display: none;
+}
+[data-theme='neon'] .kvm-mot {
+  display: flex;
+}
+
+/* Petit sursaut toutes les 7 s : deux tranches glissent pendant 180 ms
+   (2,5 % de 7 s), le reste du temps le mot est immobile. */
+@keyframes kvm-tranche-a {
+  0%,
+  92%,
+  94.6%,
+  100% {
+    transform: translateX(0);
+  }
+  92.6% {
+    transform: translateX(3px);
+  }
+  93.6% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes kvm-tranche-b {
+  0%,
+  92.4%,
+  94.6%,
+  100% {
+    transform: translateX(0);
+  }
+  93% {
+    transform: translateX(-4px);
+  }
+  94% {
+    transform: translateX(2px);
+  }
+}
+.kvm-mot .tranche-a {
+  animation: kvm-tranche-a 7s steps(1) infinite;
+}
+.kvm-mot .tranche-b {
+  animation: kvm-tranche-b 7s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kvm-mot .tranche-a,
+  .kvm-mot .tranche-b {
+    animation: none;
+  }
+}
