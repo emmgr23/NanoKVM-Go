@@ -402,7 +402,8 @@ bool appairage_ouvrir_test(std::string &code, std::string &empreinte, long long 
 {
 	++g_appair_ouverts;
 	code = "ABCDEFGHJ" + std::to_string(g_appair_ouverts % 10);
-	empreinte = "4f1c9a";
+	// Empreinte de 64 chiffres comme sur le boîtier : le QR a sa vraie taille.
+	empreinte = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 	expire = static_cast<long long>(std::time(nullptr)) + g_appair_duree;
 	return true;
 }

@@ -424,15 +424,17 @@ lv_obj_t *page_associer()
 
 	// Avec un code d'appairage (tiré par l'hôte à l'ouverture, 2 min, usage
 	// unique) : le QR porte l'adresse, l'empreinte du certificat et le code,
-	// que KVM Remote envoie à /api/auth/pair. Sans code (pas d'hôte, ou
+	// que KVM Remote envoie à /api/auth/pair. Lien universel (30/11) : avec
+	// l'app, iOS l'ouvre directement ; sans, la page renvoie sur l'App Store.
+	// Tout est après le « # » : jamais envoyé au serveur de la page. Sans code (pas d'hôte, ou
 	// échec) : le QR ouvre la fiche App Store et l'adresse est écrite en bas.
 	const bool appairage = g_d.demo || !g_appair_code.empty();
 	char charge_buf[256];
 	const char *charge = URL_APP;
 	if (g_d.demo) {
-		charge = "kvmremote://pair?h=192.168.1.42&fp=4f1c9a&t=8F2K41QXZM";
+		charge = "https://emmgr23.github.io/pair#h=192.168.1.42&fp=4f1c9a&t=8F2K41QXZM";
 	} else if (appairage) {
-		std::snprintf(charge_buf, sizeof charge_buf, "kvmremote://pair?h=%s&fp=%s&t=%s", g_d.ip,
+		std::snprintf(charge_buf, sizeof charge_buf, "https://emmgr23.github.io/pair#h=%s&fp=%s&t=%s", g_d.ip,
 			      g_appair_empreinte.c_str(), g_appair_code.c_str());
 		charge = charge_buf;
 	}
