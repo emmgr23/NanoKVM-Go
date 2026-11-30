@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <ctime>
 
 namespace {
 
@@ -22,6 +23,8 @@ int g_profondeur = 0;
 Ecran g_dernier_niveau1 = Ecran::ACCUEIL;
 // Luminosité appliquée avant la veille, pour la rétablir au réveil.
 bool g_en_veille = false;
+// Expiration du code d'appairage affiché (secondes Unix, 0 : aucun).
+long long g_appair_expire = 0;
 // Minute affichée (pour rafraîchir l'heure à chaque changement de minute).
 char g_minute[8] = "";
 
@@ -67,8 +70,29 @@ void sur_appui_calib(lv_event_t *e);
 
 // Affiche l'écran `e`. `sens` : +1 la nouvelle page arrive par la droite
 // (on avance), -1 par la gauche (on revient), 0 sans glissement (fondu court).
+void appairage_nouveau()
+{
+	std::string code, empreinte;
+	long long expire = 0;
+	if (g_hote.appairage_ouvrir && g_hote.appairage_ouvrir(code, empreinte, expire)) {
+		g_appair_expire = expire;
+		associer_choisir(code, empreinte);
+	} else {
+		g_appair_expire = 0;
+		associer_choisir("", "");
+	}
+}
+
 void afficher(Ecran e, int sens)
 {
+	// Quitter la page KVM Remote efface le code : il ne vaut que tant qu'il
+	// est à l'écran.
+	if (g_ecran == Ecran::ASSOCIER && e != Ecran::ASSOCIER && g_appair_expire) {
+		if (g_hote.appairage_fermer)
+			g_hote.appairage_fermer();
+		g_appair_expire = 0;
+		associer_choisir("", "");
+	}
 	if (e != g_ecran)
 		journal(Niveau::INFO, "ecran", "page %s", nom_ecran(e));
 	g_ecran = e;
@@ -331,6 +355,7 @@ void executer(void *p)
 	case Action::OUVRIR_A_PROPOS: ouvrir(Ecran::A_PROPOS); break;
 	case Action::OUVRIR_ASSOCIER:
 		// Sous-page de l'accueil : retour par la flèche ou en glissant à droite.
+		appairage_nouveau();
 		ouvrir(Ecran::ASSOCIER);
 		break;
 	case Action::CHOISIR_LANGUE:
@@ -487,6 +512,12 @@ void app_tic()
 	static const uint32_t DELAIS_MS[3] = { 60u * 1000u, 5u * 60u * 1000u, 0u };
 	const uint32_t delai = DELAIS_MS[reglages().veille];
 	const bool calib = g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF;
+	// Code d'appairage expiré (3 s avant, pour ne jamais montrer un code mort
+	// qu'on n'aurait pas le temps d'envoyer) : un nouveau, sans glissement.
+	if (g_ecran == Ecran::ASSOCIER && g_appair_expire && std::time(nullptr) >= g_appair_expire - 3) {
+		appairage_nouveau();
+		afficher(Ecran::ASSOCIER, 0);
+	}
 	if (!g_en_veille && !calib && delai && lv_display_get_inactive_time(nullptr) > delai)
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les

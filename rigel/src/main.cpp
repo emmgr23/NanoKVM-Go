@@ -395,6 +395,18 @@ void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 int g_enregistrements = 0;
 int g_bascules = 0;
 int g_lancements = 0;
+// Appairage de test : codes numérotés, expiration réglable.
+int g_appair_ouverts = 0, g_appair_fermes = 0;
+long long g_appair_duree = 120;
+bool appairage_ouvrir_test(std::string &code, std::string &empreinte, long long &expire)
+{
+	++g_appair_ouverts;
+	code = "ABCDEFGHJ" + std::to_string(g_appair_ouverts % 10);
+	empreinte = "4f1c9a";
+	expire = static_cast<long long>(std::time(nullptr)) + g_appair_duree;
+	return true;
+}
+void appairage_fermer_test() { ++g_appair_fermes; }
 std::string g_derniere_appli;
 void lancer_appli_test(const Appli &a)
 {
@@ -504,6 +516,8 @@ void test_navigation(const std::string &dossier)
 	h.toucher_brut = toucher_brut_test;
 	h.correction = correction_test;
 	h.lancer_appli = lancer_appli_test;
+	h.appairage_ouvrir = appairage_ouvrir_test;
+	h.appairage_fermer = appairage_fermer_test;
 	h.animations = false;
 	app_demarrer(h);
 	attendre(100);
@@ -665,6 +679,16 @@ void test_navigation(const std::string &dossier)
 	toucher(135, 90);
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : la flèche revient à l'accueil");
+	verifier(g_appair_ouverts == 2 && g_appair_fermes == 2, "Associer : un code par ouverture, effacé en sortant");
+	// Code expiré : la page en tire un autre d'elle même.
+	g_appair_duree = 2;
+	toucher(135, 90);
+	app_tic();
+	attendre(50);
+	verifier(app_ecran() == Ecran::ASSOCIER && g_appair_ouverts == 4 && g_appair_fermes == 2,
+		 "Associer : code expiré remplacé sans quitter la page");
+	g_appair_duree = 120;
+	glisser(60, 120, 220, 120);
 	toucher(135, 90);
 	reglages_choisir(Reglages { reglages().luminosite, 0 });
 	lv_tick_inc(61000);

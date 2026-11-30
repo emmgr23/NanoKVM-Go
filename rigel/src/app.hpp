@@ -44,6 +44,11 @@ struct Hote {
 	// (le serveur du boîtier applique le mode automatique).
 	void (*fuseau_lire)(bool &automatique, std::string &zone) = nullptr;
 	void (*fuseau_mode)(bool automatique) = nullptr;
+	// Appairage : tire un code à usage unique (le serveur le vérifie dans
+	// /run/rigel/appairage), rend aussi l'empreinte du certificat et l'heure
+	// d'expiration (secondes Unix) ; false si impossible. fermer l'efface.
+	bool (*appairage_ouvrir)(std::string &code, std::string &empreinte, long long &expire) = nullptr;
+	void (*appairage_fermer)() = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

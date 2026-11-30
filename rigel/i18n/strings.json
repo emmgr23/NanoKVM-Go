@@ -1012,6 +1012,17 @@
    "ru": "Выберите его на веб-странице устройства.",
    "uk": "Виберіть його на вебсторінці пристрою.",
    "ja": "デバイスのWebページで選択してください"
+  },
+  "ASSOCIER_UNIQUE": {
+   "en": "One-time code  ·  2 min",
+   "fr": "Code à usage unique  ·  2 min",
+   "es": "Código de un solo uso  ·  2 min",
+   "zh": "一次性代码  ·  2 分钟",
+   "pt": "Código de uso único  ·  2 min",
+   "de": "Einmalcode  ·  2 Min.",
+   "ru": "Одноразовый код  ·  2 мин",
+   "uk": "Одноразовий код  ·  2 хв",
+   "ja": "使い捨てコード  ·  2 分"
   }
  }
 }

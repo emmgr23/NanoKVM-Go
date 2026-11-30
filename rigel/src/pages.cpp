@@ -403,6 +403,16 @@ lv_obj_t *page_agent()
 
 void en_tete(lv_obj_t *s, const char *titre); // plus bas, avec les sous-pages
 
+namespace {
+std::string g_appair_code;      // « 8F2K41QXZM », vide sans appairage en cours
+std::string g_appair_empreinte; // SHA-256 du certificat HTTPS, en hexadécimal
+}
+void associer_choisir(const std::string &code, const std::string &empreinte)
+{
+	g_appair_code = code;
+	g_appair_empreinte = empreinte;
+}
+
 // 3. ASSOCIER : un QR code que l'app KVM Remote lit pour se configurer seule
 // (adresse, empreinte du certificat, jeton d'association).
 lv_obj_t *page_associer()
@@ -412,10 +422,32 @@ lv_obj_t *page_associer()
 	// carte commence à 34 comme avant sous la barre d'état).
 	en_tete(s, "KVM Remote");
 
-	// Démo : le QR d'association dessiné (protocole pas encore écrit).
-	// Boîtier : le QR ouvre la fiche App Store de KVM Remote, et l'adresse du
-	// boîtier, à ajouter dans l'app, est écrite en bas de la carte.
-	const char *charge = g_d.demo ? "kvmremote://pair?h=192.168.1.42&fp=4f1c9a&t=8F2K41Q" : URL_APP;
+	// Avec un code d'appairage (tiré par l'hôte à l'ouverture, 2 min, usage
+	// unique) : le QR porte l'adresse, l'empreinte du certificat et le code,
+	// que KVM Remote envoie à /api/auth/pair. Sans code (pas d'hôte, ou
+	// échec) : le QR ouvre la fiche App Store et l'adresse est écrite en bas.
+	const bool appairage = g_d.demo || !g_appair_code.empty();
+	char charge_buf[256];
+	const char *charge = URL_APP;
+	if (g_d.demo) {
+		charge = "kvmremote://pair?h=192.168.1.42&fp=4f1c9a&t=8F2K41QXZM";
+	} else if (appairage) {
+		std::snprintf(charge_buf, sizeof charge_buf, "kvmremote://pair?h=%s&fp=%s&t=%s", g_d.ip,
+			      g_appair_empreinte.c_str(), g_appair_code.c_str());
+		charge = charge_buf;
+	}
+	// Code lisible, par groupes de 4 (« 8F2K 41QX ZM ») : à taper à la main
+	// si l'appareil photo ne lit pas le QR.
+	char code_txt[24] = "8F2K 41QX ZM";
+	if (!g_d.demo && appairage) {
+		size_t j = 0;
+		for (size_t i = 0; i < g_appair_code.size() && j + 2 < sizeof code_txt; ++i) {
+			if (i && i % 4 == 0)
+				code_txt[j++] = ' ';
+			code_txt[j++] = g_appair_code[i];
+		}
+		code_txt[j] = 0;
+	}
 	// QR : 104 px de modules dans un carré blanc de 120, 8 px de marge
 	// blanche, le minimum que les lecteurs exigent autour du code.
 	auto qr_dans = [&](lv_obj_t *parent, int32_t x, int32_t y) {
@@ -439,7 +471,7 @@ lv_obj_t *page_associer()
 		// Les deux lignes du paysage (« Installe\nKVM Remote ») deviennent
 		// une phrase : le retour à la ligne se fait selon la largeur.
 		char phrase[192];
-		std::snprintf(phrase, sizeof phrase, "%s", tr(g_d.demo ? T::ASSOCIER_AIDE : T::APP_INSTALLER));
+		std::snprintf(phrase, sizeof phrase, "%s", tr(appairage ? T::ASSOCIER_AIDE : T::APP_INSTALLER));
 		for (char *q = phrase; *q; ++q)
 			if (*q == '\n')
 				*q = ' ';
@@ -447,10 +479,9 @@ lv_obj_t *page_associer()
 		lv_obj_set_width(l, wc - 28);
 		lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
 		lv_obj_set_style_text_line_space(l, 2, 0);
-		if (g_d.demo) {
+		if (appairage) {
 			icone(c, &ic_lock_s, texte3(), 14, 196);
-			lv_obj_t *code = texte_(c, "8F2K 41Q", &mono_500_12, texte(), 34, 196);
-			(void)code;
+			texte_(c, code_txt, &mono_500_12, texte(), 34, 196);
 		} else {
 			icone(c, &ic_wifi_s, texte3(), 14, 196);
 			texte_(c, ou_tiret(g_d.ip), F_600_13(), texte(), 34, 194);
@@ -461,13 +492,13 @@ lv_obj_t *page_associer()
 	lv_obj_t *c = boite(s, MARGE, 34, wc, 184, surface(), RAYON);
 	qr_dans(c, 12, 32);
 	texte_(c, tr(T::ASSOCIER), F_600_18(), texte(), 144, 32);
-	if (g_d.demo) {
+	if (appairage) {
 		lv_obj_t *l = texte_(c, tr(T::ASSOCIER_AIDE), F_500_12(), texte2(), 144, 58);
 		lv_obj_set_style_text_line_space(l, 2, 0);
 		texte_(c, tr(T::CODE), F_500_11(), texte3(), 144, 104);
-		texte_(c, "8F2K 41Q", &mono_500_12, texte(), 144, 120);
+		texte_(c, code_txt, &mono_500_12, texte(), 144, 120);
 		icone(c, &ic_lock_s, texte3(), 12, 162);
-		texte_(c, tr(T::ASSOCIER_PIED), F_500_11(), texte3(), 32, 162);
+		texte_(c, tr(g_d.demo ? T::ASSOCIER_PIED : T::ASSOCIER_UNIQUE), F_500_11(), texte3(), 32, 162);
 	} else {
 		lv_obj_t *l = texte_(c, tr(T::APP_INSTALLER), F_500_12(), texte2(), 144, 58);
 		lv_obj_set_style_text_line_space(l, 2, 0);

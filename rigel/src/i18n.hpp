@@ -47,6 +47,8 @@ enum class T {
 	APPLIS_VIDE, APPLIS_AIDE, APPLI_QUITTER, QUITTER,
 	// Fuseau horaire (page Écran)
 	FUSEAU, AUTOMATIQUE, MANUEL, FUSEAU_AIDE, FUSEAU_AIDE_MANUEL,
+	// Appairage par QR code
+	ASSOCIER_UNIQUE,
 	NB_TEXTES
 };
 

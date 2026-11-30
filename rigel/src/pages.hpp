@@ -66,6 +66,8 @@ const std::vector<Appli> &applis();
 void fuseau_afficher(bool automatique, const std::string &zone);
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
+// Page KVM Remote : code d'appairage en cours (vide : QR de l'App Store).
+void associer_choisir(const std::string &code, const std::string &empreinte);
 
 // Réglages de l'utilisateur, enregistrés sur le boîtier par l'hôte.
 struct Reglages {

@@ -470,6 +470,66 @@ void fuseau_mode(bool automatique)
 	}
 }
 
+// ---- Appairage par QR code ----
+// Le code est lu par le serveur (service/auth/pairing.go) dans ce fichier,
+// « CODE EXPIRATION_UNIX », et effacé au premier usage. /run : en mémoire,
+// rien ne survit à un redémarrage.
+constexpr const char *DOSSIER_RUN_RIGEL = "/run/rigel";
+constexpr const char *FICHIER_APPAIRAGE = "/run/rigel/appairage";
+constexpr const char *FICHIER_EMPREINTE = "/run/rigel/empreinte";
+// 2 min : le temps de sortir le téléphone et de scanner, pas plus.
+constexpr long long DUREE_APPAIRAGE_S = 120;
+// 31 signes sans 0, O, 1, I, L (on ne les confond pas en lisant) ; 10 signes,
+// environ 2^49 possibilités, la longueur que le serveur exige.
+constexpr char ALPHABET_APPAIRAGE[] = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+constexpr int LONGUEUR_APPAIRAGE = 10;
+
+bool appairage_ouvrir(std::string &code, std::string &empreinte, long long &expire)
+{
+	const int n = static_cast<int>(sizeof ALPHABET_APPAIRAGE) - 1; // 31
+	code.clear();
+	FILE *alea = std::fopen("/dev/urandom", "rb");
+	if (!alea)
+		return false;
+	// Tirage sans biais : on rejette les octets >= 248 (8 x 31).
+	while (static_cast<int>(code.size()) < LONGUEUR_APPAIRAGE) {
+		const int o = std::fgetc(alea);
+		if (o == EOF)
+			break;
+		if (o < 8 * n)
+			code.push_back(ALPHABET_APPAIRAGE[o % n]);
+	}
+	std::fclose(alea);
+	if (static_cast<int>(code.size()) != LONGUEUR_APPAIRAGE)
+		return false;
+	expire = static_cast<long long>(std::time(nullptr)) + DUREE_APPAIRAGE_S;
+	mkdir(DOSSIER_RUN_RIGEL, 0700);
+	// Écrit à côté puis renommé : le serveur ne lit jamais un fichier à moitié.
+	const std::string tmp = std::string(FICHIER_APPAIRAGE) + ".tmp";
+	const int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	if (fd < 0)
+		return false;
+	char ligne[64];
+	const int l = std::snprintf(ligne, sizeof ligne, "%s %lld\n", code.c_str(), expire);
+	const bool ok = write(fd, ligne, static_cast<size_t>(l)) == l;
+	close(fd);
+	if (!ok || std::rename(tmp.c_str(), FICHIER_APPAIRAGE) != 0) {
+		unlink(tmp.c_str());
+		return false;
+	}
+	empreinte.clear();
+	if (FILE *f = std::fopen(FICHIER_EMPREINTE, "r")) {
+		char fp[80] = {};
+		if (std::fgets(fp, sizeof fp, f))
+			empreinte.assign(fp, std::strcspn(fp, "\r\n"));
+		std::fclose(f);
+	}
+	journal(Niveau::INFO, "appairage", "pairing code shown, expires in %llds", DUREE_APPAIRAGE_S);
+	return true;
+}
+
+void appairage_fermer() { unlink(FICHIER_APPAIRAGE); }
+
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
 // sur Sipeed, puis on sort ; le garde-fou se remplace par Sipeed (même PID),
 // sans redémarrer kvmcomm, donc sans couper la vidéo.
@@ -859,6 +919,8 @@ int main(int argc, char **argv)
 	h.applis_racine = demo ? nullptr : RACINE_APPLIS;
 	h.fuseau_lire = demo ? nullptr : fuseau_lire;
 	h.fuseau_mode = demo ? nullptr : fuseau_mode;
+	h.appairage_ouvrir = demo ? nullptr : appairage_ouvrir;
+	h.appairage_fermer = demo ? nullptr : appairage_fermer;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.animations = true;
 	if (calibration)

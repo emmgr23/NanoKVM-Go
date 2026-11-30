@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 15 px
  * Bpp: 4
- * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 15 -o /home/claude/ui2/fonts/jp_600_15.c --lv-font-name jp_600_15 --font /home/claude/assets/jp_ttf/noto-sans-jp-105-600-normal.ttf --symbols 十曜許 --font /home/claude/assets/jp_ttf/noto-sans-jp-106-600-normal.ttf --symbols 整起 --font /home/claude/assets/jp_ttf/noto-sans-jp-107-600-normal.ttf --symbols 去含替準赤 --font /home/claude/assets/jp_ttf/noto-sans-jp-108-600-normal.ttf --symbols 接消 --font /home/claude/assets/jp_ttf/noto-sans-jp-109-600-normal.ttf --symbols 反字存択残求火非 --font /home/claude/assets/jp_ttf/noto-sans-jp-110-600-normal.ttf --symbols 了備映済版置 --font /home/claude/assets/jp_ttf/noto-sans-jp-111-600-normal.ttf --symbols 再完戻未直 --font /home/claude/assets/jp_ttf/noto-sans-jp-112-600-normal.ttf --symbols 位土始常終 --font /home/claude/assets/jp_ttf/noto-sans-jp-113-600-normal.ttf --symbols 切号向好確続言認語調追限 --font /home/claude/assets/jp_ttf/noto-sans-jp-114-600-normal.ttf --symbols 保個像化在安心期木次良面 --font /home/claude/assets/jp_ttf/noto-sans-jp-115-600-normal.ttf --symbols む加可回変実明更水現設選 --font /home/claude/assets/jp_ttf/noto-sans-jp-116-600-normal.ttf --symbols モ他作使名後手文自要金開：？ --font /home/claude/assets/jp_ttf/noto-sans-jp-117-600-normal.ttf --symbols 上中分前動報定情新本画目行 --font /home/claude/assets/jp_ttf/noto-sans-jp-118-600-normal.ttf --symbols 日月点 --font /home/claude/assets/jp_ttf/noto-sans-jp-119-600-normal.ttf --symbols 、。いえかがきくぐこさしすせそただてでとなにのはへまみやらりるれをんアイウェキクグケコジスセソゾタチッテデトドネバパビピフブプペムメャュョラリルレロワンー --font /home/claude/assets/jp_ttf/noto-sans-jp-82-600-normal.ttf --symbols 署 --font /home/claude/assets/jp_ttf/noto-sans-jp-84-600-normal.ttf --symbols 拒 --font /home/claude/assets/jp_ttf/noto-sans-jp-85-600-normal.ttf --symbols 鍵 --font /home/claude/assets/jp_ttf/noto-sans-jp-93-600-normal.ttf --symbols 否 --font /home/claude/assets/jp_ttf/noto-sans-jp-94-600-normal.ttf --symbols 秒 --font /home/claude/assets/jp_ttf/noto-sans-jp-96-600-normal.ttf --symbols 操 --font /home/claude/assets/jp_ttf/noto-sans-jp-99-600-normal.ttf --symbols 暗
+ * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 15 -o /home/claude/ui2/fonts/jp_600_15.c --lv-font-name jp_600_15 --font /home/claude/assets/jp_ttf/noto-sans-jp-105-600-normal.ttf --symbols 十曜許 --font /home/claude/assets/jp_ttf/noto-sans-jp-106-600-normal.ttf --symbols 整起 --font /home/claude/assets/jp_ttf/noto-sans-jp-107-600-normal.ttf --symbols 去含替準赤 --font /home/claude/assets/jp_ttf/noto-sans-jp-108-600-normal.ttf --symbols 接消 --font /home/claude/assets/jp_ttf/noto-sans-jp-109-600-normal.ttf --symbols 反字存択残求火非 --font /home/claude/assets/jp_ttf/noto-sans-jp-110-600-normal.ttf --symbols 了備映済版置 --font /home/claude/assets/jp_ttf/noto-sans-jp-111-600-normal.ttf --symbols 再完戻未直 --font /home/claude/assets/jp_ttf/noto-sans-jp-112-600-normal.ttf --symbols 位土始常終 --font /home/claude/assets/jp_ttf/noto-sans-jp-113-600-normal.ttf --symbols 切号向好確続言認語調追限 --font /home/claude/assets/jp_ttf/noto-sans-jp-114-600-normal.ttf --symbols 保個像化在安心期木次良面 --font /home/claude/assets/jp_ttf/noto-sans-jp-115-600-normal.ttf --symbols む加可回変実明更水現設選 --font /home/claude/assets/jp_ttf/noto-sans-jp-116-600-normal.ttf --symbols モ他作使名後手文自要金開：？ --font /home/claude/assets/jp_ttf/noto-sans-jp-117-600-normal.ttf --symbols 上中分前動報定情新本画目行 --font /home/claude/assets/jp_ttf/noto-sans-jp-118-600-normal.ttf --symbols 日月点 --font /home/claude/assets/jp_ttf/noto-sans-jp-119-600-normal.ttf --symbols 、。いえかがきくぐこさしすせそただてでとなにのはへまみやらりるれをんアイウェキクグケコジスセソゾタチッテデトドネバパビピフブプペムメャュョラリルレロワンー --font /home/claude/assets/jp_ttf/noto-sans-jp-82-600-normal.ttf --symbols 署 --font /home/claude/assets/jp_ttf/noto-sans-jp-84-600-normal.ttf --symbols 拒 --font /home/claude/assets/jp_ttf/noto-sans-jp-85-600-normal.ttf --symbols 鍵 --font /home/claude/assets/jp_ttf/noto-sans-jp-92-600-normal.ttf --symbols 捨 --font /home/claude/assets/jp_ttf/noto-sans-jp-93-600-normal.ttf --symbols 否 --font /home/claude/assets/jp_ttf/noto-sans-jp-94-600-normal.ttf --symbols 秒 --font /home/claude/assets/jp_ttf/noto-sans-jp-96-600-normal.ttf --symbols 操 --font /home/claude/assets/jp_ttf/noto-sans-jp-99-600-normal.ttf --symbols 暗
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -1828,6 +1828,23 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     0x63, 0x3, 0x40, 0x0, 0x24, 0x0, 0x0, 0x0,
     0x0,
 
+    /* U+6368 "捨" */
+    0x0, 0x6b, 0x0, 0x0, 0x3a, 0x50, 0x0, 0x0,
+    0x8, 0xf0, 0x0, 0x1e, 0xff, 0x40, 0x0, 0x0,
+    0x8f, 0x0, 0x2d, 0xf2, 0xbf, 0x50, 0x5, 0xff,
+    0xff, 0x8e, 0xf5, 0xb5, 0xcf, 0xa1, 0x4a, 0xdf,
+    0xaf, 0xf7, 0x5f, 0x94, 0xdf, 0x70, 0x8, 0xf0,
+    0x56, 0xff, 0xff, 0xfb, 0x40, 0x0, 0x8f, 0x31,
+    0x0, 0x1f, 0x70, 0x0, 0x2, 0x6d, 0xff, 0xcf,
+    0xff, 0xff, 0xff, 0xf0, 0x8f, 0xff, 0x43, 0x66,
+    0x66, 0x66, 0x66, 0x4, 0x7a, 0xf0, 0x4, 0x66,
+    0x66, 0x66, 0x20, 0x0, 0x8f, 0x0, 0xaf, 0xff,
+    0xff, 0xf5, 0x0, 0x8, 0xf0, 0xa, 0xd0, 0x0,
+    0x2f, 0x50, 0x0, 0x9f, 0x0, 0xae, 0x66, 0x67,
+    0xf5, 0x0, 0xff, 0xd0, 0xa, 0xff, 0xff, 0xff,
+    0x50, 0x6, 0x61, 0x0, 0x56, 0x0, 0x1, 0x72,
+    0x0,
+
     /* U+63A5 "接" */
     0x0, 0x79, 0x0, 0x0, 0xb, 0x60, 0x0, 0x0,
     0xb, 0xd0, 0x23, 0x34, 0xfa, 0x33, 0x30, 0x0,
@@ -2907,60 +2924,61 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 11968, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 12081, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 12194, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 12307, .adv_w = 240, .box_w = 11, .box_h = 14, .ofs_x = 2, .ofs_y = -2},
-    {.bitmap_index = 12384, .adv_w = 240, .box_w = 14, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 12482, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 12587, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 12692, .adv_w = 240, .box_w = 14, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 12790, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 12895, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 13008, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 13099, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 13212, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 13317, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 13422, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 13527, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 13640, .adv_w = 240, .box_w = 16, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 13760, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 13865, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 12307, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 12420, .adv_w = 240, .box_w = 11, .box_h = 14, .ofs_x = 2, .ofs_y = -2},
+    {.bitmap_index = 12497, .adv_w = 240, .box_w = 14, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 12595, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 12700, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 12805, .adv_w = 240, .box_w = 14, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 12903, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13008, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13121, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13212, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13325, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 13430, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 13535, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 13640, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13753, .adv_w = 240, .box_w = 16, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 13873, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
     {.bitmap_index = 13978, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14091, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14204, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14317, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14430, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 14543, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 14656, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 14761, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 14866, .adv_w = 240, .box_w = 11, .box_h = 13, .ofs_x = 2, .ofs_y = -1},
-    {.bitmap_index = 14938, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 15043, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14656, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14769, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14874, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 14979, .adv_w = 240, .box_w = 11, .box_h = 13, .ofs_x = 2, .ofs_y = -1},
+    {.bitmap_index = 15051, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
     {.bitmap_index = 15156, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 15269, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 15382, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15495, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 15593, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 15698, .adv_w = 240, .box_w = 12, .box_h = 15, .ofs_x = 2, .ofs_y = -2},
-    {.bitmap_index = 15788, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15495, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15608, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 15706, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 15811, .adv_w = 240, .box_w = 12, .box_h = 15, .ofs_x = 2, .ofs_y = -2},
     {.bitmap_index = 15901, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16014, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16119, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16224, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16329, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16014, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16127, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16232, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16337, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16442, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16555, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16668, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 16773, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16668, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 16781, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16886, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 16999, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 17112, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 17225, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 17330, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 17443, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 17534, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
-    {.bitmap_index = 17639, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 17752, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 17850, .adv_w = 240, .box_w = 3, .box_h = 11, .ofs_x = 6, .ofs_y = 0},
-    {.bitmap_index = 17867, .adv_w = 240, .box_w = 9, .box_h = 13, .ofs_x = 3, .ofs_y = -1}
+    {.bitmap_index = 17225, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 17338, .adv_w = 240, .box_w = 15, .box_h = 14, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 17443, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 17556, .adv_w = 240, .box_w = 13, .box_h = 14, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 17647, .adv_w = 240, .box_w = 14, .box_h = 15, .ofs_x = 1, .ofs_y = -2},
+    {.bitmap_index = 17752, .adv_w = 240, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 17865, .adv_w = 240, .box_w = 15, .box_h = 13, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 17963, .adv_w = 240, .box_w = 3, .box_h = 11, .ofs_x = 6, .ofs_y = 0},
+    {.bitmap_index = 17980, .adv_w = 240, .box_w = 9, .box_h = 13, .ofs_x = 3, .ofs_y = -1}
 };
 
 /*---------------------
@@ -2983,15 +3001,15 @@ static const uint16_t unicode_list_0[] = {
     0x2315, 0x2340, 0x23ba, 0x23cc, 0x23ee, 0x23f6, 0x240c, 0x2410,
     0x2425, 0x242a, 0x26dd, 0x271e, 0x2727, 0x2830, 0x2908, 0x297c,
     0x29ca, 0x2b56, 0x2b57, 0x2b88, 0x2b8b, 0x2b99, 0x2b9e, 0x2e37,
-    0x2f8b, 0x2fc2, 0x30c4, 0x323a, 0x324a, 0x329d, 0x32d1, 0x33a4,
-    0x34cc, 0x3573, 0x3586, 0x35af, 0x35e4, 0x360d, 0x361f, 0x3696,
-    0x36db, 0x36f3, 0x36fe, 0x3707, 0x371e, 0x3727, 0x3729, 0x372b,
-    0x3b20, 0x3b8a, 0x3c33, 0x3c41, 0x3d87, 0x3e07, 0x3e95, 0x406a,
-    0x40b8, 0x4247, 0x43fd, 0x453a, 0x46ed, 0x46f3, 0x48b9, 0x49d1,
-    0x4d41, 0x4d99, 0x4f6d, 0x4f71, 0x51e9, 0x526e, 0x584b, 0x5980,
-    0x59ff, 0x5a2c, 0x5a30, 0x5a8c, 0x5a9d, 0x5abe, 0x5d63, 0x5d76,
-    0x5ffc, 0x6077, 0x61d0, 0x6374, 0x658a, 0x664f, 0x675d, 0x6761,
-    0xcf19, 0xcf1e
+    0x2f8b, 0x2fc2, 0x30c4, 0x323a, 0x324a, 0x329d, 0x32d1, 0x3367,
+    0x33a4, 0x34cc, 0x3573, 0x3586, 0x35af, 0x35e4, 0x360d, 0x361f,
+    0x3696, 0x36db, 0x36f3, 0x36fe, 0x3707, 0x371e, 0x3727, 0x3729,
+    0x372b, 0x3b20, 0x3b8a, 0x3c33, 0x3c41, 0x3d87, 0x3e07, 0x3e95,
+    0x406a, 0x40b8, 0x4247, 0x43fd, 0x453a, 0x46ed, 0x46f3, 0x48b9,
+    0x49d1, 0x4d41, 0x4d99, 0x4f6d, 0x4f71, 0x51e9, 0x526e, 0x584b,
+    0x5980, 0x59ff, 0x5a2c, 0x5a30, 0x5a8c, 0x5a9d, 0x5abe, 0x5d63,
+    0x5d76, 0x5ffc, 0x6077, 0x61d0, 0x6374, 0x658a, 0x664f, 0x675d,
+    0x6761, 0xcf19, 0xcf1e
 };
 
 /*Collect the unicode lists and glyph_id offsets*/
@@ -2999,7 +3017,7 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
 {
     {
         .range_start = 12289, .range_length = 53023, .glyph_id_start = 1,
-        .unicode_list = unicode_list_0, .glyph_id_ofs_list = NULL, .list_length = 186, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
+        .unicode_list = unicode_list_0, .glyph_id_ofs_list = NULL, .list_length = 187, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
     }
 };
 
