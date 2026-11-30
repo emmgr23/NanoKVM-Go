@@ -185,12 +185,31 @@ body {
   background: rgb(242 230 0 / 0.35);
 }
 
-/* Marque KVM de la barre de menu : visible seulement avec ce thème. */
+/* Marque KVM de la barre de menu, dans tous les thèmes (demande d'Emm le
+   30/11) : face, ombre décalée et fines rayures aux couleurs de chaque thème.
+   Choix d'Emm le 30/11 : sombre blanc, clair foncé, cyberpunk jaune, néon
+   bleu. Ombres : bleu des boutons de Sipeed (#1677ff) pour sombre et clair,
+   magenta du thème pour cyberpunk, jaune du thème pour néon. */
 .kvm-mot {
-  display: none;
+  display: flex;
+  --kvm-face: #f5f5f5;
+  --kvm-ombre: #1677ff;
+  --kvm-rayure: #0a0a0a;
+}
+[data-theme='light'] .kvm-mot {
+  --kvm-face: #171717;
+  --kvm-ombre: #1677ff;
+  --kvm-rayure: #f4f4f5;
+}
+[data-theme='cyberpunk'] .kvm-mot {
+  --kvm-face: #f5ff3d;
+  --kvm-ombre: #ff2a6d;
+  --kvm-rayure: #02020a;
 }
 [data-theme='neon'] .kvm-mot {
-  display: flex;
+  --kvm-face: #00e5f0;
+  --kvm-ombre: #f2e600;
+  --kvm-rayure: #04080b;
 }
 
 /* Petit sursaut toutes les 7 s : deux tranches glissent pendant 180 ms
