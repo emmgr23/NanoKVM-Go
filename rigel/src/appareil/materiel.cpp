@@ -10,7 +10,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <string>
 
 namespace materiel {
@@ -130,6 +132,33 @@ std::string sortie(const char *commande, const char *prefixe)
 }
 } // namespace
 
+std::string appareil_frais(const char *chemin, long long maintenant)
+{
+	// « secondes_unix<TAB>nom » (service/rigel/appareil.go). L'app se signale
+	// toutes les 60 s ; 150 s laissent passer un signal manqué et demi avant
+	// d'afficher qu'aucun appareil n'est connecté. 5 s d'avance tolérées
+	// (horloges du serveur et de l'écran lues à des instants différents).
+	constexpr long long FRAICHEUR_APPAREIL_S = 150;
+	std::string nom;
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return nom;
+	char ligne[128] = {};
+	if (std::fgets(ligne, sizeof ligne, f)) {
+		if (char *tab = std::strchr(ligne, '\t')) {
+			*tab = 0;
+			const long long quand = std::atoll(ligne);
+			if (quand > 0 && maintenant - quand <= FRAICHEUR_APPAREIL_S && maintenant >= quand - 5) {
+				nom = tab + 1;
+				while (!nom.empty() && (nom.back() == '\n' || nom.back() == '\r'))
+					nom.pop_back();
+			}
+		}
+	}
+	std::fclose(f);
+	return nom;
+}
+
 Etat lire()
 {
 	Etat e;
@@ -160,12 +189,14 @@ Etat lire()
 	e.ssid = sortie("iw dev wlan0 link 2>/dev/null", "SSID: ");
 	if (e.ssid.empty())
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
+	e.appareil = appareil_frais("/run/rigel/appareil", static_cast<long long>(std::time(nullptr)));
 	return e;
 }
 
 Donnees donnees(const Etat &e)
 {
 	Donnees d { "", "", e.ip.c_str(), "", e.ssid.c_str(), "", false };
+	d.appareil = e.appareil.c_str();
 	return d;
 }
 

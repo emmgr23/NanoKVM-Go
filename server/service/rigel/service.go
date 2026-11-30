@@ -13,6 +13,8 @@ import (
 type Service struct {
 	Dir    string
 	Fuseau *Fuseau
+	// Adresse Tailscale du boîtier (IPv4, nom) ; nil ou vide hors Tailscale.
+	Tailscale func() (string, string)
 }
 
 func NewService() *Service {

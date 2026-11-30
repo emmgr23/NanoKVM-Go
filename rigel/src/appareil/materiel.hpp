@@ -28,10 +28,15 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r);
 struct Etat {
 	std::string ip;   // IPv4 du Wi-Fi, sinon de l'Ethernet ; jamais celle du câble USB
 	std::string ssid; // réseau Wi-Fi associé ; vide si aucun ou illisible
+	// Appareil KVM Remote en ligne (signal de moins de 150 s dans
+	// /run/rigel/appareil, écrit par le serveur) ; vide sinon.
+	std::string appareil;
 	bool operator==(const Etat &) const = default;
 };
 Etat lire();
-// Donnees de page correspondantes (machine et appareil inconnus pour l'instant).
+// Nom de l'appareil si son dernier signal a moins de 150 s, sinon vide.
+std::string appareil_frais(const char *chemin, long long maintenant);
+// Donnees de page correspondantes (machine inconnue pour l'instant).
 Donnees donnees(const Etat &e);
 
 } // namespace materiel
