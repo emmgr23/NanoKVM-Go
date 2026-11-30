@@ -5,6 +5,7 @@ import { MouseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as ls from '@/lib/localstorage';
+import { applyViewOnly, isViewOnly } from '@/lib/view-only.ts';
 import { mouseModeAtom, scrollDirectionAtom, scrollIntervalAtom } from '@/jotai/mouse';
 import { isPreviewModeAtom } from '@/jotai/preview.ts';
 import { useResponsiveDevice } from '@/hooks/useResponsiveDevice.ts';
@@ -18,6 +19,7 @@ import { RepairIphoneDrag } from './repair-iphone-drag.tsx';
 import { ResetHid } from './reset-hid.tsx';
 import { Speed } from './speed.tsx';
 import { TouchpadGuide } from './touchpad-guide.tsx';
+import { ViewOnly } from './view-only.tsx';
 
 export const Mouse = () => {
   const { t } = useTranslation();
@@ -27,6 +29,11 @@ export const Mouse = () => {
 
   const setScrollDirection = useSetAtom(scrollDirectionAtom);
   const setScrollInterval = useSetAtom(scrollIntervalAtom);
+
+  // Regarder seulement : réglage gardé dans ce navigateur, rétabli à l'ouverture.
+  useEffect(() => {
+    applyViewOnly(isViewOnly());
+  }, []);
 
   useEffect(() => {
     const direction = ls.getMouseScrollDirection();
@@ -57,6 +64,8 @@ export const Mouse = () => {
       <ResetHid />
       <RepairIphoneDrag />
       <TouchpadGuide />
+      <Divider style={{ margin: '10px 0' }} />
+      <ViewOnly />
     </div>
   );
 

@@ -385,6 +385,8 @@ const id = {
         'Menggunakan mode relatf. Silakan klik desktop untuk mendapatkan penunjuk tetikus.',
       repairIphoneDrag: 'Perbaiki seret iPhone',
       resetHid: 'Setel ulang HID',
+      viewOnly: 'Hanya lihat',
+      viewOnlyDesc: 'Tidak mengirim mouse atau keyboard. Gunakan saat halaman ini dibuka di komputer yang dikendalikan KVM.',
       touchpadGuide: {
         title: 'Panduan touchpad',
         scope: 'Berlaku untuk input penunjuk biasa saat Mode Mouse adalah Relatif.',

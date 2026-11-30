@@ -357,6 +357,8 @@ const zh_tw = {
       requestPointer: '獨占式滑鼠已啟用，請點擊畫面鎖定並隱藏本機指標。',
       repairIphoneDrag: '修復 iPhone 拖曳',
       resetHid: '重設 HID',
+      viewOnly: '僅檢視',
+      viewOnlyDesc: '不傳送滑鼠和鍵盤。當此頁面在 KVM 控制的電腦上開啟時使用。',
       touchpadGuide: {
         title: '指標輸入指南',
         scope: '適用於一般指標輸入且滑鼠模式為相對模式時。',

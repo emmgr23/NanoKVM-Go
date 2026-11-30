@@ -378,6 +378,8 @@ const en = {
       requestPointer: 'Exclusive Mouse is active. Click the screen to lock and hide the pointer.',
       repairIphoneDrag: 'Repair iPhone drag',
       resetHid: 'Reset HID',
+      viewOnly: 'View only',
+      viewOnlyDesc: 'Sends no mouse or keyboard. Use it when this page is open on the computer the KVM controls.',
       touchpadGuide: {
         title: 'Pointer input guide',
         scope: 'Applies to normal pointer input when Mouse Mode is Relative.',

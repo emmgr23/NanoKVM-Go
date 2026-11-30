@@ -22,7 +22,16 @@ const LIVE_PERIOD_MS = 1000;
 const SYSTEM_PERIOD_MS = 2000;
 const LIVE_MAX = 5000;
 const LEVEL_RANK: Record<string, number> = { debug: 0, info: 1, warn: 2, error: 3 };
-const SYSTEM_SOURCES = new Set(['kvmcomm', 'nanokvm-go', 'nanokvm']);
+// Services de Sipeed (journald), le fichier du serveur (nanokvm-server) et
+// l'installateur des mises à jour (nanokvm-self-update).
+const SYSTEM_SOURCES = new Set([
+  'kvmcomm',
+  'nanokvm-go',
+  'nanokvm',
+  'nanokvm-server',
+  'nanokvm-self-update',
+  'init.scope'
+]);
 
 function localDay(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -132,7 +141,11 @@ export const Journal = () => {
       offsetRef.current = offset;
       const sys = await api.getSystemJournal(day, '', 5000);
       const sysEntries = sys.code === 0 ? (sys.data.entries as JournalEntry[]) : [];
-      cursorRef.current = sysEntries.length ? (sysEntries[sysEntries.length - 1].cursor ?? '') : '';
+      // « next » : d'où repartir même quand le jour n'a encore aucune ligne
+      // (avant, le Live System ne démarrait jamais dans ce cas).
+      cursorRef.current =
+        (sys.code === 0 ? (sys.data.next as string | undefined) : undefined) ??
+        (sysEntries.length ? (sysEntries[sysEntries.length - 1].cursor ?? '') : '');
       const add = (fresh: JournalEntry[]) => {
         if (!fresh.length) return;
         setLive((prev) => {
@@ -158,7 +171,9 @@ export const Journal = () => {
           const rsp = await api.getSystemJournal(day, cursorRef.current, 2000).catch(() => null);
           if (rsp && rsp.code === 0) {
             const fresh = rsp.data.entries as JournalEntry[];
-            if (fresh.length)
+            const next = rsp.data.next as string | undefined;
+            if (next) cursorRef.current = next;
+            else if (fresh.length)
               cursorRef.current = fresh[fresh.length - 1].cursor ?? cursorRef.current;
             add(fresh);
           }

@@ -162,7 +162,10 @@ type SystemEntry struct {
 }
 
 // SystemUnits : services de Sipeed montrés à côté du journal de Rigel.
-var SystemUnits = []string{"kvmcomm", "nanokvm-go"}
+// nanokvm-self-update : le service passager qui installe les mises à jour ;
+// sa raison d'échec n'est écrite que là (mesuré le 30/11 : « status identity
+// does not match »).
+var SystemUnits = []string{"kvmcomm", "nanokvm-go", "nanokvm-self-update"}
 
 // levelFromPriority : priorité syslog (PRIORITY de journald) vers les niveaux de Rigel.
 func levelFromPriority(p string) string {
@@ -210,6 +213,11 @@ func ParseJournalctl(out []byte, loc *time.Location) []SystemEntry {
 			continue
 		}
 		unit := strings.TrimSuffix(str("_SYSTEMD_UNIT"), ".service")
+		// Messages de systemd sur un service (« Started nanokvm-go.service ») :
+		// _SYSTEMD_UNIT vaut init.scope (mesuré le 30/11), UNIT nomme le service.
+		if u := strings.TrimSuffix(str("UNIT"), ".service"); (unit == "" || unit == "init.scope") && u != "" {
+			unit = u
+		}
 		if unit == "" {
 			unit = str("SYSLOG_IDENTIFIER")
 		}
@@ -264,4 +272,21 @@ func ReadSystem(ctx context.Context, day, cursor string, limit int) ([]SystemEnt
 		return nil, err
 	}
 	return ParseJournalctl(out, time.Local), nil
+}
+
+// DernierCurseurJournald : curseur de la dernière entrée des services suivis,
+// d'où le Live repart quand le jour n'en a encore aucune.
+func DernierCurseurJournald(ctx context.Context) string {
+	args := []string{"--no-pager", "-o", "json", "-n", "1"}
+	for _, u := range SystemUnits {
+		args = append(args, "-u", u)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, "journalctl", args...).Output()
+	e := ParseJournalctl(out, time.Local)
+	if len(e) == 0 {
+		return ""
+	}
+	return e[len(e)-1].Cursor
 }

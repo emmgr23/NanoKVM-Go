@@ -2,6 +2,7 @@ package rigel
 
 import (
 	"strconv"
+	"time"
 
 	"NanoKVM-Server/proto"
 
@@ -82,10 +83,58 @@ func (s *Service) System(c *gin.Context) {
 		return
 	}
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "0"))
-	entries, err := ReadSystem(c.Request.Context(), day, c.Query("cursor"), limit)
-	if err != nil {
+	if limit <= 0 || limit > MaxLimit {
+		limit = DefaultLimit
+	}
+	curseur := c.Query("cursor")
+	jcur, octet := LireCurseurSysteme(curseur)
+	ctx := c.Request.Context()
+	var entries []SystemEntry
+	var errJ error
+	if curseur != "" && jcur == "" {
+		// Live sans curseur journald (le jour n'avait encore aucune entrée) :
+		// relire le jour en entier redonnerait les mêmes lignes à chaque passage.
+		jcur = DernierCurseurJournald(ctx)
+	}
+	if curseur == "" || jcur != "" {
+		entries, errJ = ReadSystem(ctx, day, jcur, limit)
+	}
+	if entries == nil {
+		entries = []SystemEntry{}
+	}
+	// Fichier du serveur de Sipeed : le jour entier, ou la suite pour le Live.
+	var serveur []SystemEntry
+	var fin int64
+	var errS error
+	switch {
+	case curseur == "":
+		serveur, fin, errS = LireServeurJour(FichierServeur, day, time.Local)
+	case octet < 0:
+		// Ancien curseur sans position : on part de la fin, rien de vieux.
+		fin, errS = TailleServeur(FichierServeur)
+	default:
+		serveur, fin, errS = LireServeur(FichierServeur, "", octet, time.Local)
+	}
+	if errJ != nil && errS != nil {
 		rsp.ErrRsp(c, -1, "cannot read system journal")
 		return
 	}
-	rsp.OkRspWithData(c, gin.H{"entries": entries})
+	jnext := jcur
+	if len(entries) > 0 {
+		jnext = entries[len(entries)-1].Cursor
+	} else if jnext == "" {
+		jnext = DernierCurseurJournald(ctx)
+	}
+	entries = append(entries, serveur...)
+	TrierEntrees(entries)
+	if len(entries) > limit {
+		entries = entries[len(entries)-limit:]
+	}
+	// Chaque entrée porte le curseur combiné de la suite : la page reprend
+	// celui de la dernière ligne reçue, ou « next » quand il n'y en a aucune.
+	next := CurseurSysteme(jnext, fin)
+	for i := range entries {
+		entries[i].Cursor = next
+	}
+	rsp.OkRspWithData(c, gin.H{"entries": entries, "next": next})
 }

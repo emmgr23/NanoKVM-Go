@@ -387,6 +387,8 @@ const nl = {
         'Relatieve modus wordt gebruikt. Klik op het bureaublad om de muisaanwijzer te krijgen.',
       repairIphoneDrag: 'iPhone-slepen herstellen',
       resetHid: 'HID resetten',
+      viewOnly: 'Alleen bekijken',
+      viewOnlyDesc: 'Stuurt geen muis of toetsenbord. Gebruik dit als deze pagina open is op de computer die de KVM bestuurt.',
       touchpadGuide: {
         title: 'Touchpadgids',
         scope: 'Geldt voor normale aanwijzerinvoer wanneer de muismodus Relatief is.',

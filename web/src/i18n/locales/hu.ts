@@ -387,6 +387,8 @@ const hu = {
         'Relatív mód használata. Kattintson az asztalra, hogy megjelenjen az egérmutató.',
       repairIphoneDrag: 'iPhone-húzás javítása',
       resetHid: 'HID visszaállítása',
+      viewOnly: 'Csak nézet',
+      viewOnlyDesc: 'Nem küld egeret és billentyűzetet. Akkor használja, ha az oldal a KVM által vezérelt gépen van nyitva.',
       touchpadGuide: {
         title: 'Érintőpad útmutató',
         scope: 'A normál mutatóbevitelre vonatkozik, ha az egérmód Relatív.',

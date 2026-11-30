@@ -384,6 +384,8 @@ const da = {
       requestPointer: 'Bruger relativ-tilstand. Klik på skrivebordet for at få musemarkør.',
       repairIphoneDrag: 'Reparer iPhone-træk',
       resetHid: 'Nulstil HID',
+      viewOnly: 'Kun visning',
+      viewOnlyDesc: 'Sender hverken mus eller tastatur. Brug det, når siden er åben på den computer, KVM\'en styrer.',
       touchpadGuide: {
         title: 'Touchpad-guide',
         scope: 'Gælder for almindelig markørinput, når musetilstanden er Relativ.',

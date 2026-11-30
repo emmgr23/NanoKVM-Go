@@ -372,6 +372,8 @@ const ko = {
       requestPointer: '상대값 모드를 사용 중입니다. 커서를 찾으려면 데스크톱을 클릭하세요.',
       repairIphoneDrag: 'iPhone 드래그 복구',
       resetHid: 'HID 초기화',
+      viewOnly: '보기 전용',
+      viewOnlyDesc: '마우스와 키보드를 보내지 않습니다. KVM이 제어하는 컴퓨터에서 이 페이지를 열 때 사용하세요.',
       touchpadGuide: {
         title: '터치패드 가이드',
         scope: '마우스 모드가 상대 모드일 때 일반 포인터 입력에 적용됩니다.',

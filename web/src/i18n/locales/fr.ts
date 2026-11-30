@@ -387,6 +387,8 @@ const fr = {
         'Pour utiliser le mode relatif, cliquez sur le bureau pour capturer le pointeur de la souris.',
       repairIphoneDrag: 'Réparer le glisser sur iPhone',
       resetHid: 'Réinitialiser HID',
+      viewOnly: 'Regarder seulement',
+      viewOnlyDesc: 'N’envoie ni souris ni clavier. À utiliser quand cette page est ouverte sur l’ordinateur que le KVM pilote.',
       touchpadGuide: {
         title: 'Guide du pavé tactile',
         scope: 'S’applique à l’entrée normale du pointeur lorsque le mode souris est Relatif.',

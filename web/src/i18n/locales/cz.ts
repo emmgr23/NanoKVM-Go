@@ -382,6 +382,8 @@ const cz = {
         'Používá se relativní režim. Klikněte prosím na plochu pro získání kurzoru myši.',
       repairIphoneDrag: 'Opravit tažení na iPhonu',
       resetHid: 'Resetovat HID',
+      viewOnly: 'Pouze sledovat',
+      viewOnlyDesc: 'Neodesílá myš ani klávesnici. Použijte, když je stránka otevřená na počítači, který KVM ovládá.',
       touchpadGuide: {
         title: 'Průvodce touchpadem',
         scope: 'Platí pro běžné ovládání ukazatele, když je režim myši relativní.',

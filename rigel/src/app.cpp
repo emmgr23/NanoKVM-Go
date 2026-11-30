@@ -25,11 +25,15 @@ bool g_en_veille = false;
 // Minute affichée (pour rafraîchir l'heure à chaque changement de minute).
 char g_minute[8] = "";
 
-const Ecran NIVEAU1[3] = { Ecran::ACCUEIL, Ecran::ASSOCIER, Ecran::REGLAGES };
+// Deux pages qu'on fait défiler. Associer (le QR code) n'en fait plus partie :
+// elle s'ouvre seulement depuis la carte « KVM Remote, Associer » de l'accueil
+// (demande d'Emm le 30/11).
+constexpr int NB_NIVEAU1 = 2;
+const Ecran NIVEAU1[NB_NIVEAU1] = { Ecran::ACCUEIL, Ecran::REGLAGES };
 
 int index_niveau1(Ecran e)
 {
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < NB_NIVEAU1; ++i)
 		if (NIVEAU1[i] == e)
 			return i;
 	return -1;
@@ -228,6 +232,10 @@ void veille()
 void reveil()
 {
 	g_en_veille = false;
+	// Le réveil revient sur une page de premier niveau : la pile des
+	// sous-pages repart de zéro (sinon elle grossissait à chaque veille prise
+	// sur une sous-page, et ouvrir() cessait d'empiler après 8).
+	g_profondeur = 0;
 	if (g_hote.luminosite)
 		g_hote.luminosite(reglages().luminosite);
 	afficher(g_dernier_niveau1, 0);
@@ -322,9 +330,8 @@ void executer(void *p)
 	case Action::OUVRIR_MAJ: ouvrir(Ecran::MAJ); break;
 	case Action::OUVRIR_A_PROPOS: ouvrir(Ecran::A_PROPOS); break;
 	case Action::OUVRIR_ASSOCIER:
-		// Associer est une page de premier niveau : on y glisse, sans pile.
-		g_profondeur = 0;
-		afficher(Ecran::ASSOCIER, +1);
+		// Sous-page de l'accueil : retour par la flèche ou en glissant à droite.
+		ouvrir(Ecran::ASSOCIER);
 		break;
 	case Action::CHOISIR_LANGUE:
 		if (d.arg >= 0 && d.arg < NB_LANGUES && static_cast<Langue>(d.arg) != langue_actuelle()) {
@@ -416,7 +423,7 @@ void geste_differe(void *p)
 	if (i >= 0) {
 		// Premier niveau : gauche = page suivante, droite = précédente.
 		// Aux extrémités, rien (pas de boucle : on sait où sont les bords).
-		if (dir == LV_DIR_LEFT && i < 2)
+		if (dir == LV_DIR_LEFT && i < NB_NIVEAU1 - 1)
 			afficher(NIVEAU1[i + 1], +1);
 		else if (dir == LV_DIR_RIGHT && i > 0)
 			afficher(NIVEAU1[i - 1], -1);
@@ -484,7 +491,7 @@ void app_tic()
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
-	const bool montre_heure = g_ecran == Ecran::ACCUEIL || g_ecran == Ecran::ASSOCIER ||
+	const bool montre_heure = g_ecran == Ecran::ACCUEIL ||
 				  g_ecran == Ecran::REGLAGES || g_ecran == Ecran::AGENT || g_ecran == Ecran::VEILLE;
 	if (montre_heure && std::strcmp(g_minute, heure_texte()) != 0 &&
 	    lv_display_get_inactive_time(nullptr) > 1000)

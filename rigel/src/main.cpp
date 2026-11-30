@@ -516,8 +516,6 @@ void test_navigation(const std::string &dossier)
 	int32_t x, y;
 	verifier(app_ecran() == Ecran::ACCUEIL, "démarrage sur l'accueil");
 	glisser(220, 120, 60, 120);
-	verifier(app_ecran() == Ecran::ASSOCIER, "glisser à gauche : Associer");
-	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
 	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser au bord : on reste");
@@ -659,18 +657,26 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::WIFI, "tuile Wi-Fi");
 	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
-	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
 	toucher(135, 90);
 	verifier(app_ecran() == Ecran::ASSOCIER, "carte « aucun ordinateur » : Associer");
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : glisser à droite revient à l'accueil");
+	toucher(135, 90);
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : la flèche revient à l'accueil");
+	toucher(135, 90);
 	reglages_choisir(Reglages { reglages().luminosite, 0 });
 	lv_tick_inc(61000);
 	app_tic();
 	attendre(100);
 	verifier(app_ecran() == Ecran::VEILLE && g_luminosite_appliquee == 20, "61 s sans toucher : veille à 20 %");
 	toucher(135, 120);
-	verifier(app_ecran() == Ecran::ASSOCIER && g_luminosite_appliquee == reglages().luminosite,
-		 "toucher : réveil, page et luminosité rétablies");
+	verifier(app_ecran() == Ecran::ACCUEIL && g_luminosite_appliquee == reglages().luminosite,
+		 "toucher : réveil sur l'accueil, luminosité rétablie");
+	toucher(135, 90);
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "après la veille, Associer puis retour : pile propre");
 	lv_indev_delete(in);
 }
 

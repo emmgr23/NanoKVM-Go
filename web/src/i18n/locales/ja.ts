@@ -385,6 +385,8 @@ const ja = {
         '相対モードを使用中です。デスクトップをクリックしてマウスポインタを取得してください。',
       repairIphoneDrag: 'iPhone のドラッグを修復',
       resetHid: 'HID をリセット',
+      viewOnly: '表示のみ',
+      viewOnlyDesc: 'マウスとキーボードを送信しません。KVMが操作しているコンピューターでこのページを開くときに使います。',
       touchpadGuide: {
         title: 'タッチパッドガイド',
         scope: 'マウスモードが相対モードの場合の通常のポインター入力に適用されます。',

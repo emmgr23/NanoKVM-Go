@@ -387,6 +387,8 @@ const es = {
         'Usando modo relativo. Por favor, haz clic en el escritorio para obtener el cursor del ratón.',
       repairIphoneDrag: 'Reparar arrastre en iPhone',
       resetHid: 'Restablecer HID',
+      viewOnly: 'Solo ver',
+      viewOnlyDesc: 'No envía ratón ni teclado. Úsalo cuando esta página esté abierta en el ordenador que controla el KVM.',
       touchpadGuide: {
         title: 'Guía del panel táctil',
         scope: 'Se aplica a la entrada normal del puntero cuando el modo de ratón es Relativo.',

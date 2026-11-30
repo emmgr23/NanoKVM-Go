@@ -384,6 +384,8 @@ const it = {
         'Usando la modalità relativa. Clicca sul desktop per ottenere il puntatore del mouse.',
       repairIphoneDrag: 'Ripara trascinamento iPhone',
       resetHid: 'Ripristina HID',
+      viewOnly: 'Solo visione',
+      viewOnlyDesc: 'Non invia mouse né tastiera. Usalo quando questa pagina è aperta sul computer controllato dal KVM.',
       touchpadGuide: {
         title: 'Guida touchpad',
         scope: 'Si applica all’input del puntatore normale quando la modalità mouse è Relativa.',

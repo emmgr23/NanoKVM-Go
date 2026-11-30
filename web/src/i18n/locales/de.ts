@@ -389,6 +389,8 @@ const de = {
         'Relativer Modus aktiv. Klicken Sie auf den Desktop um den Mauszeiger zu sehen.',
       repairIphoneDrag: 'iPhone-Ziehen reparieren',
       resetHid: 'HID zurücksetzen',
+      viewOnly: 'Nur ansehen',
+      viewOnlyDesc: 'Sendet weder Maus noch Tastatur. Für den Fall, dass diese Seite auf dem Computer offen ist, den der KVM steuert.',
       touchpadGuide: {
         title: 'Touchpad-Anleitung',
         scope: 'Gilt für normale Zeigereingaben, wenn der Mausmodus relativ ist.',

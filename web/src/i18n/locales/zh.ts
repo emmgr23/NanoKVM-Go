@@ -356,6 +356,8 @@ const zh = {
       requestPointer: '独占式鼠标已启用，请点击画面锁定并隐藏本地指针。',
       repairIphoneDrag: '修复 iPhone 拖拽',
       resetHid: '重置 HID',
+      viewOnly: '仅查看',
+      viewOnlyDesc: '不发送鼠标和键盘。当此页面在 KVM 控制的电脑上打开时使用。',
       touchpadGuide: {
         title: '指针输入指南',
         scope: '适用于普通指针输入且鼠标模式为相对模式时。',

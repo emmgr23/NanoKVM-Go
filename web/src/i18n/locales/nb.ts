@@ -384,6 +384,8 @@ const nb = {
       requestPointer: 'Bruker relativ modus. Vennligsk klikk på skrivebordet for vise musepeker.',
       repairIphoneDrag: 'Reparer iPhone-draing',
       resetHid: 'Tilbakestill HID',
+      viewOnly: 'Bare visning',
+      viewOnlyDesc: 'Sender verken mus eller tastatur. Bruk det når siden er åpen på datamaskinen KVM-en styrer.',
       touchpadGuide: {
         title: 'Touchpad-veiledning',
         scope: 'Gjelder vanlig pekerinndata når musemodus er Relativ.',

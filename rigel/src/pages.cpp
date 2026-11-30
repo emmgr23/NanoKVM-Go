@@ -347,7 +347,7 @@ lv_obj_t *page_accueil()
 	// Trois pages au premier niveau : Accueil, Associer, Réglages. On passe de
 	// l'une à l'autre en glissant ; l'écran Agent apparaît par dessus quand
 	// une demande arrive.
-	pagination(s, 0, 3);
+	pagination(s, 0, 2);
 	return s;
 }
 
@@ -401,12 +401,16 @@ lv_obj_t *page_agent()
 	return s;
 }
 
+void en_tete(lv_obj_t *s, const char *titre); // plus bas, avec les sous-pages
+
 // 3. ASSOCIER : un QR code que l'app KVM Remote lit pour se configurer seule
 // (adresse, empreinte du certificat, jeton d'association).
 lv_obj_t *page_associer()
 {
 	lv_obj_t *s = ecran_vide();
-	barre_etat(s, false);
+	// Sous-page ouverte depuis l'accueil : en-tête avec retour (32 px, la
+	// carte commence à 34 comme avant sous la barre d'état).
+	en_tete(s, "KVM Remote");
 
 	// Démo : le QR d'association dessiné (protocole pas encore écrit).
 	// Boîtier : le QR ouvre la fiche App Store de KVM Remote, et l'adresse du
@@ -451,7 +455,6 @@ lv_obj_t *page_associer()
 			icone(c, &ic_wifi_s, texte3(), 14, 196);
 			texte_(c, ou_tiret(g_d.ip), F_600_13(), texte(), 34, 194);
 		}
-		pagination(s, 1, 3);
 		return s;
 	}
 
@@ -476,7 +479,6 @@ lv_obj_t *page_associer()
 		lv_obj_update_layout(leg);
 		texte_(c, ou_tiret(g_d.ip), F_600_13(), texte(), 32 + lv_obj_get_width(leg) + 8, 160);
 	}
-	pagination(s, 1, 3);
 	return s;
 }
 
@@ -532,7 +534,7 @@ lv_obj_t *page_reglages()
 		if (actif)
 			point(t, vert(), tw - 12, 8, 5);
 	}
-	pagination(s, 2, 3);
+	pagination(s, 1, 2);
 	return s;
 }
 

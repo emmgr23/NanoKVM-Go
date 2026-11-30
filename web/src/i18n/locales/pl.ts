@@ -382,6 +382,8 @@ const pl = {
       requestPointer: 'Korzystanie z trybu względnego. Kliknij pulpit, aby uzyskać wskaźnik myszy.',
       repairIphoneDrag: 'Napraw przeciąganie na iPhonie',
       resetHid: 'Resetuj HID',
+      viewOnly: 'Tylko podgląd',
+      viewOnlyDesc: 'Nie wysyła myszy ani klawiatury. Użyj, gdy strona jest otwarta na komputerze sterowanym przez KVM.',
       touchpadGuide: {
         title: 'Przewodnik po touchpadzie',
         scope: 'Dotyczy zwykłego sterowania wskaźnikiem, gdy tryb myszy jest względny.',

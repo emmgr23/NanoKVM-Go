@@ -97,7 +97,10 @@ export function createRigelHandlers(origin: string) {
       const entries = exemples(day)
         .filter((e) => ['nanokvm-go', 'kvmcomm'].includes(e.src))
         .map((e, i) => ({ ...e, cursor: `c${i}` }));
-      return ok({ entries: new URL(request.url).searchParams.get('cursor') ? [] : entries });
+      return ok({
+        entries: new URL(request.url).searchParams.get('cursor') ? [] : entries,
+        next: 'c|0'
+      });
     })
   ];
 }

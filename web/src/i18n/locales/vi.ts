@@ -376,6 +376,8 @@ const vi = {
         'Đang sử dụng chế độ tương đối. Vui lòng nhấp vào màn hình để lấy con trỏ chuột.',
       repairIphoneDrag: 'Sửa kéo trên iPhone',
       resetHid: 'Đặt lại HID',
+      viewOnly: 'Chỉ xem',
+      viewOnlyDesc: 'Không gửi chuột hay bàn phím. Dùng khi trang này mở trên máy tính mà KVM đang điều khiển.',
       touchpadGuide: {
         title: 'Hướng dẫn bàn di chuột',
         scope: 'Áp dụng cho thao tác con trỏ thông thường khi Chế độ chuột là Tương đối.',
