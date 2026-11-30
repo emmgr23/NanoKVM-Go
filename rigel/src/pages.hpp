@@ -16,6 +16,8 @@ lv_obj_t *page_wifi();
 lv_obj_t *page_veille();
 lv_obj_t *page_plus();
 lv_obj_t *page_applis();
+lv_obj_t *page_appareils();
+lv_obj_t *page_appareil();
 // Confirmation « Quitter l'application ? » et rectangles de ses deux boutons.
 lv_obj_t *page_appli_quitter();
 void appli_quitter_boutons(lv_area_t &annuler, lv_area_t &quitter);
@@ -61,6 +63,25 @@ struct Donnees {
 void donnees_choisir(const Donnees &d);
 // Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
 void applis_choisir(const std::vector<Appli> &a);
+
+// Appareil associé par le QR code (KVM Remote) : fiche gardée par le serveur.
+struct Appareil {
+	std::string id;   // identifiant de la fiche (serveur)
+	std::string nom;  // « iPhone », « iPad », nom du Mac
+	std::string type; // « iphone », « ipad », « mac » : choisit l'icône
+	long long associe = 0; // secondes Unix
+	long long vu = 0;      // dernier signal, secondes Unix (0 : jamais)
+	bool en_ligne = false; // signal de moins de 150 s
+	bool operator==(const Appareil &) const = default;
+};
+// Liste montrée par l'accueil et la page Appareils, et « maintenant » pour
+// écrire « il y a 3 h » (fixé dans les rendus, pour des images stables).
+void appareils_choisir(const std::vector<Appareil> &a, long long maintenant);
+const std::vector<Appareil> &appareils();
+// Rang de l'appareil ouvert par la page de détail.
+void appareil_ouvrir(int rang);
+int appareil_ouvert();
+long long appareils_maintenant();
 const std::vector<Appli> &applis();
 // Fuseau horaire montré par la page Écran : mode et nom (Europe/Lisbon).
 void fuseau_afficher(bool automatique, const std::string &zone);
@@ -112,6 +133,9 @@ enum class Action : int {
 	OUVRIR_APPLIS,    // liste des applications
 	LANCER_APPLI,     // arg = rang dans la liste
 	FUSEAU,           // arg 0 = automatique, 1 = manuel
+	OUVRIR_APPAREILS, // liste des appareils associés
+	OUVRIR_APPAREIL,  // arg = rang dans la liste
+	OUBLIER_APPAREIL, // confirmé : effacer la fiche de l'appareil ouvert
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);

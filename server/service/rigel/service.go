@@ -15,10 +15,14 @@ type Service struct {
 	Fuseau *Fuseau
 	// Adresse Tailscale du boîtier (IPv4, nom) ; nil ou vide hors Tailscale.
 	Tailscale func() (string, string)
+	// Appareils associés (registre.go) et ce qu'il faut faire après un oubli
+	// (le routeur y invalide les jetons en cours).
+	Registre   *Registre
+	ApresOubli func(id string)
 }
 
 func NewService() *Service {
-	return &Service{Dir: DefaultDir, Fuseau: NouveauFuseau(DefaultDir)}
+	return &Service{Dir: DefaultDir, Fuseau: NouveauFuseau(DefaultDir), Registre: RegistreParDefaut}
 }
 
 // TimezoneMode : GET /api/rigel/timezone -> {"mode": "auto"|"manual", "zone": "Europe/Lisbon"}.

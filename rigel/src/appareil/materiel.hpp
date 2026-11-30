@@ -6,6 +6,7 @@
 #include "../pages.hpp"
 
 #include <string>
+#include <vector>
 
 namespace materiel {
 
@@ -28,14 +29,20 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r);
 struct Etat {
 	std::string ip;   // IPv4 du Wi-Fi, sinon de l'Ethernet ; jamais celle du câble USB
 	std::string ssid; // réseau Wi-Fi associé ; vide si aucun ou illisible
-	// Appareil KVM Remote en ligne (signal de moins de 150 s dans
-	// /run/rigel/appareil, écrit par le serveur) ; vide sinon.
+	// Appareils associés (fiches du serveur, /run/rigel/appareils) et nom du
+	// premier en ligne (signal de moins de 150 s) ; vide si aucun.
+	std::vector<Appareil> appareils;
 	std::string appareil;
 	bool operator==(const Etat &) const = default;
 };
 Etat lire();
-// Nom de l'appareil si son dernier signal a moins de 150 s, sinon vide.
-std::string appareil_frais(const char *chemin, long long maintenant);
+// Liste écrite par le serveur (service/rigel/registre.go), une ligne par
+// appareil : « id<TAB>type<TAB>associé<TAB>vu<TAB>nom », dates en secondes
+// Unix. Faux si le fichier manque (aucun appareil associé).
+bool appareils_fichier(const char *chemin, long long maintenant, std::vector<Appareil> &liste);
+// Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
+// dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
+bool appareil_oublier(const char *dossier, const std::string &id);
 // Donnees de page correspondantes (machine inconnue pour l'instant).
 Donnees donnees(const Etat &e);
 

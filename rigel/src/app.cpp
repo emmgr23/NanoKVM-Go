@@ -53,6 +53,8 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::ECRAN: return page_ecran();
 	case Ecran::PLUS: return page_plus();
 	case Ecran::APPLIS: return page_applis();
+	case Ecran::APPAREILS: return page_appareils();
+	case Ecran::APPAREIL: return page_appareil();
 	case Ecran::LANGUE: return page_langue();
 	case Ecran::MAJ: return page_maj();
 	case Ecran::A_PROPOS: return page_a_propos();
@@ -70,6 +72,17 @@ void sur_appui_calib(lv_event_t *e);
 
 // Affiche l'écran `e`. `sens` : +1 la nouvelle page arrive par la droite
 // (on avance), -1 par la gauche (on revient), 0 sans glissement (fondu court).
+// Liste des appareils relue chez l'hôte (fiches du serveur) ; sans hôte, la
+// liste déjà posée (démonstration, tests) reste.
+void appareils_relire()
+{
+	if (!g_hote.appareils_lire)
+		return;
+	std::vector<Appareil> liste;
+	if (g_hote.appareils_lire(liste))
+		appareils_choisir(liste, static_cast<long long>(std::time(nullptr)));
+}
+
 void appairage_nouveau()
 {
 	std::string code, empreinte;
@@ -330,6 +343,34 @@ void executer(void *p)
 		ecran_defiler_bas();
 		break;
 	}
+	case Action::OUVRIR_APPAREILS:
+		appareils_relire();
+		ouvrir(Ecran::APPAREILS);
+		break;
+	case Action::OUVRIR_APPAREIL:
+		if (d.arg >= 0 && d.arg < static_cast<int>(appareils().size())) {
+			appareil_ouvrir(d.arg);
+			ouvrir(Ecran::APPAREIL);
+		}
+		break;
+	case Action::OUBLIER_APPAREIL: {
+		const int i = appareil_ouvert();
+		if (i >= 0 && i < static_cast<int>(appareils().size())) {
+			const Appareil a = appareils()[static_cast<size_t>(i)];
+			const bool ok = g_hote.appareil_oublier ? g_hote.appareil_oublier(a.id) : true;
+			journal(ok ? Niveau::INFO : Niveau::ERREUR, "appareils", "forget %s (%s): %s", a.id.c_str(),
+				a.nom.c_str(), ok ? "done" : "failed");
+			if (!g_hote.appareils_lire && ok) {
+				// Test : pas de serveur, la liste perd l'appareil ici.
+				std::vector<Appareil> reste = appareils();
+				reste.erase(reste.begin() + i);
+				appareils_choisir(reste, appareils_maintenant());
+			}
+		}
+		appareils_relire();
+		retour();
+		break;
+	}
 	case Action::OUVRIR_APPLIS:
 		// Relue à chaque ouverture : une application installée depuis la page
 		// web apparaît sans redémarrer Rigel.
@@ -491,6 +532,8 @@ const char *nom_ecran(Ecran e)
 	case Ecran::CALIB: return "calib";
 	case Ecran::CALIB_VERIF: return "calib_verif";
 	case Ecran::APPLIS: return "applis";
+	case Ecran::APPAREILS: return "appareils";
+	case Ecran::APPAREIL: return "appareil";
 	}
 	return "?";
 }

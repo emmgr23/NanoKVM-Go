@@ -132,31 +132,64 @@ std::string sortie(const char *commande, const char *prefixe)
 }
 } // namespace
 
-std::string appareil_frais(const char *chemin, long long maintenant)
+bool appareils_fichier(const char *chemin, long long maintenant, std::vector<Appareil> &liste)
 {
-	// « secondes_unix<TAB>nom » (service/rigel/appareil.go). L'app se signale
-	// toutes les 60 s ; 150 s laissent passer un signal manqué et demi avant
-	// d'afficher qu'aucun appareil n'est connecté. 5 s d'avance tolérées
-	// (horloges du serveur et de l'écran lues à des instants différents).
+	// L'app se signale toutes les 60 s ; 150 s laissent passer un signal
+	// manqué et demi avant de montrer l'appareil hors ligne. 5 s d'avance
+	// tolérées (horloges du serveur et de l'écran lues à des instants
+	// différents).
 	constexpr long long FRAICHEUR_APPAREIL_S = 150;
-	std::string nom;
+	liste.clear();
 	FILE *f = std::fopen(chemin, "r");
 	if (!f)
-		return nom;
-	char ligne[128] = {};
-	if (std::fgets(ligne, sizeof ligne, f)) {
-		if (char *tab = std::strchr(ligne, '\t')) {
-			*tab = 0;
-			const long long quand = std::atoll(ligne);
-			if (quand > 0 && maintenant - quand <= FRAICHEUR_APPAREIL_S && maintenant >= quand - 5) {
-				nom = tab + 1;
-				while (!nom.empty() && (nom.back() == '\n' || nom.back() == '\r'))
-					nom.pop_back();
-			}
+		return false;
+	// 256 octets : id de 16, type, deux dates de 10 chiffres, nom de 40
+	// caractères au plus (jusqu'à 160 octets en UTF-8).
+	char ligne[256];
+	while (std::fgets(ligne, sizeof ligne, f)) {
+		char *champ[5] = {};
+		char *p = ligne;
+		int n = 0;
+		for (; n < 5 && p; n++) {
+			champ[n] = p;
+			p = n < 4 ? std::strchr(p, '\t') : nullptr;
+			if (p)
+				*p++ = 0;
 		}
+		if (n < 5 || !champ[4])
+			continue;
+		Appareil a;
+		a.id = champ[0];
+		a.type = champ[1];
+		a.associe = std::atoll(champ[2]);
+		a.vu = std::atoll(champ[3]);
+		a.nom = champ[4];
+		while (!a.nom.empty() && (a.nom.back() == '\n' || a.nom.back() == '\r'))
+			a.nom.pop_back();
+		if (a.id.empty() || a.nom.empty())
+			continue;
+		a.en_ligne = a.vu > 0 && maintenant - a.vu <= FRAICHEUR_APPAREIL_S && maintenant >= a.vu - 5;
+		liste.push_back(a);
 	}
 	std::fclose(f);
-	return nom;
+	// Du plus récemment vu au plus ancien, comme la page web.
+	std::stable_sort(liste.begin(), liste.end(), [](const Appareil &x, const Appareil &y) { return x.vu > y.vu; });
+	return true;
+}
+
+bool appareil_oublier(const char *dossier, const std::string &id)
+{
+	// Id du serveur : 16 chiffres hexadécimaux (8 octets). Rien d'autre ne
+	// doit servir de nom de fichier (pas de « / » ni de « .. »).
+	if (id.size() != 16 || id.find_first_not_of("0123456789abcdef") != std::string::npos)
+		return false;
+	mkdir(dossier, 0700);
+	const std::string chemin = std::string(dossier) + "/" + id;
+	FILE *f = std::fopen(chemin.c_str(), "w");
+	if (!f)
+		return false;
+	std::fclose(f);
+	return true;
 }
 
 Etat lire()
@@ -189,7 +222,12 @@ Etat lire()
 	e.ssid = sortie("iw dev wlan0 link 2>/dev/null", "SSID: ");
 	if (e.ssid.empty())
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
-	e.appareil = appareil_frais("/run/rigel/appareil", static_cast<long long>(std::time(nullptr)));
+	appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), e.appareils);
+	for (const Appareil &a : e.appareils)
+		if (a.en_ligne) {
+			e.appareil = a.nom;
+			break;
+		}
 	return e;
 }
 

@@ -9,7 +9,8 @@
 enum class Ecran {
 	ACCUEIL, ASSOCIER, REGLAGES, // premier niveau, parcouru en glissant
 	AGENT,                       // par dessus, quand une demande arrive
-	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, // sous-pages
+	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, APPAREILS,
+	APPAREIL, // sous-pages
 	VEILLE,
 };
 const char *nom_ecran(Ecran e);
@@ -49,6 +50,10 @@ struct Hote {
 	// d'expiration (secondes Unix) ; false si impossible. fermer l'efface.
 	bool (*appairage_ouvrir)(std::string &code, std::string &empreinte, long long &expire) = nullptr;
 	void (*appairage_fermer)() = nullptr;
+	// Appareils associés : lecture de la liste, oubli d'un appareil (vrai si
+	// la fiche est effacée). nullptr en test : liste de démonstration.
+	bool (*appareils_lire)(std::vector<Appareil> &liste) = nullptr;
+	bool (*appareil_oublier)(const std::string &id) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

@@ -309,6 +309,52 @@ lv_obj_t *page_ecran_fuseau_manuel()
 	fuseau_afficher(true, "Europe/Lisbon");
 	return s;
 }
+// Appareils de démonstration : « maintenant » fixé (30/11/2026 16:00 UTC)
+// pour des rendus stables.
+constexpr long long MAINTENANT_DEMO = 1796054400;
+std::vector<Appareil> appareils_demo(bool en_ligne)
+{
+	std::vector<Appareil> v;
+	v.push_back({ "a1", "iPhone", "iphone", MAINTENANT_DEMO - 3 * 86400, en_ligne ? MAINTENANT_DEMO - 20 : MAINTENANT_DEMO - 3 * 3600, en_ligne });
+	v.push_back({ "a2", "iPad", "ipad", MAINTENANT_DEMO - 10 * 86400, MAINTENANT_DEMO - 2 * 86400, false });
+	v.push_back({ "a3", g_longues ? "MacBook Pro d’Emmanuel-Alexandre" : "MacBook Pro", "mac", MAINTENANT_DEMO - 86400,
+		      MAINTENANT_DEMO - 25 * 60, false });
+	return v;
+}
+lv_obj_t *page_accueil_appareil_en_ligne()
+{
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	lv_obj_t *s = page_accueil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	return s;
+}
+lv_obj_t *page_accueil_appareils_hors_ligne()
+{
+	appareils_choisir(appareils_demo(false), MAINTENANT_DEMO);
+	lv_obj_t *s = page_accueil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	return s;
+}
+lv_obj_t *page_appareils_liste()
+{
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	lv_obj_t *s = page_appareils();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	return s;
+}
+lv_obj_t *page_appareils_vide()
+{
+	appareils_choisir({}, MAINTENANT_DEMO);
+	return page_appareils();
+}
+lv_obj_t *page_appareil_fiche()
+{
+	appareils_choisir(appareils_demo(false), MAINTENANT_DEMO);
+	appareil_ouvrir(0);
+	lv_obj_t *s = page_appareil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	return s;
+}
 lv_obj_t *page_applis_liste()
 {
 	applis_choisir(applis_demo());
@@ -673,24 +719,49 @@ void test_navigation(const std::string &dossier)
 	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
-	toucher(135, 90);
-	verifier(app_ecran() == Ecran::ASSOCIER, "carte « aucun ordinateur » : Associer");
+	// Accueil -> Appareils (carte du bas, ou icône en haut à droite) -> Associer.
+	const int32_t y_carte_bas = 191, y_premiere_ligne = 34 + 4 + 22;
+	auto vers_associer = [&]() {
+		toucher(135, y_carte_bas);
+		toucher(135, y_premiere_ligne + static_cast<int32_t>(appareils().size()) * 44);
+	};
+	toucher(135, y_carte_bas);
+	verifier(app_ecran() == Ecran::APPAREILS, "carte du bas de l'accueil : Appareils");
+	toucher(135, y_premiere_ligne);
+	verifier(app_ecran() == Ecran::ASSOCIER, "Appareils : « Associer un appareil »");
 	glisser(60, 120, 220, 120);
-	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : glisser à droite revient à l'accueil");
-	toucher(135, 90);
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : glisser à droite revient jusqu'à l'accueil");
+	toucher(theme::W - MARGE - 7, 16);
+	verifier(app_ecran() == Ecran::APPAREILS, "icône d'appareil en haut à droite : Appareils");
 	toucher(30, 18);
-	verifier(app_ecran() == Ecran::ACCUEIL, "Associer : la flèche revient à l'accueil");
-	verifier(g_appair_ouverts == 2 && g_appair_fermes == 2, "Associer : un code par ouverture, effacé en sortant");
+	verifier(app_ecran() == Ecran::ACCUEIL, "Appareils : la flèche revient à l'accueil");
+	vers_associer();
+	toucher(30, 18);
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::ACCUEIL && g_appair_ouverts == 2 && g_appair_fermes == 2,
+		 "Associer : un code par ouverture, effacé en sortant");
 	// Code expiré : la page en tire un autre d'elle même.
 	g_appair_duree = 2;
-	toucher(135, 90);
+	vers_associer();
 	app_tic();
 	attendre(50);
 	verifier(app_ecran() == Ecran::ASSOCIER && g_appair_ouverts == 4 && g_appair_fermes == 2,
 		 "Associer : code expiré remplacé sans quitter la page");
 	g_appair_duree = 120;
-	glisser(60, 120, 220, 120);
-	toucher(135, 90);
+	toucher(30, 18);
+	toucher(30, 18);
+	// Oublier un appareil : fiche du premier, bouton rouge, retour à la liste.
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	toucher(135, y_carte_bas);
+	toucher(135, y_premiere_ligne);
+	verifier(app_ecran() == Ecran::APPAREIL, "Appareils : une ligne ouvre la fiche");
+	toucher(theme::W - MARGE - 60, theme::H - 28);
+	verifier(app_ecran() == Ecran::APPAREILS && appareils().size() == 2 && appareils()[0].id == "a2",
+		 "fiche : Oublier efface l'appareil et revient à la liste");
+	toucher(30, 18);
+	appareils_choisir({}, MAINTENANT_DEMO);
+	verifier(app_ecran() == Ecran::ACCUEIL, "retour à l'accueil");
 	reglages_choisir(Reglages { reglages().luminosite, 0 });
 	lv_tick_inc(61000);
 	app_tic();
@@ -699,9 +770,9 @@ void test_navigation(const std::string &dossier)
 	toucher(135, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL && g_luminosite_appliquee == reglages().luminosite,
 		 "toucher : réveil sur l'accueil, luminosité rétablie");
-	toucher(135, 90);
+	toucher(135, y_carte_bas);
 	glisser(60, 120, 220, 120);
-	verifier(app_ecran() == Ecran::ACCUEIL, "après la veille, Associer puis retour : pile propre");
+	verifier(app_ecran() == Ecran::ACCUEIL, "après la veille, Appareils puis retour : pile propre");
 	lv_indev_delete(in);
 }
 
@@ -775,6 +846,11 @@ int main(int argc, char **argv)
 			const std::string d = dossier + "/" + pf + j.prefixe + codes[l];
 			mkdir(d.c_str(), 0755);
 			rendre(page_accueil, d, "1_accueil");
+			rendre(page_accueil_appareil_en_ligne, d, "1_accueil_en_ligne");
+			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");
+			rendre(page_appareils_liste, d, "18_appareils");
+			rendre(page_appareils_vide, d, "18_appareils_vide");
+			rendre(page_appareil_fiche, d, "19_appareil");
 			rendre(page_agent, d, "2_agent");
 			rendre(page_associer, d, "3_associer");
 			rendre(page_reglages, d, "4_reglages");

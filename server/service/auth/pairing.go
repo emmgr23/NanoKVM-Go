@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"NanoKVM-Server/proto"
+	"NanoKVM-Server/service/rigel"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -173,5 +174,55 @@ func EcrireEmpreinte() {
 	}
 	if err := os.WriteFile(FichierEmpreinte, []byte(fp+"\n"), 0o600); err != nil {
 		log.Warnf("cannot write certificate fingerprint: %v", err)
+	}
+}
+
+type deviceLoginReq struct {
+	ID  string `json:"id" form:"id"`
+	Key string `json:"key" form:"key"`
+}
+
+// DeviceLogin : POST /api/auth/device {id, key}, sans jeton. Un appareil associé
+// (service/rigel/registre.go) échange sa clé contre un jeton neuf. Pas de code
+// 2FA ici : la clé n'a été remise qu'après une association complète (code du
+// QR et, si elle est active, double authentification). Une clé fausse compte
+// comme un mot de passe faux (même limitation des essais).
+func (s *Service) DeviceLogin(c *gin.Context) {
+	var req deviceLoginReq
+	var rsp proto.Response
+	conf := getConfig()
+	ip := c.ClientIP()
+	if conf.Authentication == "disable" {
+		rsp.OkRspWithData(c, &proto.LoginRsp{Token: "disabled"})
+		return
+	}
+	account, err := GetAccount()
+	if err != nil || account == nil {
+		time.Sleep(tokenFailureDelay)
+		rsp.ErrRsp(c, -3, "get account failed")
+		return
+	}
+	username := strings.TrimSpace(account.Username)
+	if until, limited := loginRateLimitedUntil(username, ip); limited {
+		auditAuthEvent("auth_login_rate_limited", authAuditFields(c, username, "device", "rate_limited"))
+		writeAuthRateLimitRsp(c, &rsp, until)
+		return
+	}
+	// 64 caractères au plus : id de 16, clé de 43 en base64.
+	if err := c.ShouldBind(&req); err != nil || req.ID == "" || req.Key == "" || len(req.ID) > 64 || len(req.Key) > 64 {
+		time.Sleep(invalidParameterDelay)
+		rsp.ErrRsp(c, -1, "invalid parameters")
+		return
+	}
+	if _, ok := rigel.RegistreParDefaut.Verifier(req.ID, req.Key); !ok {
+		recordLoginFailure(username, ip)
+		auditAuthEvent("auth_login_failed", authAuditFields(c, username, "device", "device_key_invalid"))
+		time.Sleep(invalidCredentialDelay)
+		rsp.ErrRsp(c, -2, "unknown device or invalid key")
+		return
+	}
+	if s.issueLoginToken(c, username, conf, &rsp) {
+		clearLoginFailures(username, ip)
+		auditAuthEvent("auth_device_success", authAuditFields(c, username, "device", ""))
 	}
 }

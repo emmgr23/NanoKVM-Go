@@ -36,6 +36,11 @@ extern const lv_image_dsc_t ic_refresh_s;
 extern const lv_image_dsc_t ic_reset_s;
 extern const lv_image_dsc_t ic_cible_s;
 extern const lv_image_dsc_t ic_grid_s;
+extern const lv_image_dsc_t ic_phone_m;
+extern const lv_image_dsc_t ic_tablet_s;
+extern const lv_image_dsc_t ic_laptop_s;
+extern const lv_image_dsc_t ic_plus_s;
+extern const lv_image_dsc_t ic_trash_s;
 #ifdef __cplusplus
 }
 #endif

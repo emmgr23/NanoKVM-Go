@@ -14,6 +14,8 @@ func authRouter(r *gin.Engine) {
 	r.GET("/api/auth/login/2fa-direct", service.GetDirectTwoFactorLoginStatus)
 	// Appairage par le QR code de l'écran Rigel (sans mot de passe).
 	r.POST("/api/auth/pair", service.Pair)
+	// Connexion d'un appareil associé, avec sa clé à lui (service/rigel/registre.go).
+	r.POST("/api/auth/device", service.DeviceLogin)
 	auth.EcrireEmpreinte()
 
 	api := r.Group("/api").Use(middleware.CheckToken())

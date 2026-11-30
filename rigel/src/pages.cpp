@@ -50,6 +50,52 @@ std::vector<Appli> g_applis;
 void applis_choisir(const std::vector<Appli> &a) { g_applis = a; }
 
 namespace {
+std::vector<Appareil> g_appareils;
+long long g_appareils_maintenant = 0;
+int g_appareil_ouvert = -1;
+
+const lv_image_dsc_t *icone_appareil(const Appareil &a)
+{
+	if (a.type == "ipad")
+		return &ic_tablet_s;
+	if (a.type == "mac")
+		return &ic_laptop_s;
+	return &ic_phone_m;
+}
+
+// « En ligne », ou depuis quand on ne l'a plus vu : minutes jusqu'à 59,
+// heures jusqu'à 47, puis jours.
+void texte_vu(char *b, size_t n, const Appareil &a)
+{
+	if (a.en_ligne) {
+		std::snprintf(b, n, "%s", tr(T::EN_LIGNE));
+		return;
+	}
+	if (a.vu <= 0) {
+		std::snprintf(b, n, "-");
+		return;
+	}
+	const long long s = g_appareils_maintenant > a.vu ? g_appareils_maintenant - a.vu : 0;
+	if (s < 3600)
+		std::snprintf(b, n, tr(T::IL_Y_A_MIN), static_cast<int>(LV_MAX(1, s / 60)));
+	else if (s < 48 * 3600)
+		std::snprintf(b, n, tr(T::IL_Y_A_H), static_cast<int>(s / 3600));
+	else
+		std::snprintf(b, n, tr(T::IL_Y_A_J), static_cast<int>(s / 86400));
+}
+} // namespace
+
+void appareils_choisir(const std::vector<Appareil> &a, long long maintenant)
+{
+	g_appareils = a;
+	g_appareils_maintenant = maintenant;
+}
+const std::vector<Appareil> &appareils() { return g_appareils; }
+long long appareils_maintenant() { return g_appareils_maintenant; }
+void appareil_ouvrir(int rang) { g_appareil_ouvert = rang; }
+int appareil_ouvert() { return g_appareil_ouvert; }
+
+namespace {
 bool g_fuseau_auto = true;
 std::string g_fuseau_zone;
 }
@@ -168,6 +214,10 @@ void barre_etat(lv_obj_t *s, bool app_connectee)
 	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE - 14 - 22 - 22, 9);
 	icone(s, &ic_cable_s, texte2(), W - MARGE - 14 - 22, 9);
 	icone(s, &ic_phone_s, app_connectee ? vert() : texte3(), W - MARGE - 14, 9);
+	// L'icône d'appareil ouvre la page Appareils (demande d'Emm le 30/11) :
+	// zone de 40 x 32 autour d'elle, la cible minimale au doigt, sans
+	// déborder sur la première carte (y 34).
+	zone(s, W - MARGE - 14 - 13, 0, 40, 32, RAYON_PETIT, Action::OUVRIR_APPAREILS);
 }
 
 // Points de pagination : la page active est une pilule de 14 px, les autres
@@ -264,13 +314,16 @@ lv_obj_t *bouton(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, lv_col
 lv_obj_t *page_accueil()
 {
 	lv_obj_t *s = ecran_vide();
-	barre_etat(s, !vide(nom_appareil()));
+	bool un_en_ligne = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
+	for (const Appareil &ap : g_appareils)
+		un_en_ligne = un_en_ligne || ap.en_ligne;
+	barre_etat(s, un_en_ligne);
 
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
 	if (vide(g_d.machine)) {
-		// Aucun ordinateur connu : on le dit, et toute la carte mène à
-		// l'association, au lieu d'afficher un nom inventé.
-		cible(c, Action::OUVRIR_ASSOCIER);
+		// Aucun ordinateur connu : on le dit, et comment en brancher un. La
+		// carte ne mène nulle part (l'association est dans la page Appareils,
+		// par la ligne du bas ou l'icône en haut à droite).
 		icone(c, &ic_monitor, texte3(), 14, 14);
 		// 22 px, ou 18 si le titre ne tient pas dans la carte (portrait :
 		// « Ningún ordenador » en 22 px dépasse les 188 px de texte).
@@ -285,7 +338,6 @@ lv_obj_t *page_accueil()
 		lv_obj_set_width(aide, W - 2 * MARGE - 28);
 		lv_label_set_long_mode(aide, LV_LABEL_LONG_WRAP);
 		lv_obj_set_style_text_line_space(aide, 2, 0);
-		icone(c, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
 	} else {
 		icone(c, &ic_monitor, texte2(), 14, 14);
 		// Carte de 246 px, 14 de marge de chaque côté : 218 px pour le nom.
@@ -315,18 +367,33 @@ lv_obj_t *page_accueil()
 		bool tronquable;
 		lv_color_t couleur_valeur;
 	};
-	// Sans appareil connecté, la seconde ligne propose l'association (un toucher
-	// ouvre la page du QR code) au lieu d'un nom.
-	const bool sans_appareil = vide(nom_appareil());
+	// Seconde ligne : les appareils KVM Remote associés (30/11). Aucun :
+	// « Associer » en couleur ; un en ligne : « Connecté » et son nom ; tous hors
+	// ligne : leur nombre, en gris. Toute la carte (58 px) ouvre la page
+	// Appareils : une ligne de 29 px serait sous les 32 px d'une cible au doigt.
+	const Appareil *en_ligne = nullptr;
+	for (const Appareil &ap : g_appareils)
+		if (ap.en_ligne && !en_ligne)
+			en_ligne = &ap;
+	char nombre[48];
+	if (g_appareils.size() == 1)
+		std::snprintf(nombre, sizeof nombre, "%s", tr(T::APPAREIL_UN));
+	else
+		std::snprintf(nombre, sizeof nombre, tr(T::APPAREILS_N), static_cast<int>(g_appareils.size()));
+	// Rendus de démonstration sans liste : l'ancien nom d'exemple (« iPhone d'Emma »).
+	const bool exemple = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
+	Ligne seconde { &ic_phone_s, texte3(), "KVM Remote", tr(T::ASSOCIER), false, accent() };
+	if (en_ligne)
+		seconde = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), en_ligne->nom.c_str(), true, texte() };
+	else if (exemple)
+		seconde = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte() };
+	else if (!g_appareils.empty())
+		seconde = Ligne { &ic_phone_s, texte3(), "KVM Remote", nombre, false, texte2() };
 	const Ligne lignes[2] = {
 		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte() },
-		sans_appareil ? Ligne { &ic_phone_s, texte3(), "KVM Remote", tr(T::ASSOCIER), false, accent() }
-			      : Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte() },
+		seconde,
 	};
-	// Toute la carte (58 px) mène à l'association : une ligne de 29 px serait
-	// sous les 32 px d'une cible au doigt.
-	if (sans_appareil)
-		cible(a, Action::OUVRIR_ASSOCIER);
+	cible(a, Action::OUVRIR_APPAREILS);
 	for (int i = 0; i < 2; ++i) {
 		const int32_t y = i * 29;
 		icone(a, lignes[i].ic, lignes[i].teinte, 12, y + 7);
@@ -711,6 +778,112 @@ lv_obj_t *page_plus()
 	ligne_liste(l, y, &ic_reset_s, tr(T::REINITIALISER), nullptr, false, true, Action::OUVRIR_REINIT, h);
 	y += h;
 	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS, h);
+	return s;
+}
+
+// APPAREILS : les appareils KVM Remote associés (30/11). Une ligne par
+// appareil (icône du type, nom, « En ligne » en vert ou « il y a 3 h »), puis
+// « Associer un appareil », toujours là ; sous la carte, une ligne qui dit où
+// trouver l'app. La liste défile au delà de ce qui tient sous l'en-tête.
+lv_obj_t *page_appareils()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::APPAREILS));
+	const int32_t y0 = 34;
+	const int32_t w = W - 2 * MARGE;
+	lv_obj_t *z = lv_obj_create(s);
+	lv_obj_remove_style_all(z);
+	lv_obj_set_pos(z, 0, y0);
+	lv_obj_set_size(z, W, H - y0);
+	lv_obj_add_flag(z, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(z, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(z, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_pad_bottom(z, 10, 0);
+
+	// 44 px par ligne (cible au doigt) ; 4 px sous l'en-tête.
+	constexpr int32_t h = 44;
+	const int n = static_cast<int>(g_appareils.size());
+	lv_obj_t *l = boite(z, MARGE, 4, w, (n + 1) * h, surface(), RAYON);
+	lv_obj_set_style_clip_corner(l, true, 0);
+	for (int i = 0; i < n; ++i) {
+		const Appareil &ap = g_appareils[static_cast<size_t>(i)];
+		const int32_t y = i * h;
+		zone(l, 0, y, w, h, 0, Action::OUVRIR_APPAREIL, i);
+		icone(l, icone_appareil(ap), ap.en_ligne ? vert() : texte2(), 14, y + 14);
+		// Deux lignes, comme les réglages d'iOS : le nom en haut sur toute la
+		// largeur, l'état dessous (6 px de marge en haut et en bas, contrôle BORD).
+		char vu[48];
+		texte_vu(vu, sizeof vu, ap);
+		lv_obj_t *t = texte_(l, ap.nom.c_str(), F_600_13(), texte(), 40, y + 6);
+		borner(t, w - 30 - 40 - 6);
+		texte_(l, vu, F_500_11(), ap.en_ligne ? vert() : texte3(), 40, y + 24);
+		icone(l, &ic_next, texte3(), w - 26, y + 14);
+		boite(l, 40, y + h - 1, w - 40 - 14, 1, filet(), 0);
+	}
+	// Dernière ligne : associer un appareil (page du QR code).
+	const int32_t ya = n * h;
+	zone(l, 0, ya, w, h, 0, Action::OUVRIR_ASSOCIER);
+	icone(l, &ic_plus_s, accent(), 14, ya + 14);
+	texte_(l, tr(T::ASSOCIER_APPAREIL), F_600_13(), accent(), 40, ya + 13);
+
+	// Où trouver l'app : une phrase, 12 px sous la carte, sur toute la largeur.
+	lv_obj_t *aide = texte_(z, tr(T::APPAREILS_AIDE), F_500_12(), texte3(), MARGE + 4, 4 + (n + 1) * h + 12);
+	lv_obj_set_width(aide, w - 8);
+	lv_label_set_long_mode(aide, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_line_space(aide, 2, 0);
+	return s;
+}
+
+// APPAREIL : une fiche (type, date d'association, dernière connexion) et
+// l'oubli, avec Annuler à côté : la page sert elle-même de confirmation,
+// comme la remise à zéro.
+lv_obj_t *page_appareil()
+{
+	lv_obj_t *s = ecran_vide();
+	const bool valide = g_appareil_ouvert >= 0 && g_appareil_ouvert < static_cast<int>(g_appareils.size());
+	static const Appareil vide_ {};
+	const Appareil &ap = valide ? g_appareils[static_cast<size_t>(g_appareil_ouvert)] : vide_;
+	en_tete(s, valide ? ap.nom.c_str() : tr(T::APPAREILS));
+	const int32_t w = W - 2 * MARGE;
+	// Mêmes boutons que la remise à zéro : 40 px, 8 px du bas.
+	const int32_t yb = H - 48;
+
+	// Deux lignes d'information de 29 px (légende grise, valeur à droite).
+	lv_obj_t *c = boite(s, MARGE, 38, w, 58, surface(), RAYON_PETIT);
+	char date[48] = "-";
+	if (ap.associe > 0) {
+		const time_t t = static_cast<time_t>(ap.associe);
+		struct tm tmv;
+		localtime_r(&t, &tmv);
+		std::strftime(date, sizeof date, "%d/%m/%Y", &tmv);
+	}
+	char vu[48];
+	texte_vu(vu, sizeof vu, ap);
+	const char *legendes[2] = { tr(T::ASSOCIE_LE), tr(T::DERNIERE_CONNEXION) };
+	const char *valeurs[2] = { date, vu };
+	for (int i = 0; i < 2; ++i) {
+		const int32_t y = i * 29;
+		texte_(c, legendes[i], F_500_12(), texte3(), 14, y + 7);
+		lv_obj_t *v = texte_(c, valeurs[i], F_600_13(), i == 1 && ap.en_ligne ? vert() : texte(), 0, y + 6);
+		lv_obj_update_layout(v);
+		lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
+	}
+	boite(c, 14, 29, w - 28, 1, filet(), 0);
+
+	// Ce que fait l'oubli, entre la fiche et les boutons.
+	lv_obj_t *t = texte_(s, tr(T::OUBLIER_TITRE), F_600_15(), texte(), MARGE + 4, 38 + 58 + 14);
+	lv_obj_update_layout(t);
+	lv_obj_t *a = texte_(s, tr(T::OUBLIER_AIDE), F_500_12(), texte2(), MARGE + 4, 38 + 58 + 14 + lv_obj_get_height(t) + 4);
+	lv_obj_set_width(a, w - 8);
+	lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_line_space(a, 2, 0);
+
+	const int32_t w2 = (w - 10) / 2;
+	cible(bouton(s, MARGE, yb, w2, 40, surface2(), texte(), &ic_x, tr(T::ANNULER), { tr(T::OUBLIER) }),
+	      Action::RETOUR, 0, surface());
+	if (valide)
+		cible(bouton(s, MARGE + w2 + 10, yb, w2, 40, rouge(), fond(), &ic_trash_s, tr(T::OUBLIER), { tr(T::ANNULER) }),
+		      Action::OUBLIER_APPAREIL, 0, texte2());
 	return s;
 }
 

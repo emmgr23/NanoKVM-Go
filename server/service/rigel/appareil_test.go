@@ -1,9 +1,7 @@
 package rigel
 
 import (
-	"path/filepath"
 	"testing"
-	"time"
 )
 
 func TestNomAppareilPropre(t *testing.T) {
@@ -18,20 +16,5 @@ func TestNomAppareilPropre(t *testing.T) {
 		if got := NomAppareilPropre(entree); got != attendu {
 			t.Errorf("%q : %q, attendu %q", entree, got, attendu)
 		}
-	}
-}
-
-func TestEcrireLireAppareil(t *testing.T) {
-	chemin := filepath.Join(t.TempDir(), "run", "appareil")
-	quand := time.Unix(1796050000, 0)
-	if err := EcrireAppareil(chemin, "iPhone", quand); err != nil {
-		t.Fatal(err)
-	}
-	nom, t2, err := LireAppareil(chemin)
-	if err != nil || nom != "iPhone" || !t2.Equal(quand) {
-		t.Fatalf("%q %v %v", nom, t2, err)
-	}
-	if _, _, err := LireAppareil(filepath.Join(t.TempDir(), "absent")); err == nil {
-		t.Fatal("absent : erreur attendue")
 	}
 }

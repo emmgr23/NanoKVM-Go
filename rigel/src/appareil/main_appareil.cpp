@@ -530,6 +530,15 @@ bool appairage_ouvrir(std::string &code, std::string &empreinte, long long &expi
 
 void appairage_fermer() { unlink(FICHIER_APPAIRAGE); }
 
+// Appareils associés : fiches du serveur (service/rigel/registre.go).
+bool appareils_lire(std::vector<Appareil> &liste)
+{
+	materiel::appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), liste);
+	return true;
+}
+
+bool appareil_oublier(const std::string &id) { return materiel::appareil_oublier("/run/rigel/oublier", id); }
+
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
 // sur Sipeed, puis on sort ; le garde-fou se remplace par Sipeed (même PID),
 // sans redémarrer kvmcomm, donc sans couper la vidéo.
@@ -905,8 +914,10 @@ int main(int argc, char **argv)
 	if (demo)
 		donnees_choisir(Donnees { "macOS 27", "MacBook Pro", "192.168.1.42", "brew upgrade --cask obs", "Maison-5G",
 					  nullptr });
-	else
+	else {
+		appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
 		donnees_choisir(materiel::donnees(etat));
+	}
 
 	Hote h;
 	h.enregistrer = enregistrer;
@@ -921,6 +932,8 @@ int main(int argc, char **argv)
 	h.fuseau_mode = demo ? nullptr : fuseau_mode;
 	h.appairage_ouvrir = demo ? nullptr : appairage_ouvrir;
 	h.appairage_fermer = demo ? nullptr : appairage_fermer;
+	h.appareils_lire = demo ? nullptr : appareils_lire;
+	h.appareil_oublier = demo ? nullptr : appareil_oublier;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.animations = true;
 	if (calibration)
@@ -944,6 +957,8 @@ int main(int argc, char **argv)
 				const Donnees dn = materiel::donnees(etat);
 				journal(Niveau::INFO, "reseau", "address %s, Wi-Fi %s", dn.ip && *dn.ip ? dn.ip : "none",
 					dn.ssid && *dn.ssid ? dn.ssid : "none");
+				// Liste d'abord : l'accueil reconstruit lit les deux.
+				appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
 				app_donnees(materiel::donnees(etat));
 			}
 		}

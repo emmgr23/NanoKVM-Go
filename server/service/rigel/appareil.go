@@ -1,12 +1,8 @@
 package rigel
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"strconv"
+	"errors"
 	"strings"
-	"time"
 	"unicode"
 
 	"NanoKVM-Server/proto"
@@ -14,11 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Appareil connecté (30/11) : KVM Remote se signale à chaque connexion puis
-// toutes les 60 s, avec son nom (« iPhone », « iPad », le nom du Mac).
-// L'écran Rigel lit FichierAppareil et affiche l'appareil tant que le dernier
-// signal a moins de 150 s (deux signaux manqués et demi).
-var FichierAppareil = "/run/rigel/appareil"
+// Présence de KVM Remote (30/11) : l'app se signale à la connexion puis
+// toutes les 60 s, avec l'identifiant de sa fiche (registre.go). L'écran Rigel
+// lit la liste et montre l'appareil en ligne tant que le signal a moins de 150 s.
 
 // 40 caractères : la carte de l'accueil en montre au plus une trentaine.
 const longueurNomAppareil = 40
@@ -40,40 +34,16 @@ func NomAppareilPropre(nom string) string {
 	return strings.TrimSpace(b.String())
 }
 
-// EcrireAppareil : « secondes_unix<TAB>nom », écrit à côté puis renommé.
-func EcrireAppareil(chemin, nom string, quand time.Time) error {
-	if err := os.MkdirAll(filepath.Dir(chemin), 0o700); err != nil {
-		return err
-	}
-	tmp := chemin + ".tmp"
-	ligne := fmt.Sprintf("%d\t%s\n", quand.Unix(), nom)
-	if err := os.WriteFile(tmp, []byte(ligne), 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, chemin)
-}
-
-// LireAppareil : nom et heure du dernier signal ; erreur si absent ou abîmé.
-func LireAppareil(chemin string) (string, time.Time, error) {
-	b, err := os.ReadFile(chemin)
-	if err != nil {
-		return "", time.Time{}, err
-	}
-	t, nom, ok := strings.Cut(strings.TrimRight(string(b), "\n"), "\t")
-	sec, err := strconv.ParseInt(t, 10, 64)
-	if !ok || err != nil {
-		return "", time.Time{}, fmt.Errorf("fichier appareil abîmé")
-	}
-	return nom, time.Unix(sec, 0), nil
-}
-
 type appareilReq struct {
 	Name string `json:"name" form:"name"`
+	Type string `json:"type" form:"type"`
+	ID   string `json:"id" form:"id"`
 }
 
-// Appareil : POST /api/rigel/device {name} (avec jeton). Rend l'adresse
-// Tailscale du boîtier quand il est sur un réseau Tailscale, pour que l'app la
-// range seule comme adresse à distance : {tailscale: {ip, host}}.
+// Appareil : POST /api/rigel/device {id} (avec jeton) : signal de présence.
+// Rend {known} (la fiche existe encore : sinon l'app sait qu'elle a été oubliée)
+// et l'adresse Tailscale du boîtier quand il est sur un réseau Tailscale, pour
+// que l'app la range seule comme adresse à distance : {tailscale: {ip, host}}.
 func (s *Service) Appareil(c *gin.Context) {
 	var req appareilReq
 	var rsp proto.Response
@@ -81,20 +51,62 @@ func (s *Service) Appareil(c *gin.Context) {
 		rsp.ErrRsp(c, -1, "invalid parameters")
 		return
 	}
-	nom := NomAppareilPropre(req.Name)
-	if nom == "" {
-		rsp.ErrRsp(c, -1, "invalid name")
-		return
-	}
-	if err := EcrireAppareil(FichierAppareil, nom, time.Now()); err != nil {
-		rsp.ErrRsp(c, -2, "cannot record device")
-		return
-	}
-	data := gin.H{}
+	data := gin.H{"known": req.ID != "" && s.Registre.Signaler(req.ID)}
 	if s.Tailscale != nil {
 		if ip, hote := s.Tailscale(); ip != "" {
 			data["tailscale"] = gin.H{"ip": ip, "host": hote}
 		}
 	}
 	rsp.OkRspWithData(c, data)
+}
+
+// Associer : POST /api/rigel/devices/register {name, type} (avec jeton, juste
+// après l'appairage) : crée la fiche et rend {id, key}. La clé n'est montrée
+// qu'une fois ; le boîtier n'en garde que l'empreinte.
+func (s *Service) Associer(c *gin.Context) {
+	var req appareilReq
+	var rsp proto.Response
+	if err := c.ShouldBind(&req); err != nil || NomAppareilPropre(req.Name) == "" {
+		rsp.ErrRsp(c, -1, "invalid parameters")
+		return
+	}
+	id, cle, err := s.Registre.Ajouter(req.Name, req.Type)
+	if errors.Is(err, ErrTropDAppareils) {
+		rsp.ErrRsp(c, -3, "too many paired devices")
+		return
+	}
+	if err != nil {
+		rsp.ErrRsp(c, -2, "cannot record device")
+		return
+	}
+	rsp.OkRspWithData(c, gin.H{"id": id, "key": cle})
+}
+
+// Appareils : GET /api/rigel/devices -> {devices: [...]} (sans les clés).
+func (s *Service) Appareils(c *gin.Context) {
+	var rsp proto.Response
+	rsp.OkRspWithData(c, gin.H{"devices": s.Registre.Lister()})
+}
+
+// OublierAppareil : POST /api/rigel/devices/forget {id}.
+func (s *Service) OublierAppareil(c *gin.Context) {
+	var req appareilReq
+	var rsp proto.Response
+	if err := c.ShouldBind(&req); err != nil || req.ID == "" {
+		rsp.ErrRsp(c, -1, "invalid parameters")
+		return
+	}
+	ok, err := s.Registre.Oublier(req.ID)
+	if err != nil {
+		rsp.ErrRsp(c, -2, "cannot forget device")
+		return
+	}
+	if !ok {
+		rsp.ErrRsp(c, -3, "unknown device")
+		return
+	}
+	if s.ApresOubli != nil {
+		s.ApresOubli(req.ID)
+	}
+	rsp.OkRspWithData(c, gin.H{})
 }

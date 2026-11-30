@@ -508,15 +508,15 @@
    "ja": "コンピュータ未接続"
   },
   "AUCUNE_MACHINE_AIDE": {
-   "en": "Pair KVM Remote to begin",
-   "fr": "Associe KVM Remote pour commencer",
-   "es": "Vincula KVM Remote para empezar",
-   "zh": "配对 KVM Remote 即可开始",
-   "pt": "Pareie o KVM Remote para começar",
-   "de": "KVM Remote koppeln, um zu starten",
-   "ru": "Свяжите KVM Remote, чтобы начать",
-   "uk": "Зв’яжіть KVM Remote, щоб почати",
-   "ja": "KVM Remote をペアリングして開始"
+   "en": "Connect a computer by HDMI and USB",
+   "fr": "Branche un ordinateur en HDMI et en USB",
+   "es": "Conecta un ordenador por HDMI y USB",
+   "zh": "通过 HDMI 和 USB 连接电脑",
+   "pt": "Conecte um computador por HDMI e USB",
+   "de": "Computer per HDMI und USB anschließen",
+   "ru": "Подключите компьютер по HDMI и USB",
+   "uk": "Під’єднайте комп’ютер через HDMI і USB",
+   "ja": "HDMI と USB でコンピューターを接続"
   },
   "JOURS": {
    "en": "Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday",
@@ -1023,6 +1023,160 @@
    "ru": "Одноразовый код  ·  2 мин",
    "uk": "Одноразовий код  ·  2 хв",
    "ja": "使い捨てコード  ·  2 分"
+  },
+  "APPAREILS": {
+   "en": "Devices",
+   "fr": "Appareils",
+   "es": "Dispositivos",
+   "zh": "设备",
+   "pt": "Dispositivos",
+   "de": "Geräte",
+   "ru": "Устройства",
+   "uk": "Пристрої",
+   "ja": "デバイス"
+  },
+  "APPAREIL_UN": {
+   "en": "1 device",
+   "fr": "1 appareil",
+   "es": "1 dispositivo",
+   "zh": "1 台设备",
+   "pt": "1 dispositivo",
+   "de": "1 Gerät",
+   "ru": "1 устройство",
+   "uk": "1 пристрій",
+   "ja": "1 台"
+  },
+  "APPAREILS_N": {
+   "en": "%d devices",
+   "fr": "%d appareils",
+   "es": "%d dispositivos",
+   "zh": "%d 台设备",
+   "pt": "%d dispositivos",
+   "de": "%d Geräte",
+   "ru": "Устройств: %d",
+   "uk": "Пристроїв: %d",
+   "ja": "%d 台"
+  },
+  "EN_LIGNE": {
+   "en": "Online",
+   "fr": "En ligne",
+   "es": "En línea",
+   "zh": "在线",
+   "pt": "Online",
+   "de": "Online",
+   "ru": "В сети",
+   "uk": "У мережі",
+   "ja": "オンライン"
+  },
+  "IL_Y_A_MIN": {
+   "en": "%d min ago",
+   "fr": "il y a %d min",
+   "es": "hace %d min",
+   "zh": "%d 分钟前",
+   "pt": "há %d min",
+   "de": "vor %d Min.",
+   "ru": "%d мин назад",
+   "uk": "%d хв тому",
+   "ja": "%d 分前"
+  },
+  "IL_Y_A_H": {
+   "en": "%d h ago",
+   "fr": "il y a %d h",
+   "es": "hace %d h",
+   "zh": "%d 小时前",
+   "pt": "há %d h",
+   "de": "vor %d Std.",
+   "ru": "%d ч назад",
+   "uk": "%d год тому",
+   "ja": "%d 時間前"
+  },
+  "IL_Y_A_J": {
+   "en": "%d d ago",
+   "fr": "il y a %d j",
+   "es": "hace %d d",
+   "zh": "%d 天前",
+   "pt": "há %d d",
+   "de": "vor %d T.",
+   "ru": "%d дн назад",
+   "uk": "%d дн тому",
+   "ja": "%d 日前"
+  },
+  "ASSOCIER_APPAREIL": {
+   "en": "Pair a device",
+   "fr": "Associer un appareil",
+   "es": "Vincular un dispositivo",
+   "zh": "配对设备",
+   "pt": "Associar um dispositivo",
+   "de": "Gerät koppeln",
+   "ru": "Привязать устройство",
+   "uk": "Прив’язати пристрій",
+   "ja": "デバイスをペアリング"
+  },
+  "APPAREILS_AIDE": {
+   "en": "KVM Remote for iPhone, iPad and Mac. Without the app, the pairing QR code opens the App Store.",
+   "fr": "KVM Remote pour iPhone, iPad et Mac. Sans l’app, le QR code d’association ouvre l’App Store.",
+   "es": "KVM Remote para iPhone, iPad y Mac. Sin la app, el código QR de vinculación abre el App Store.",
+   "zh": "KVM Remote 适用于 iPhone、iPad 和 Mac。未安装时，配对二维码会打开 App Store。",
+   "pt": "KVM Remote para iPhone, iPad e Mac. Sem o app, o QR de associação abre a App Store.",
+   "de": "KVM Remote für iPhone, iPad und Mac. Ohne die App öffnet der Kopplungs-QR-Code den App Store.",
+   "ru": "KVM Remote для iPhone, iPad и Mac. Без приложения QR-код привязки откроет App Store.",
+   "uk": "KVM Remote для iPhone, iPad і Mac. Без застосунку QR-код прив’язки відкриє App Store.",
+   "ja": "KVM Remote（iPhone、iPad、Mac 用）。アプリがない場合、ペアリング QR コードで App Store が開きます。"
+  },
+  "ASSOCIE_LE": {
+   "en": "Paired",
+   "fr": "Associé le",
+   "es": "Vinculado el",
+   "zh": "配对于",
+   "pt": "Associado em",
+   "de": "Gekoppelt am",
+   "ru": "Привязано",
+   "uk": "Прив’язано",
+   "ja": "ペアリング日"
+  },
+  "DERNIERE_CONNEXION": {
+   "en": "Last seen",
+   "fr": "Dernière connexion",
+   "es": "Última conexión",
+   "zh": "上次连接",
+   "pt": "Última conexão",
+   "de": "Zuletzt verbunden",
+   "ru": "Был в сети",
+   "uk": "Був у мережі",
+   "ja": "最終接続"
+  },
+  "OUBLIER_TITRE": {
+   "en": "Forget this device?",
+   "fr": "Oublier cet appareil ?",
+   "es": "¿Olvidar este dispositivo?",
+   "zh": "忘记此设备？",
+   "pt": "Esquecer este dispositivo?",
+   "de": "Dieses Gerät vergessen?",
+   "ru": "Забыть это устройство?",
+   "uk": "Забути цей пристрій?",
+   "ja": "登録を解除しますか？"
+  },
+  "OUBLIER_AIDE": {
+   "en": "It loses access to the device at once. To use it again, scan the pairing QR code.",
+   "fr": "Il perd aussitôt son accès au boîtier. Pour le réutiliser, il faudra scanner à nouveau le QR code.",
+   "es": "Pierde el acceso al dispositivo al instante. Para volver a usarlo, escanea el código QR de vinculación.",
+   "zh": "它将立即失去访问权限。\n如需再次使用，请重新扫描二维码",
+   "pt": "Perde o acesso ao dispositivo na hora. Para usá-lo de novo, leia o QR de associação.",
+   "de": "Es verliert sofort den Zugriff. Um es wieder zu nutzen, scanne den Kopplungs-QR-Code erneut.",
+   "ru": "Оно сразу потеряет доступ. Чтобы снова подключить его, отсканируйте QR-код привязки.",
+   "uk": "Він одразу втратить доступ. Щоб знову підключити, відскануйте QR-код прив’язки.",
+   "ja": "すぐにアクセスできなくなります。\n再度使うには QR コードを読み取ります"
+  },
+  "OUBLIER": {
+   "en": "Forget",
+   "fr": "Oublier",
+   "es": "Olvidar",
+   "zh": "忘记",
+   "pt": "Esquecer",
+   "de": "Vergessen",
+   "ru": "Забыть",
+   "uk": "Забути",
+   "ja": "解除"
   }
  }
 }

@@ -21,6 +21,9 @@ ICONES = [
     ("power", "power", 22, 2.0), ("hand", "hand", 22, 2.0), ("signal", "signal_s", 14, 2.25),
     ("download", "download", 18, 2.25), ("languages", "languages_s", 16, 2.0), ("info", "info_s", 16, 2.0),
     ("refresh-cw", "refresh_s", 16, 2.0), ("rotate-ccw", "reset_s", 16, 2.0), ("crosshair", "cible_s", 16, 2.0), ("layout-grid", "grid_s", 16, 2.0),
+    # Page Appareils (30/11) : type d'appareil, ajout, oubli.
+    ("smartphone", "phone_m", 16, 2.0), ("tablet", "tablet_s", 16, 2.0), ("laptop", "laptop_s", 16, 2.0),
+    ("plus", "plus_s", 16, 2.25), ("trash-2", "trash_s", 16, 2.0),
 ]
 
 def rendu(nom, taille, trait):
