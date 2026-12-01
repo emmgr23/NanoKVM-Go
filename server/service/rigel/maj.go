@@ -40,6 +40,16 @@ type VeilleMaj struct {
 	Derniere func() (string, int64, error)
 	// Installer lance l'installation en ligne (POST /api/application/update).
 	Installer func() error
+	// Noter écrit dans le journal de Rigel (vue Live de l'app et de la page
+	// web) : le serveur de Sipeed ne garde que ses erreurs (niveau du
+	// journal par défaut, mesuré le 01/12 : aucune ligne Info ni Warn).
+	Noter func(niveau, message string)
+}
+
+func (v *VeilleMaj) noter(niveau, message string) {
+	if v.Noter != nil {
+		v.Noter(niveau, message)
+	}
 }
 
 // PlusRecente : b est-elle plus récente que a ? Versions « X.Y.Z » (un « v »
@@ -82,6 +92,7 @@ func (v *VeilleMaj) Verifier() time.Duration {
 	derniere, taille, err := v.Derniere()
 	if err != nil {
 		log.Warnf("rigel update check failed: %v", err)
+		v.noter("warn", fmt.Sprintf("update check failed (installed %s): %v", courante, err))
 		_ = ecrireAtomique(FichierMaj, []byte(courante+"\t\t0\n"))
 		return reessaiVerifMaj
 	}
@@ -90,6 +101,7 @@ func (v *VeilleMaj) Verifier() time.Duration {
 		disponible = derniere
 	}
 	log.Infof("rigel update check: installed %s, published %s", courante, derniere)
+	v.noter("info", fmt.Sprintf("update check: installed %s, published %s", courante, derniere))
 	_ = ecrireAtomique(FichierMaj, []byte(fmt.Sprintf("%s\t%s\t%d\n", courante, disponible, taille)))
 	return periodeVerifMaj
 }
@@ -120,11 +132,13 @@ func (v *VeilleMaj) Lancer(ctx context.Context) {
 
 func (v *VeilleMaj) installer() {
 	log.Infof("rigel update: installation requested from the screen")
+	v.noter("info", "installation requested from the screen")
 	// Écrit avant : Installer télécharge le paquet avant de rendre la main
 	// (application.Update), l'écran montre l'installation pendant ce temps.
 	_ = ecrireAtomique(EtatMaj, []byte("installing\n"))
 	if err := v.Installer(); err != nil {
 		log.Errorf("rigel update: cannot start installation: %v", err)
+		v.noter("error", fmt.Sprintf("cannot start installation: %v", err))
 		_ = ecrireAtomique(EtatMaj, []byte("error\n"))
 	}
 }

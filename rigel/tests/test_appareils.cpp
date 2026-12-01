@@ -48,6 +48,7 @@ int main()
 	verifier(materiel::modele_depuis("NanoKVM-Go[A]NibLA01B5", 999999) == "NanoKVM Go", "efuse Go, la mémoire ne compte pas");
 	verifier(materiel::modele_depuis("[A]NibLA01B5", 480000) == "NanoKVM Go+", "sans préfixe, 480 Mo : Go+");
 	verifier(materiel::modele_depuis("", 240000) == "NanoKVM Go", "sans efuse, 240 Mo : Go");
+	verifier(materiel::modele_depuis("", 349436) == "NanoKVM Go+", "sans efuse, MemTotal du Go+ d'Emm (01/12) : Go+");
 	verifier(materiel::modele_depuis("", 0).empty(), "rien de lisible : inconnu");
 	verifier(materiel::version_image("NanoKVM-Go-v1.0.10\n") == "v1.0.10", "version de l'image");
 	verifier(materiel::version_image("").empty(), "/boot/ver absent");

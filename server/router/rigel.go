@@ -60,6 +60,7 @@ func rigelRouter(r *gin.Engine) {
 			log.Errorf("forget device %s: cannot invalidate sessions: %v", id, err)
 		}
 		log.Infof("forgot paired device %s", id)
+		rigel.NoterJournal(rigel.DefaultDir, "appareils", "info", "forgot paired device "+id)
 	}
 	service.Registre.Rafraichir()
 	go service.Registre.Surveiller(context.Background(), service.ApresOubli)
@@ -87,6 +88,7 @@ func rigelRouter(r *gin.Engine) {
 			return nil
 		},
 	}
+	veille.Noter = func(niveau, message string) { rigel.NoterJournal(rigel.DefaultDir, "maj", niveau, message) }
 	go veille.Lancer(context.Background())
 	// Fuseau horaire automatique : tourne tant que le serveur tourne.
 	go service.Fuseau.Lancer(context.Background())

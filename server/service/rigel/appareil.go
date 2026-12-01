@@ -79,6 +79,7 @@ func (s *Service) Associer(c *gin.Context) {
 		rsp.ErrRsp(c, -2, "cannot record device")
 		return
 	}
+	NoterJournal(s.Dir, "appareils", "info", "paired device "+id+" ("+NomAppareilPropre(req.Name)+")")
 	rsp.OkRspWithData(c, gin.H{"id": id, "key": cle})
 }
 

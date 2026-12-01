@@ -49,8 +49,9 @@ Etat lire();
 bool appareils_fichier(const char *chemin, long long maintenant, std::vector<Appareil> &liste);
 // Modèle du boîtier. Le numéro gravé dans la puce (« ax_efuse_tool --str-get »)
 // commence par « NanoKVM-Go-Plus[A] » sur un Go+ (format relevé dans
-// server/config/hardware.go de Sipeed) ; sinon, la mémoire décide : 512 Mo sur
-// un Go+, 256 Mo sur un Go (fiche technique de Sipeed). `efuse` : sortie brute
+// server/config/hardware.go de Sipeed, et mesuré le 01/12 sur le Go+ d'Emm) ;
+// sinon, la mémoire décide : plus de 256 Mo vus, c'est un Go+ (512 Mo, 256 sur
+// un Go selon la fiche technique de Sipeed). `efuse` : sortie brute
 // de l'outil, `memoire_ko` : MemTotal de /proc/meminfo (0 si illisible).
 std::string modele_depuis(const std::string &efuse, long long memoire_ko);
 // Version de l'image de Sipeed : dernier morceau après « - » de /boot/ver,

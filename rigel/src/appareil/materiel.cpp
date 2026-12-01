@@ -183,9 +183,11 @@ std::string modele_depuis(const std::string &efuse, long long memoire_ko)
 		return "NanoKVM Go+";
 	if (efuse.rfind("NanoKVM-Go[", 0) == 0)
 		return "NanoKVM Go";
-	// Seuil à mi-chemin : 384 Mo entre 256 et 512. MemTotal est un peu sous la
-	// taille de la puce (noyau, mémoire réservée), jamais au-dessus.
-	constexpr long long SEUIL_GO_PLUS_KO = 384 * 1024;
+	// MemTotal ne dépasse jamais la mémoire de la puce : au-delà de 256 Mo, ce
+	// ne peut pas être un Go. Mesure du 01/12 sur le Go+ d'Emm : 349 436 ko
+	// seulement sur 512 Mo (mémoire réservée au NPU et à la vidéo), sous un
+	// seuil à mi-chemin (384 Mo) qui l'aurait pris pour un Go.
+	constexpr long long SEUIL_GO_PLUS_KO = 256 * 1024;
 	if (memoire_ko <= 0)
 		return "";
 	return memoire_ko > SEUIL_GO_PLUS_KO ? "NanoKVM Go+" : "NanoKVM Go";
