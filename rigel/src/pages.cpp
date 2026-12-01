@@ -109,6 +109,33 @@ void ecran_defiler_bas()
 }
 
 std::string g_modele, g_systeme;
+// Notification de mise à jour : version annoncée, instant du premier
+// affichage, fermée (touchée ou page Mises à jour ouverte). Montrée 8 s, assez
+// pour la lire deux fois ; l'accueil peut se reconstruire entre-temps (heure,
+// réseau), elle reste alors jusqu'au bout de ses 8 s.
+constexpr uint32_t DUREE_NOTIF_MS = 8000;
+std::string g_maj, g_maj_vue;
+uint32_t g_maj_debut = 0;
+bool g_maj_fermee = false;
+void maj_disponible(const std::string &version)
+{
+	g_maj = version;
+	// Plus de mise à jour (installée) : la prochaine sera annoncée.
+	if (version.empty())
+		g_maj_vue.clear();
+}
+const std::string &maj_version() { return g_maj; }
+void maj_annoncee()
+{
+	g_maj_vue = g_maj;
+	g_maj_fermee = true;
+}
+bool maj_a_annoncer()
+{
+	if (g_maj.empty())
+		return false;
+	return g_maj_vue != g_maj || (!g_maj_fermee && lv_tick_elaps(g_maj_debut) < DUREE_NOTIF_MS);
+}
 void boitier_afficher(const std::string &modele, const std::string &systeme)
 {
 	g_modele = modele;
@@ -220,6 +247,23 @@ void barre_etat(lv_obj_t *s, bool app_connectee)
 	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE - 14 - 22 - 22, 9);
 	icone(s, &ic_cable_s, texte2(), W - MARGE - 14 - 22, 9);
 	icone(s, &ic_phone_s, app_connectee ? vert() : texte3(), W - MARGE - 14, 9);
+	// Mise à jour disponible : pastille couleur d'accent entre l'heure et les
+	// icônes, qui ouvre la page Mises à jour. Elle a de la place de x 60
+	// (après « 10:42 ») jusqu'à 8 px avant l'icône Wi-Fi ; si le libellé n'y
+	// tient pas, la flèche seule.
+	if (!g_maj.empty()) {
+		const int32_t x0 = 60, x1 = W - MARGE - 14 - 44 - 8;
+		const char *mot = tr(T::MAJ_COURT);
+		const int32_t lt = lv_text_get_width(mot, lv_strlen(mot), F_600_13(), 0);
+		const bool avec_mot = 8 + 12 + 5 + lt + 10 <= x1 - x0;
+		const int32_t lp = avec_mot ? 8 + 12 + 5 + lt + 10 : 28;
+		lv_obj_t *p = boite(s, x0, 6, lp, 22, accent(), 11);
+		icone(p, &ic_download_s, texte(), 8, 5);
+		if (avec_mot)
+			texte_(p, mot, F_600_13(), texte(), 8 + 12 + 5, 2);
+		// Cible de 32 px de haut, la pastille plus 4 px de chaque côté.
+		zone(s, x0 - 4, 0, lp + 8, 32, RAYON_PETIT, Action::OUVRIR_MAJ);
+	}
 	// L'icône d'appareil ouvre la page Appareils (demande d'Emm le 30/11) :
 	// zone de 40 x 32 autour d'elle, la cible minimale au doigt, sans
 	// déborder sur la première carte (y 34).
@@ -317,6 +361,68 @@ lv_obj_t *bouton(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, lv_col
 } // namespace
 
 // 1. ACCUEIL : la machine pilotée, comment on lui parle, qui est connecté.
+// Notification « Mise à jour disponible », posée sur le haut de l'accueil une
+// fois par version : carte de 52 px sous la barre d'état, qui ouvre la page
+// Mises à jour ; elle s'efface seule après 8 s (assez pour la lire deux fois).
+void notif_supprimee(lv_event_t *e) { lv_timer_delete(static_cast<lv_timer_t *>(lv_event_get_user_data(e))); }
+void notif_expiree(lv_timer_t *x)
+{
+	// La minuterie se termine seule après ce passage : on retire d'abord le
+	// lien inverse pour que la suppression de la carte ne la supprime pas.
+	lv_obj_t *carte = static_cast<lv_obj_t *>(lv_timer_get_user_data(x));
+	lv_obj_remove_event_cb(carte, notif_supprimee);
+	lv_obj_delete(carte);
+}
+void notification_maj(lv_obj_t *s)
+{
+	if (g_maj_vue != g_maj) {
+		g_maj_vue = g_maj;
+		g_maj_debut = lv_tick_get();
+		g_maj_fermee = false;
+	}
+	const uint32_t reste = DUREE_NOTIF_MS - LV_MIN(lv_tick_elaps(g_maj_debut), DUREE_NOTIF_MS - 1);
+	const int32_t w = W - 2 * MARGE;
+	// Voile noir à 55 % sous la carte, de la barre d'état au bas de l'écran :
+	// le haut de la carte de l'ordinateur, coupé par la notification, passe
+	// au second plan. Non cliquable : un appui le traverse.
+	lv_obj_t *voile = boite(s, 0, 32, W, H - 32, lv_color_hex(0x000000), 0);
+	lv_obj_set_style_bg_opa(voile, 140, 0); // 55 % de 255
+	lv_obj_remove_flag(voile, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(voile, EST_CALQUE);
+	lv_obj_t *n = boite(voile, MARGE, 2, w, 52, surface2(), RAYON);
+	lv_obj_set_style_border_width(n, 1, 0);
+	lv_obj_set_style_border_color(n, accent(), 0);
+	lv_obj_set_style_shadow_width(n, 24, 0);
+	lv_obj_set_style_shadow_color(n, lv_color_hex(0x000000), 0);
+	lv_obj_set_style_shadow_opa(n, LV_OPA_60, 0);
+	lv_obj_t *rond = boite(n, 12, 12, 28, 28, accent(), LV_RADIUS_CIRCLE);
+	icone(rond, &ic_download_s, texte(), 8, 8);
+	// Deux lignes : « Mise à jour disponible » puis « Rigel 0.3.1 ». Le titre
+	// a la place de x 50 à 6 px avant le chevron (w - 26) ; « Доступно
+	// обновление » en 13 px n'y tient pas en portrait (136 px), il passe en
+	// 12 puis en 11 px.
+	const char *titre = tr(T::MAJ_DISPO);
+	const int32_t place = w - 26 - 6 - 50;
+	const lv_font_t *ft = F_500_11();
+	for (const lv_font_t *f : { F_600_13(), F_500_12() })
+		if (lv_text_get_width(titre, lv_strlen(titre), f, 0) <= place) {
+			ft = f;
+			break;
+		}
+	texte_(n, titre, ft, texte(), 50, 8);
+	char b[48];
+	std::snprintf(b, sizeof b, "Rigel %s", g_maj.c_str());
+	texte_(n, b, F_500_12(), texte2(), 50, 28);
+	icone(n, &ic_next, texte3(), w - 26, 18);
+	zone(n, 0, 0, w, 52, RAYON, Action::OUVRIR_MAJ);
+	// Un seul passage : LVGL supprime la minuterie après (repeat_count 1). Elle
+	// est liée à la carte : si la page disparaît avant (changement d'écran),
+	// la minuterie part avec elle et ne touche jamais un objet réutilisé.
+	lv_timer_t *tm = lv_timer_create(notif_expiree, reste, voile);
+	lv_timer_set_repeat_count(tm, 1);
+	lv_obj_add_event_cb(voile, notif_supprimee, LV_EVENT_DELETE, tm);
+}
+
 lv_obj_t *page_accueil()
 {
 	lv_obj_t *s = ecran_vide();
@@ -421,6 +527,8 @@ lv_obj_t *page_accueil()
 	// l'une à l'autre en glissant ; l'écran Agent apparaît par dessus quand
 	// une demande arrive.
 	pagination(s, 0, 2);
+	if (maj_a_annoncer())
+		notification_maj(s);
 	return s;
 }
 

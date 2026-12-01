@@ -392,7 +392,10 @@ void executer(void *p)
 		}
 		break;
 	case Action::OUVRIR_LANGUE: ouvrir(Ecran::LANGUE); break;
-	case Action::OUVRIR_MAJ: ouvrir(Ecran::MAJ); break;
+	case Action::OUVRIR_MAJ:
+		maj_annoncee();
+		ouvrir(Ecran::MAJ);
+		break;
 	case Action::OUVRIR_A_PROPOS: ouvrir(Ecran::A_PROPOS); break;
 	case Action::OUVRIR_ASSOCIER:
 		// Sous-page de l'accueil : retour par la flèche ou en glissant à droite.

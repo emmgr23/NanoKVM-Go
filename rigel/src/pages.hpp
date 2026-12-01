@@ -88,6 +88,14 @@ void fuseau_afficher(bool automatique, const std::string &zone);
 // Page À propos : modèle du boîtier (« NanoKVM Go+ ») et version du système
 // de Sipeed (/boot/ver, « v1.0.10 ») ; vides : « - ».
 void boitier_afficher(const std::string &modele, const std::string &systeme);
+// Mise à jour de Rigel disponible (« 0.3.1 ») ; vide : aucune. Montrée par une
+// pastille dans la barre d'état et, une fois par version, par une notification
+// en haut de l'accueil.
+void maj_disponible(const std::string &version);
+const std::string &maj_version();
+// La notification de l'accueil a été vue (fermée, touchée ou expirée).
+void maj_annoncee();
+bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
 // Page KVM Remote : code d'appairage en cours (vide : QR de l'App Store).
@@ -152,6 +160,9 @@ constexpr lv_obj_flag_t EST_POINT = LV_OBJ_FLAG_USER_2;
 // Marque les zones tactiles : le test de navigation les retrouve, et le
 // contrôle vérifie qu'elles font au moins 32 px de haut.
 constexpr lv_obj_flag_t EST_CIBLE = LV_OBJ_FLAG_USER_3;
+// Calque posé exprès par-dessus la page (notification) : le contrôle ne
+// compte pas ses recouvrements avec ce qui est dessous.
+constexpr lv_obj_flag_t EST_CALQUE = LV_OBJ_FLAG_USER_4;
 
 // Adresse du code source, encodée dans le QR code de la page À propos.
 constexpr const char *URL_SOURCE = "https://github.com/emmgr23/rigel-nanokvm-go-firmware";

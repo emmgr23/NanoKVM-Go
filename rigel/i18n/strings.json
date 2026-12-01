@@ -1199,6 +1199,28 @@
    "ru": "Система",
    "uk": "Система",
    "ja": "システム"
+  },
+  "MAJ_DISPO": {
+   "en": "Update available",
+   "fr": "Mise à jour disponible",
+   "es": "Actualización disponible",
+   "zh": "有可用更新",
+   "pt": "Atualização disponível",
+   "de": "Update verfügbar",
+   "ru": "Доступно обновление",
+   "uk": "Доступне оновлення",
+   "ja": "アップデートがあります"
+  },
+  "MAJ_COURT": {
+   "en": "Update",
+   "fr": "Mise à jour",
+   "es": "Actualizar",
+   "zh": "更新",
+   "pt": "Atualizar",
+   "de": "Update",
+   "ru": "Обновить",
+   "uk": "Оновити",
+   "ja": "更新"
   }
  }
 }

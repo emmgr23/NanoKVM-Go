@@ -234,6 +234,14 @@ void controler(lv_obj_t *ecran, const char *page, bool donnees_longues)
 	}
 	for (size_t i = 0; i < feuilles.size(); ++i)
 		for (size_t j = i + 1; j < feuilles.size(); ++j) {
+			auto dans_calque = [](lv_obj_t *o) {
+				for (; o; o = lv_obj_get_parent(o))
+					if (lv_obj_has_flag(o, EST_CALQUE))
+						return true;
+				return false;
+			};
+			if (dans_calque(feuilles[i]) != dans_calque(feuilles[j]))
+				continue;
 			lv_area_t a, b, x;
 			lv_obj_get_coords(feuilles[i], &a);
 			lv_obj_get_coords(feuilles[j], &b);
@@ -333,6 +341,27 @@ lv_obj_t *page_accueil_appareil_en_ligne()
 	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
 	lv_obj_t *s = page_accueil();
 	appareils_choisir({}, MAINTENANT_DEMO);
+	return s;
+}
+// Accueil avec une mise à jour : la notification (première fois), puis la
+// pastille seule.
+lv_obj_t *page_accueil_maj_notif()
+{
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	maj_disponible("0.3.1");
+	lv_obj_t *s = page_accueil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	maj_disponible("");
+	return s;
+}
+lv_obj_t *page_accueil_maj_pastille()
+{
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	maj_disponible("0.3.1");
+	maj_annoncee();
+	lv_obj_t *s = page_accueil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	maj_disponible("");
 	return s;
 }
 lv_obj_t *page_accueil_appareils_hors_ligne()
@@ -743,6 +772,21 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::APPAREILS, "icône d'appareil en haut à droite : Appareils");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::ACCUEIL, "Appareils : la flèche revient à l'accueil");
+	// Mise à jour disponible : notification à la reconstruction de l'accueil,
+	// puis la pastille de la barre d'état.
+	maj_disponible("0.3.1");
+	glisser(220, 120, 60, 120);
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "mise à jour annoncée : retour à l'accueil");
+	toucher(135, 60);
+	verifier(app_ecran() == Ecran::MAJ, "notification « Mise à jour disponible » : Mises à jour");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Mises à jour : la flèche revient à l'accueil");
+	verifier(!maj_a_annoncer(), "la notification ne revient pas pour la même version");
+	toucher(80, 16);
+	verifier(app_ecran() == Ecran::MAJ, "pastille « Mise à jour » de la barre d'état : Mises à jour");
+	toucher(30, 18);
+	maj_disponible("");
 	vers_associer();
 	toucher(30, 18);
 	toucher(30, 18);
@@ -855,6 +899,8 @@ int main(int argc, char **argv)
 			rendre(page_accueil, d, "1_accueil");
 			rendre(page_accueil_appareil_en_ligne, d, "1_accueil_en_ligne");
 			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");
+			rendre(page_accueil_maj_notif, d, "1_accueil_maj_notif");
+			rendre(page_accueil_maj_pastille, d, "1_accueil_maj_pastille");
 			rendre(page_appareils_liste, d, "18_appareils");
 			rendre(page_appareils_vide, d, "18_appareils_vide");
 			rendre(page_appareil_fiche, d, "19_appareil");
