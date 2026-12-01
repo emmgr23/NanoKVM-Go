@@ -6,8 +6,10 @@ import { Tile } from '@/components/rigel/surfaces.tsx';
 
 // Liens de Rigel (01/12), à la place de ceux de Sipeed : dépôt public du
 // firmware, son guide et sa FAQ (docs/ du dépôt, branche main), l'app KVM
-// Remote sur l'App Store, et les tickets du dépôt. Pas de Discord tant que
-// Rigel n'en a pas.
+// Remote sur l'App Store, et Signaler : la page /report.html du boîtier, qui
+// crée la même fiche privée que l'écran Signaler de l'app (journal joint,
+// lisible seulement par l'auteur et Emm). Pas de Discord tant que Rigel
+// n'en a pas.
 const DEPOT = 'https://github.com/emmgr23/rigel-nanokvm-go-firmware';
 
 export const Community = () => {
@@ -42,7 +44,7 @@ export const Community = () => {
       key: 'issue',
       label: t('settings.aboutRigel.issue'),
       icon: <BugIcon size={20} strokeWidth={1.75} />,
-      url: `${DEPOT}/issues`
+      url: '/report.html'
     }
   ];
 

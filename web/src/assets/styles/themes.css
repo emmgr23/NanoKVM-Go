@@ -203,15 +203,19 @@ body {
    en couleur de l'écran du boîtier. */
 :root {
   --rigel-accent: #f5f5f5;
+  --rigel-on-accent: #0a0a0a;
 }
 [data-theme='light'] {
   --rigel-accent: #171717;
+  --rigel-on-accent: #fafafa;
 }
 [data-theme='cyberpunk'] {
   --rigel-accent: #f5ff3d;
+  --rigel-on-accent: #02020a;
 }
 [data-theme='neon'] {
   --rigel-accent: #00e5f0;
+  --rigel-on-accent: #04080b;
 }
 
 /* Marque KVM de la barre de menu, dans tous les thèmes (demande d'Emm le

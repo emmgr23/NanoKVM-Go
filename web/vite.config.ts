@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -146,6 +147,12 @@ export default defineConfig({
     target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     chunkSizeWarningLimit: 1536,
     rolldownOptions: {
+      // Deux pages : l'interface, et Signaler (report.html), qui a sa propre
+      // politique de sécurité côté serveur pour charger le script d'iCloud.
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        report: fileURLToPath(new URL('./report.html', import.meta.url))
+      },
       output: {
         strictExecutionOrder: true,
         codeSplitting: {

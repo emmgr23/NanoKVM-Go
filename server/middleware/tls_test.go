@@ -125,3 +125,50 @@ func TestPermissionsPolicyAllowsSameOriginPictureInPicture(t *testing.T) {
 		t.Fatalf("permissions policy must allow same-origin picture-in-picture: %q", permissionsPolicy)
 	}
 }
+
+// Page Signaler : sa propre politique (script d'iCloud permis, lien gardé
+// avec la fenêtre de connexion d'Apple), et seulement elle.
+func TestSecurityHeadersReportPageOnly(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	router := gin.New()
+	router.Use(SecurityHeaders(), Tls())
+	router.GET("/report.html", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.GET("/", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	get := func(path string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodGet, "https://nanokvm.test"+path, nil)
+		request.TLS = &tls.ConnectionState{}
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		return recorder
+	}
+
+	rep := get("/report.html")
+	if actual := rep.Header().Get("Content-Security-Policy"); actual != reportContentSecurityPolicy {
+		t.Errorf("report CSP = %q", actual)
+	}
+	if !strings.Contains(rep.Header().Get("Content-Security-Policy"), "script-src 'self' https://cdn.apple-cloudkit.com") {
+		t.Error("report page must allow the CloudKit JS script")
+	}
+	if actual := rep.Header().Get("Cross-Origin-Opener-Policy"); actual != "same-origin-allow-popups" {
+		t.Errorf("report COOP = %q", actual)
+	}
+	if actual := rep.Header().Get("Cross-Origin-Embedder-Policy"); actual != "" {
+		t.Errorf("report COEP = %q, want none", actual)
+	}
+	if actual := rep.Header().Get("X-Frame-Options"); actual != "DENY" {
+		t.Errorf("report X-Frame-Options = %q", actual)
+	}
+
+	// L'interface garde la politique stricte, même avec un chemin voisin.
+	for _, path := range []string{"/", "/report.html/x", "/Report.html"} {
+		r := get(path)
+		if actual := r.Header().Get("Content-Security-Policy"); actual != contentSecurityPolicy {
+			t.Errorf("%s CSP = %q, want the strict policy", path, actual)
+		}
+		if actual := r.Header().Get("Cross-Origin-Opener-Policy"); actual != "same-origin" {
+			t.Errorf("%s COOP = %q", path, actual)
+		}
+	}
+}
