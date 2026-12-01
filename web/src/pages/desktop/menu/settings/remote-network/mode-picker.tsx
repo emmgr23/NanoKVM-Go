@@ -1,5 +1,5 @@
-import clsx from 'clsx';
 import type { ComponentType } from 'react';
+import clsx from 'clsx';
 
 export type RemoteNetworkModeOption = {
   id: string;

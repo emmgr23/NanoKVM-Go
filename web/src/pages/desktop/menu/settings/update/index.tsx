@@ -886,9 +886,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
                 ? 'settings.update.queryFailed'
                 : 'settings.update.updateFailedTitle'
             )}
-            subTitle={
-              terminalActionError || (pageStatus === 'query-failed' ? undefined : errMsg)
-            }
+            subTitle={terminalActionError || (pageStatus === 'query-failed' ? undefined : errMsg)}
             extra={[
               <Button
                 key="retry"

@@ -9,6 +9,7 @@ import type { VideoMode as TVideoMode } from '@/types';
 import * as storage from '@/lib/localstorage.ts';
 import { getSupportedVideoModes } from '@/lib/video.ts';
 import { videoModeAtom } from '@/jotai/screen.ts';
+
 import { SettingRow } from './setting-row.tsx';
 
 export const VideoMode = () => {

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext } from 'react';
-import type { InterpolationOptions, i18n as I18n, TOptions } from 'i18next';
+import type { i18n as I18n, InterpolationOptions, TOptions } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type { SupportedLanguage } from '@/i18n/locale.ts';

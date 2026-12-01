@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import * as storage from '@/lib/localstorage.ts';
 import { videoParametersAtom } from '@/jotai/screen.ts';
+
 import { MarkedSlider } from './marked-slider.tsx';
 import { SettingRow } from './setting-row.tsx';
 

@@ -51,7 +51,16 @@ const allowedSameAsEnglish = new Set([
   // tchèque, danois, allemand, hongrois, indonésien, italien, néerlandais et polonais.
   'settings.devices.online',
   // « Cyberpunk » : nom du thème, un genre reconnu tel quel dans ces langues.
-  'settings.appearance.theme.cyberpunk'
+  'settings.appearance.theme.cyberpunk',
+  // Refonte du 01/12 : « FAQ » est le sigle employé tel quel ; « System »,
+  // « Version », « Links », « Guide » et « General » sont les mots justes en
+  // allemand, danois, norvégien, polonais, néerlandais, français ou espagnol.
+  'settings.aboutRigel.faq',
+  'settings.aboutRigel.version',
+  'settings.aboutRigel.links',
+  'settings.aboutRigel.guide',
+  'settings.groups.system',
+  'settings.groups.general'
 ]);
 
 const allowedSameAsEnglishByLanguage = {
@@ -282,6 +291,8 @@ function loadLocaleFiles() {
   const remoteNetworkMessages = loadTsModule(path.join(i18nRoot, 'remote-network.ts'));
   const journalMessages = loadTsModule(path.join(i18nRoot, 'journal.ts'));
   const devicesMessages = loadTsModule(path.join(i18nRoot, 'devices.ts'));
+  const groupMessages = loadTsModule(path.join(i18nRoot, 'settings-groups.ts'));
+  const aboutRigelMessages = loadTsModule(path.join(i18nRoot, 'about-rigel.ts'));
   const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
@@ -342,6 +353,8 @@ function loadLocaleFiles() {
             remoteNetwork: remoteNetworkMessages(language),
             journal: journalMessages(language),
             devices: devicesMessages(language),
+            groups: groupMessages(language),
+            aboutRigel: aboutRigelMessages(language),
             appearance: {
               ...withUpdate.settings.appearance,
               theme: themeMessages(language)

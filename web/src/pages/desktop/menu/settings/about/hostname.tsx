@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import { Button, Input } from 'antd';
-import { ClipboardPenIcon } from 'lucide-react';
+import { ClipboardPenIcon, ServerIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/vm.ts';
@@ -66,8 +66,14 @@ export const Hostname = () => {
 
   return (
     <>
-      <div className="mt-5 flex w-full items-center justify-between">
-        <span>{t('settings.about.hostname')}</span>
+      {/* Carte pleine largeur sous les informations (refonte du 01/12). */}
+      <div className="mt-2.5 box-border flex w-full items-center justify-between gap-3 rounded-xl border border-neutral-700/40 bg-neutral-800/40 px-4 py-3.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-4 shrink-0 items-center justify-center text-neutral-500">
+            <ServerIcon size={16} />
+          </span>
+          <span className="text-[13px] text-neutral-400">{t('settings.about.hostname')}</span>
+        </div>
 
         {hostname ? (
           <>
@@ -84,7 +90,7 @@ export const Hostname = () => {
               </div>
             ) : (
               <div className="flex items-center space-x-2">
-                <span>{hostname}</span>
+                <span className="text-[15px] font-medium text-neutral-100">{hostname}</span>
                 <div
                   className="size-[16px] cursor-pointer text-neutral-500 hover:text-blue-500"
                   onClick={showInput}

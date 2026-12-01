@@ -1,24 +1,51 @@
-import { Divider } from 'antd';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import * as api from '@/api/vm.ts';
+import { normalizeVersion } from '@/lib/version.ts';
+import { KvmWordmark } from '@/components/kvm-wordmark.tsx';
+import { Card, SectionLabel } from '@/components/rigel/surfaces.tsx';
 
 import { Community } from './community.tsx';
 import { Hostname } from './hostname.tsx';
-import { Information } from './information.tsx';
+import { Information, type Info } from './information.tsx';
 
+// À propos refait (01/12) : la marque et la version en tête, les
+// informations en cartes à icône, puis les liens de Rigel. Une seule
+// lecture de /api/vm/info pour l'en-tête et les cartes.
 export const About = () => {
   const { t } = useTranslation();
+  const [information, setInformation] = useState<Info>();
+
+  useEffect(() => {
+    api.getInfo().then((rsp: any) => {
+      if (rsp.code !== 0) {
+        console.log(rsp.msg);
+        return;
+      }
+      setInformation(rsp.data);
+    });
+  }, []);
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <div className="text-base font-bold">{t('settings.about.title')}</div>
-      </div>
-      <Divider className="opacity-50" />
+      <Card className="flex items-center justify-between gap-4 px-5 py-5">
+        <div className="-ml-2">
+          <KvmWordmark height={32} />
+        </div>
+        <div className="text-right">
+          <div className="text-[11.5px] text-neutral-500">{t('settings.aboutRigel.version')}</div>
+          <div className="mt-0.5 font-mono text-[15px] font-medium text-neutral-100">
+            {information ? normalizeVersion(information.application) : '-'}
+          </div>
+        </div>
+      </Card>
 
-      <Information />
+      <SectionLabel>{t('settings.about.information')}</SectionLabel>
+      <Information information={information} />
       <Hostname />
-      <Divider className="opacity-50" />
 
+      <SectionLabel>{t('settings.aboutRigel.links')}</SectionLabel>
       <Community />
     </>
   );

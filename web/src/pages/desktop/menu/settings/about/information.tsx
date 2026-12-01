@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Tooltip } from 'antd';
-import { CircleHelpIcon, EthernetPortIcon, WifiIcon } from 'lucide-react';
+import {
+  CircleHelpIcon,
+  EthernetPortIcon,
+  GlobeIcon,
+  HashIcon,
+  LayersIcon,
+  WifiIcon
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import * as api from '@/api/vm.ts';
-import { normalizeVersion } from '@/lib/version.ts';
+import { InfoCard } from '@/components/rigel/surfaces.tsx';
 
 type IP = {
   name: string;
@@ -13,7 +18,7 @@ type IP = {
   type: string;
 };
 
-type Info = {
+export type Info = {
   image: string;
   ips: IP[];
   mdns: string;
@@ -23,101 +28,59 @@ type Info = {
   arch: string;
 };
 
-export const Information = () => {
+// Libellé avec son aide au survol, comme avant.
+const Help = ({ label, tip }: { label: string; tip: string }) => (
+  <>
+    <span>{label}</span>
+    <Tooltip title={tip} placement="top">
+      <CircleHelpIcon size={12} className="cursor-pointer" />
+    </Tooltip>
+  </>
+);
+
+// Informations du boîtier en cartes, deux par ligne. La version de
+// l'application est en tête de page, elle n'est pas répétée ici.
+export const Information = ({ information }: { information?: Info }) => {
   const { t } = useTranslation();
-
-  const [information, setInformation] = useState<Info>();
-
-  useEffect(() => {
-    api.getInfo().then((rsp: any) => {
-      if (rsp.code !== 0) {
-        console.log(rsp.msg);
-        return;
-      }
-
-      setInformation(rsp.data);
-    });
-  }, []);
+  const ips = information?.ips ?? [];
+  const wireless = ips.length > 0 && ips[0].type === 'Wireless';
 
   return (
-    <>
-      <div className="text-neutral-400">{t('settings.about.information')}</div>
-
-      <div className="mt-5 flex w-full flex-col space-y-5">
-        {/* IP list */}
-        <div className="flex w-full items-start justify-between">
-          <span>{t('settings.about.ip')}</span>
-          {information?.ips && information.ips.length > 0 ? (
-            <div className="flex flex-col justify-end space-y-1">
-              {information.ips.map((ip) => (
-                <div key={ip.addr} className="flex items-center justify-end space-x-2">
-                  <span>{ip.addr}</span>
-                  <div className="size-[16px] text-neutral-500">
-                    {ip.type === 'Wireless' ? (
-                      <WifiIcon size={16} />
-                    ) : (
-                      <EthernetPortIcon size={16} />
-                    )}
-                  </div>
-                </div>
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <InfoCard
+        icon={wireless ? <WifiIcon size={16} /> : <EthernetPortIcon size={16} />}
+        label={t('settings.about.ip')}
+        value={
+          ips.length > 0 ? (
+            <div className="flex flex-col">
+              {ips.map((ip) => (
+                <span key={ip.addr} className="font-mono text-[14px]">
+                  {ip.addr}
+                </span>
               ))}
             </div>
           ) : (
-            <span>-</span>
-          )}
-        </div>
-
-        {/* mDNS */}
-        {!!information?.mdns && (
-          <div className="flex w-full items-center justify-between">
-            <span>{t('settings.about.mdns')}</span>
-            <span>{information.mdns}</span>
-          </div>
-        )}
-
-        {/* image version */}
-        <div className="flex w-full items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span>{t('settings.about.image')}</span>
-            <Tooltip
-              title={t('settings.about.imageTip')}
-              className="cursor-pointer text-neutral-500"
-              placement="right"
-            >
-              <CircleHelpIcon size={15} />
-            </Tooltip>
-          </div>
-
-          <span>{information ? information.image : '-'}</span>
-        </div>
-
-        {/* application version */}
-        <div className="flex w-full items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span>{t('settings.about.application')}</span>
-            <Tooltip
-              title={t('settings.about.applicationTip')}
-              className="cursor-pointer text-neutral-500"
-              placement="right"
-            >
-              <CircleHelpIcon size={15} />
-            </Tooltip>
-          </div>
-
-          <span>{information ? normalizeVersion(information.application) : '-'}</span>
-        </div>
-
-        {/* device number （product number） */}
-        {!!information?.pn && (
-          <div className="flex w-full items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <span>{t('settings.about.device_number')}</span>
-            </div>
-
-            <span>{information.pn ? information.pn : '-'}</span>
-          </div>
-        )}
-      </div>
-    </>
+            '-'
+          )
+        }
+      />
+      <InfoCard
+        icon={<GlobeIcon size={16} />}
+        label={t('settings.about.mdns')}
+        value={information?.mdns || '-'}
+      />
+      <InfoCard
+        icon={<LayersIcon size={16} />}
+        label={<Help label={t('settings.about.image')} tip={t('settings.about.imageTip')} />}
+        value={information ? information.image : '-'}
+      />
+      {!!information?.pn && (
+        <InfoCard
+          icon={<HashIcon size={16} />}
+          label={t('settings.about.device_number')}
+          value={information.pn}
+        />
+      )}
+    </div>
   );
 };

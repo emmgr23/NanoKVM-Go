@@ -198,6 +198,22 @@ body {
   background: rgb(242 230 0 / 0.35);
 }
 
+/* Couleur d'accent de l'interface refaite (01/12) : celle de la face de la
+   marque KVM de chaque thème, pour les icônes des tuiles, comme les titres
+   en couleur de l'écran du boîtier. */
+:root {
+  --rigel-accent: #f5f5f5;
+}
+[data-theme='light'] {
+  --rigel-accent: #171717;
+}
+[data-theme='cyberpunk'] {
+  --rigel-accent: #f5ff3d;
+}
+[data-theme='neon'] {
+  --rigel-accent: #00e5f0;
+}
+
 /* Marque KVM de la barre de menu, dans tous les thèmes (demande d'Emm le
    30/11) : face, ombre décalée et fines rayures aux couleurs de chaque thème.
    Choix d'Emm le 30/11 : sombre blanc, clair foncé, cyberpunk jaune, néon

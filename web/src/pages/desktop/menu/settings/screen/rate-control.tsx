@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/stream.ts';
 import * as storage from '@/lib/localstorage.ts';
 import { videoParametersAtom } from '@/jotai/screen.ts';
+
 import { SettingRow } from './setting-row.tsx';
 
 const rateControlModes = [

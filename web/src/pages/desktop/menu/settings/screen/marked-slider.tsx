@@ -14,7 +14,14 @@ type MarkedSliderProps = Omit<SliderSingleProps, 'marks' | 'range'> & {
 
 // Renders endpoint values below the rail in mobile portrait so long labels such as
 // "20000" cannot be clipped by the page edge; desktop keeps the built-in antd marks.
-export const MarkedSlider = ({ min, max, minLabel, maxLabel, className, ...sliderProps }: MarkedSliderProps) => {
+export const MarkedSlider = ({
+  min,
+  max,
+  minLabel,
+  maxLabel,
+  className,
+  ...sliderProps
+}: MarkedSliderProps) => {
   const { isMobilePortrait } = useResponsiveDevice();
 
   if (!isMobilePortrait) {

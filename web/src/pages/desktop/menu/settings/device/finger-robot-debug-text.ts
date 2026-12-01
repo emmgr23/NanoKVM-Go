@@ -531,8 +531,7 @@ export const fingerRobotDebugText: Record<SupportedLanguage, FingerRobotDebugTex
     warning:
       'Ez a panel közvetlenül vezérli az ujjrobotot. Az értékek piszkozatok maradnak, amíg meg nem nyomja a Teszt indítása gombot.',
     unavailable: 'Az ujjrobot nem érhető el.',
-    reconnecting:
-      'A kapcsolat újraellenőrzése. A Visszaállítás gombbal azonnal újrapróbálkozhat.',
+    reconnecting: 'A kapcsolat újraellenőrzése. A Visszaállítás gombbal azonnal újrapróbálkozhat.',
     releasePoint: 'Felengedési pont',
     pressPoint: 'Nyomási pont',
     count: 'Nyomások száma',
@@ -569,8 +568,7 @@ export const fingerRobotDebugText: Record<SupportedLanguage, FingerRobotDebugTex
     warning:
       'Bảng này điều khiển robot ngón tay trực tiếp. Các giá trị chỉ là bản nháp cho đến khi nhấn Bắt đầu kiểm tra.',
     unavailable: 'Robot ngón tay không khả dụng.',
-    reconnecting:
-      'Đang kiểm tra lại kết nối. Bạn cũng có thể dùng Đặt lại để thử lại ngay.',
+    reconnecting: 'Đang kiểm tra lại kết nối. Bạn cũng có thể dùng Đặt lại để thử lại ngay.',
     releasePoint: 'Điểm nhả',
     pressPoint: 'Điểm nhấn',
     count: 'Số lần nhấn',
@@ -604,8 +602,7 @@ export const fingerRobotDebugText: Record<SupportedLanguage, FingerRobotDebugTex
   },
   ja: {
     title: 'エンジニアリングデバッグモード',
-    warning:
-      'このパネルは指ロボットを直接駆動します。テスト開始を押すまで、値は下書きのままです。',
+    warning: 'このパネルは指ロボットを直接駆動します。テスト開始を押すまで、値は下書きのままです。',
     unavailable: '指ロボットは利用できません。',
     reconnecting: '接続を再確認しています。リセットですぐに再試行することもできます。',
     releasePoint: 'リリース点',
@@ -755,8 +752,7 @@ export const fingerRobotDebugText: Record<SupportedLanguage, FingerRobotDebugTex
   },
   th: {
     title: 'โหมดดีบักทางวิศวกรรม',
-    warning:
-      'แผงนี้ขับเคลื่อนหุ่นยนต์นิ้วโดยตรง ค่าจะยังคงเป็นแบบร่างจนกว่าจะกดเริ่มการทดสอบ',
+    warning: 'แผงนี้ขับเคลื่อนหุ่นยนต์นิ้วโดยตรง ค่าจะยังคงเป็นแบบร่างจนกว่าจะกดเริ่มการทดสอบ',
     unavailable: 'หุ่นยนต์นิ้วไม่พร้อมใช้งาน',
     reconnecting: 'กำลังตรวจสอบการเชื่อมต่ออีกครั้ง คุณสามารถใช้รีเซ็ตเพื่อลองใหม่ได้ทันที',
     releasePoint: 'จุดปล่อย',

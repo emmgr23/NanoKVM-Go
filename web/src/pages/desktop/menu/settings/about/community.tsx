@@ -1,55 +1,56 @@
-import { DiscordOutlined, GithubOutlined, XOutlined } from '@ant-design/icons';
-import { BookOpenIcon, MessageCircleQuestionIcon } from 'lucide-react';
+import { GithubOutlined } from '@ant-design/icons';
+import { BookOpenIcon, BugIcon, MessageCircleQuestionIcon, SmartphoneIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { Tile } from '@/components/rigel/surfaces.tsx';
+
+// Liens de Rigel (01/12), à la place de ceux de Sipeed : dépôt public du
+// firmware, son guide et sa FAQ (docs/ du dépôt, branche main), l'app KVM
+// Remote sur l'App Store, et les tickets du dépôt. Pas de Discord tant que
+// Rigel n'en a pas.
+const DEPOT = 'https://github.com/emmgr23/rigel-nanokvm-go-firmware';
 
 export const Community = () => {
   const { t } = useTranslation();
 
-  const communities = [
+  const links = [
     {
-      name: 'Document',
-      icon: <BookOpenIcon size={24} />,
-      url: 'https://wiki.sipeed.com/nanokvmgo'
+      key: 'github',
+      label: 'GitHub',
+      icon: <GithubOutlined style={{ fontSize: 20 }} />,
+      url: DEPOT
     },
     {
-      name: 'GitHub',
-      icon: <GithubOutlined style={{ fontSize: '20px' }} width={24} height={24} />,
-      url: 'https://github.com/sipeed/NanoKVM-Go'
+      key: 'guide',
+      label: t('settings.aboutRigel.guide'),
+      icon: <BookOpenIcon size={20} strokeWidth={1.75} />,
+      url: `${DEPOT}/blob/main/docs/USER_GUIDE.md`
     },
     {
-      name: 'X',
-      icon: <XOutlined style={{ fontSize: '20px' }} width={24} height={24} />,
-      url: 'https://x.com/SipeedIO'
+      key: 'faq',
+      label: t('settings.aboutRigel.faq'),
+      icon: <MessageCircleQuestionIcon size={20} strokeWidth={1.75} />,
+      url: `${DEPOT}/blob/main/docs/FAQ.md`
     },
     {
-      name: 'Discord',
-      icon: <DiscordOutlined style={{ fontSize: '20px' }} width={24} height={24} />,
-      url: 'https://discord.gg/V4sAZ9XWpN'
+      key: 'app',
+      label: 'KVM Remote',
+      icon: <SmartphoneIcon size={20} strokeWidth={1.75} />,
+      url: 'https://apps.apple.com/us/app/kvm/id6825457720'
     },
     {
-      name: 'FAQ',
-      icon: <MessageCircleQuestionIcon size={24} />,
-      url: 'https://wiki.sipeed.com/hardware/en/kvm/NanoKVM_Go/faq.html'
+      key: 'issue',
+      label: t('settings.aboutRigel.issue'),
+      icon: <BugIcon size={20} strokeWidth={1.75} />,
+      url: `${DEPOT}/issues`
     }
   ];
 
   return (
-    <>
-      <div className="text-neutral-400">{t('settings.about.community')}</div>
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        {communities.map((community) => (
-          <a
-            key={community.name}
-            className="flex h-[64px] w-[80px] flex-col items-center justify-center space-y-2 rounded-lg text-neutral-300 outline outline-1 outline-neutral-800 hover:bg-neutral-800 hover:text-white focus:bg-neutral-800 md:h-[72px] md:w-[100px]"
-            href={community.url}
-            target="_blank"
-          >
-            {community.icon}
-            <span className="text-xs">{community.name}</span>
-          </a>
-        ))}
-      </div>
-    </>
+    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+      {links.map((link) => (
+        <Tile key={link.key} icon={link.icon} label={link.label} href={link.url} />
+      ))}
+    </div>
   );
 };

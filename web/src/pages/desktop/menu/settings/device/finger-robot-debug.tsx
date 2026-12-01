@@ -284,13 +284,7 @@ export const FingerRobotDebug = () => {
 
       <div className="space-y-4 p-4">
         <Alert type="warning" showIcon message={text.warning} />
-        {!debugData.available && (
-          <Alert
-            type="warning"
-            showIcon
-            message={text.unavailable}
-          />
-        )}
+        {!debugData.available && <Alert type="warning" showIcon message={text.unavailable} />}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DebugNumberInput

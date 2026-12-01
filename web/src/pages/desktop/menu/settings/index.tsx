@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Modal, Tooltip } from 'antd';
 import clsx from 'clsx';
 import { useAtom, useSetAtom, useStore } from 'jotai';
@@ -6,6 +6,7 @@ import {
   ArrowLeftIcon,
   BadgeInfoIcon,
   BotIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   CircleArrowUpIcon,
   MonitorIcon,
@@ -22,6 +23,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/application.ts';
+import * as rigelApi from '@/api/rigel.ts';
 import * as ls from '@/lib/localstorage.ts';
 import { isMockedDevelopment } from '@/lib/runtime-mode.ts';
 import { isNewerVersion } from '@/lib/version.ts';
@@ -34,6 +36,7 @@ import {
   type SettingTab
 } from '@/jotai/settings.ts';
 import { useResponsiveDevice } from '@/hooks/useResponsiveDevice.ts';
+import { SectionLabel, Tile } from '@/components/rigel/surfaces.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 import { ScrollArea } from '@/components/ui/scroll-area.tsx';
 
@@ -70,38 +73,59 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   const [isLocked, setIsLocked] = useState(false);
 
   const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
+  // Accueil des Réglages en tuiles (refonte du 01/12), comme l'écran du
+  // boîtier ; une tuile ouvre sa page. Un lien direct vers un onglet (mode
+  // démo, ou un autre écran qui choisit l'onglet) ouvre la page tout de suite.
+  const [onHome, setOnHome] = useState(() => !window.location.hash.includes('mockTarget='));
+  const previousTab = useRef(settingTab);
+  useEffect(() => {
+    if (previousTab.current !== settingTab) setOnHome(false);
+    previousTab.current = settingTab;
+  }, [settingTab]);
+  // Point vert sur Appareils associés quand l'un d'eux est en ligne.
+  const [deviceOnline, setDeviceOnline] = useState(false);
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    rigelApi
+      .getDevices()
+      .then((rsp: any) => {
+        const list: Array<{ online: boolean }> = rsp?.data?.devices ?? [];
+        setDeviceOnline(rsp?.code === 0 && list.some((d) => d.online));
+      })
+      .catch(() => setDeviceOnline(false));
+  }, [isSettingsOpen]);
   const tabs: Array<{ id: SettingTab; icon: ReactNode; component: ReactNode }> = [
-    { id: 'about', icon: <BadgeInfoIcon size={15} strokeWidth={1.75} />, component: <About /> },
+    { id: 'about', icon: <BadgeInfoIcon size={22} strokeWidth={1.6} />, component: <About /> },
     {
       id: 'appearance',
-      icon: <PaletteIcon size={15} strokeWidth={1.75} />,
+      icon: <PaletteIcon size={22} strokeWidth={1.6} />,
       component: <Appearance />
     },
-    { id: 'screen', icon: <MonitorIcon size={15} strokeWidth={1.75} />, component: <Screen /> },
-    { id: 'device', icon: <SmartphoneIcon size={15} strokeWidth={1.75} />, component: <Device /> },
-    { id: 'ai', icon: <BotIcon size={15} strokeWidth={1.75} />, component: <AI /> },
-    { id: 'apps', icon: <PackageIcon size={15} strokeWidth={1.75} />, component: <Apps /> },
+    { id: 'screen', icon: <MonitorIcon size={22} strokeWidth={1.6} />, component: <Screen /> },
+    { id: 'device', icon: <SmartphoneIcon size={22} strokeWidth={1.6} />, component: <Device /> },
+    { id: 'ai', icon: <BotIcon size={22} strokeWidth={1.6} />, component: <AI /> },
+    { id: 'apps', icon: <PackageIcon size={22} strokeWidth={1.6} />, component: <Apps /> },
     {
       id: 'remoteNetwork',
-      icon: <NetworkIcon size={15} strokeWidth={1.75} />,
+      icon: <NetworkIcon size={22} strokeWidth={1.6} />,
       component: <RemoteNetwork setIsLocked={setIsLocked} />
     },
     {
       id: 'update',
-      icon: <CircleArrowUpIcon size={15} strokeWidth={1.75} />,
+      icon: <CircleArrowUpIcon size={22} strokeWidth={1.6} />,
       component: <Update setIsLocked={setIsLocked} />
     },
     {
       id: 'devices',
-      icon: <TabletSmartphoneIcon size={15} strokeWidth={1.75} />,
+      icon: <TabletSmartphoneIcon size={22} strokeWidth={1.6} />,
       component: <Devices />
     },
     {
       id: 'journal',
-      icon: <ScrollTextIcon size={15} strokeWidth={1.75} />,
+      icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
       component: <Journal />
     },
-    { id: 'account', icon: <UserRoundIcon size={15} strokeWidth={1.75} />, component: <Account /> }
+    { id: 'account', icon: <UserRoundIcon size={22} strokeWidth={1.6} />, component: <Account /> }
   ];
 
   useEffect(() => {
@@ -143,6 +167,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     }
 
     setSettingTab(tab);
+    setOnHome(false);
 
     if (isUpdateAvailable && tab === 'update') {
       setIsUpdateAvailable(false);
@@ -159,6 +184,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   }
 
   function openModal() {
+    setOnHome(true);
     setIsSettingsOpen(true);
     setIsMobileDetailOpen(false);
     setIsKeyboardEnable(false);
@@ -221,64 +247,63 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       footer={null}
       destroyOnHidden={true}
       onCancel={closeModal}
-      style={{ maxWidth: '1080px' }}
+      style={{ maxWidth: '820px' }}
       styles={{ content: { padding: 0 } }}
     >
-      {/* Refonte du 01/12 : menu rangé en quatre groupes, largeur fixe de
-          232 px (le quart de la fenêtre écrasait les libellés à 1080 px), et
-          contenu centré sur 640 px, la largeur de lecture confortable d'une
-          ligne de réglage avec son contrôle à droite. */}
-      <div className="flex h-[min(80vh,720px)] overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
-        <aside className="flex w-[232px] shrink-0 flex-col border-r border-neutral-700/50 bg-neutral-800/40">
-          <div className="px-5 pb-3 pt-6 text-[15px] font-semibold tracking-tight text-neutral-100">
-            {t('settings.title')}
-          </div>
-          <ScrollArea className="min-h-0 flex-1">
-            <nav className="space-y-5 px-3 pb-6 pt-2" aria-label={t('settings.title')}>
+      {/* Refonte du 01/12 : accueil en tuiles à icône rangées en quatre
+          groupes, comme les Réglages de l'écran du boîtier ; une tuile ouvre
+          sa page, avec un retour en haut à gauche. Contenu centré sur 680 px,
+          quatre tuiles de 160 px par ligne. */}
+      <div className="flex h-[min(80vh,720px)] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
+        {onHome ? (
+          <ScrollArea className="h-full min-h-0 flex-1">
+            <div className="mx-auto box-border w-full max-w-[680px] px-8 pb-10 pt-8">
+              <div className="mb-6 text-[19px] font-semibold tracking-tight text-neutral-50">
+                {t('settings.title')}
+              </div>
               {groupedTabs.map((group) => (
-                <div key={group.id}>
-                  <div className="px-2 pb-1.5 text-[11px] font-medium text-neutral-500">
-                    {t(`settings.groups.${group.id}`)}
-                  </div>
-                  <div className="space-y-px">
-                    {group.tabs.map((tab) => {
-                      const selected = tab.id === settingTab;
-                      return (
-                        <ButtonBase
-                          key={tab.id}
-                          aria-current={selected ? 'page' : undefined}
-                          className={clsx(
-                            'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors duration-100',
-                            selected
-                              ? 'bg-neutral-700/60 font-medium text-neutral-50'
-                              : 'text-neutral-400 hover:bg-neutral-700/30 hover:text-neutral-200'
-                          )}
-                          onClick={() => changeTab(tab.id)}
-                        >
-                          <span
-                            className={clsx(
-                              'flex size-4 shrink-0 items-center justify-center',
-                              selected ? 'text-neutral-200' : 'text-neutral-500'
-                            )}
-                          >
-                            {tab.icon}
-                          </span>
-                          {renderTabTitle(tab, 'min-w-0 truncate')}
-                        </ButtonBase>
-                      );
-                    })}
+                <div key={group.id} className="[&:first-of-type>div:first-child]:mt-0">
+                  <SectionLabel>{t(`settings.groups.${group.id}`)}</SectionLabel>
+                  <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4">
+                    {group.tabs.map((tab) => (
+                      <Tile
+                        key={tab.id}
+                        icon={tab.icon}
+                        label={t(`settings.${tab.id}.title`)}
+                        dot={
+                          tab.id === 'update' && isUpdateAvailable
+                            ? 'blue'
+                            : tab.id === 'devices' && deviceOnline
+                              ? 'green'
+                              : undefined
+                        }
+                        onClick={() => changeTab(tab.id)}
+                      />
+                    ))}
                   </div>
                 </div>
               ))}
-            </nav>
+            </div>
           </ScrollArea>
-        </aside>
-
-        <ScrollArea className="h-full min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-[640px] px-8 pb-12 pt-10">
-            <>{activeTab.component}</>
-          </div>
-        </ScrollArea>
+        ) : (
+          <>
+            <div className="flex h-12 shrink-0 items-center px-3">
+              <ButtonBase
+                className="flex h-8 items-center gap-1 rounded-md pl-1 pr-2.5 text-[13px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
+                onClick={() => !isLocked && setOnHome(true)}
+                disabled={isLocked}
+              >
+                <ChevronLeftIcon size={17} aria-hidden="true" />
+                <span>{t('settings.title')}</span>
+              </ButtonBase>
+            </div>
+            <ScrollArea className="h-full min-h-0 flex-1">
+              <div className="mx-auto box-border w-full max-w-[680px] px-8 pb-12 pt-2">
+                <>{activeTab.component}</>
+              </div>
+            </ScrollArea>
+          </>
+        )}
       </div>
     </Modal>
   );
@@ -351,7 +376,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center text-neutral-300"
+                    className="flex size-8 shrink-0 items-center justify-center text-neutral-300 [&_svg]:size-[18px]"
                   >
                     {tab.icon}
                   </span>
