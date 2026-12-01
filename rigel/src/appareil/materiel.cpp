@@ -177,6 +177,65 @@ bool appareils_fichier(const char *chemin, long long maintenant, std::vector<App
 	return true;
 }
 
+std::string modele_depuis(const std::string &efuse, long long memoire_ko)
+{
+	if (efuse.rfind("NanoKVM-Go-Plus", 0) == 0)
+		return "NanoKVM Go+";
+	if (efuse.rfind("NanoKVM-Go[", 0) == 0)
+		return "NanoKVM Go";
+	// Seuil à mi-chemin : 384 Mo entre 256 et 512. MemTotal est un peu sous la
+	// taille de la puce (noyau, mémoire réservée), jamais au-dessus.
+	constexpr long long SEUIL_GO_PLUS_KO = 384 * 1024;
+	if (memoire_ko <= 0)
+		return "";
+	return memoire_ko > SEUIL_GO_PLUS_KO ? "NanoKVM Go+" : "NanoKVM Go";
+}
+
+std::string version_image(const std::string &contenu)
+{
+	std::string v = contenu;
+	while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' '))
+		v.pop_back();
+	const size_t tiret = v.rfind('-');
+	if (tiret != std::string::npos)
+		v = v.substr(tiret + 1);
+	return v;
+}
+
+std::string modele_lire(std::string &efuse_brut, long long &memoire_ko)
+{
+	efuse_brut.clear();
+	if (FILE *p = popen("ax_efuse_tool --str-get 2>/dev/null", "r")) {
+		char b[128];
+		while (std::fgets(b, sizeof b, p))
+			efuse_brut += b;
+		pclose(p);
+	}
+	while (!efuse_brut.empty() && (efuse_brut.back() == '\n' || efuse_brut.back() == ' '))
+		efuse_brut.pop_back();
+	memoire_ko = 0;
+	if (FILE *f = std::fopen("/proc/meminfo", "r")) {
+		char ligne[128];
+		while (std::fgets(ligne, sizeof ligne, f))
+			if (std::sscanf(ligne, "MemTotal: %lld kB", &memoire_ko) == 1)
+				break;
+		std::fclose(f);
+	}
+	return modele_depuis(efuse_brut, memoire_ko);
+}
+
+std::string systeme_lire()
+{
+	std::string contenu;
+	if (FILE *f = std::fopen("/boot/ver", "r")) {
+		char b[128];
+		while (std::fgets(b, sizeof b, f))
+			contenu += b;
+		std::fclose(f);
+	}
+	return version_image(contenu);
+}
+
 bool appareil_oublier(const char *dossier, const std::string &id)
 {
 	// Id du serveur : 16 chiffres hexadécimaux (8 octets). Rien d'autre ne

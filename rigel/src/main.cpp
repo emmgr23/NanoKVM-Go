@@ -293,6 +293,13 @@ std::vector<Appli> applis_demo()
 		a.insert(a.begin() + 1, { "longue", "Application au nom vraiment beaucoup trop long pour la ligne", "" });
 	return a;
 }
+// Page À propos : modèle et système mesurés sur le Go+ d'Emm (page web du
+// boîtier, 01/12 : image v1.0.10).
+lv_obj_t *page_a_propos_demo()
+{
+	boitier_afficher("NanoKVM Go+", "v1.0.10");
+	return page_a_propos();
+}
 // Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.
 lv_obj_t *page_ecran_fuseau()
 {
@@ -862,7 +869,7 @@ int main(int argc, char **argv)
 			rendre(page_langue_fin, d, "8_langue_fin");
 			rendre(page_maj, d, "9_mises_a_jour");
 			rendre(page_ecran, d, "10_ecran");
-			rendre(page_a_propos, d, "11_a_propos");
+			rendre(page_a_propos_demo, d, "11_a_propos");
 			rendre(page_basculer, d, "12_basculer");
 			rendre(page_reinitialiser, d, "13_reinitialiser");
 			rendre(page_reinit_en_cours, d, "13_reinit_en_cours");

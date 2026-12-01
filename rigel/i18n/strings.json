@@ -1177,6 +1177,28 @@
    "ru": "Забыть",
    "uk": "Забути",
    "ja": "解除"
+  },
+  "MODELE": {
+   "en": "Model",
+   "fr": "Modèle",
+   "es": "Modelo",
+   "zh": "型号",
+   "pt": "Modelo",
+   "de": "Modell",
+   "ru": "Модель",
+   "uk": "Модель",
+   "ja": "モデル"
+  },
+  "SYSTEME": {
+   "en": "System",
+   "fr": "Système",
+   "es": "Sistema",
+   "zh": "系统",
+   "pt": "Sistema",
+   "de": "System",
+   "ru": "Система",
+   "uk": "Система",
+   "ja": "システム"
   }
  }
 }

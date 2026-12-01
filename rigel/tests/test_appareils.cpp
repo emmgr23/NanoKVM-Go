@@ -43,6 +43,15 @@ int main()
 	verifier(!materiel::appareil_oublier(oublis.c_str(), "../../etc/passwd"), "id malformé refusé");
 	verifier(!materiel::appareil_oublier(oublis.c_str(), "A1B2C3D4E5F60718"), "majuscules refusées (le serveur écrit en minuscules)");
 
+	// Modèle : préfixe de l'efuse (format de server/config/hardware.go), sinon mémoire.
+	verifier(materiel::modele_depuis("NanoKVM-Go-Plus[A]NibLA01B5", 0) == "NanoKVM Go+", "efuse Go+");
+	verifier(materiel::modele_depuis("NanoKVM-Go[A]NibLA01B5", 999999) == "NanoKVM Go", "efuse Go, la mémoire ne compte pas");
+	verifier(materiel::modele_depuis("[A]NibLA01B5", 480000) == "NanoKVM Go+", "sans préfixe, 480 Mo : Go+");
+	verifier(materiel::modele_depuis("", 240000) == "NanoKVM Go", "sans efuse, 240 Mo : Go");
+	verifier(materiel::modele_depuis("", 0).empty(), "rien de lisible : inconnu");
+	verifier(materiel::version_image("NanoKVM-Go-v1.0.10\n") == "v1.0.10", "version de l'image");
+	verifier(materiel::version_image("").empty(), "/boot/ver absent");
+
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)
 		std::printf("dossier temporaire non effacé : %s\n", dossier.c_str());
 	std::printf("%s\n", g_echecs ? "ÉCHECS" : "tout est bon");

@@ -915,6 +915,16 @@ int main(int argc, char **argv)
 		donnees_choisir(Donnees { "macOS 27", "MacBook Pro", "192.168.1.42", "brew upgrade --cask obs", "Maison-5G",
 					  nullptr });
 	else {
+		std::string efuse;
+		long long memoire_ko = 0;
+		const std::string modele = materiel::modele_lire(efuse, memoire_ko);
+		const std::string systeme = materiel::systeme_lire();
+		boitier_afficher(modele, systeme);
+		// Mesure du 01/12 : le préfixe de l'efuse d'un Go simple n'est pas
+		// encore connu ; on n'en écrit que 15 signes, la longueur de « NanoKVM-Go-Plus ».
+		journal(Niveau::INFO, "boitier", "model %s (efuse prefix \"%.15s\", MemTotal %lld kB), image %s",
+			modele.empty() ? "unknown" : modele.c_str(), efuse.c_str(), memoire_ko,
+			systeme.empty() ? "unknown" : systeme.c_str());
 		appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
 		donnees_choisir(materiel::donnees(etat));
 	}

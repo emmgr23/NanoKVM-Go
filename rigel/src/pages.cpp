@@ -108,6 +108,12 @@ void ecran_defiler_bas()
 		lv_obj_scroll_to_y(g_zone_ecran, LV_COORD_MAX, LV_ANIM_OFF);
 }
 
+std::string g_modele, g_systeme;
+void boitier_afficher(const std::string &modele, const std::string &systeme)
+{
+	g_modele = modele;
+	g_systeme = systeme;
+}
 void fuseau_afficher(bool automatique, const std::string &zone)
 {
 	g_fuseau_auto = automatique;
@@ -1317,7 +1323,41 @@ lv_obj_t *page_a_propos()
 	en_tete(s, tr(T::A_PROPOS));
 	const int32_t w = W - 2 * MARGE;
 
-	lv_obj_t *c = boite(s, MARGE, 38, w, 170, surface(), RAYON);
+	// Zone qui défile sous l'en-tête (y 32 à H) : les informations d'abord,
+	// le QR du code source dessous. Les deux cartes font 116 + 8 + 170 px,
+	// plus que les 208 px de l'écran en paysage. Positions en y absolu, la
+	// zone retire ses 32 px.
+	const int32_t y0 = 32;
+	lv_obj_t *z = lv_obj_create(s);
+	lv_obj_remove_style_all(z);
+	lv_obj_set_pos(z, 0, y0);
+	lv_obj_set_size(z, W, H - y0);
+	lv_obj_add_flag(z, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(z, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(z, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_pad_bottom(z, 12, 0);
+
+	// Trois lignes de 36 px : libellé à gauche, valeur à droite, filet entre
+	// elles. 13 px centrés : décalage (36 - 16) / 2 = 10.
+	const struct {
+		const char *nom, *valeur;
+	} infos[3] = {
+		{ "Rigel", VERSION_RIGEL },
+		{ tr(T::MODELE), g_modele.empty() ? "-" : g_modele.c_str() },
+		{ tr(T::SYSTEME), g_systeme.empty() ? "-" : g_systeme.c_str() },
+	};
+	lv_obj_t *ci = boite(z, MARGE, 38 - y0, w, 3 * 36 + 8, surface(), RAYON);
+	for (int i = 0; i < 3; ++i) {
+		const int32_t y = 4 + i * 36;
+		texte_(ci, infos[i].nom, F_500_12(), texte2(), 14, y + 10);
+		lv_obj_t *v = texte_(ci, infos[i].valeur, F_600_13(), texte(), 0, y + 9);
+		lv_obj_update_layout(v);
+		lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
+		if (i < 2)
+			boite(ci, 14, y + 35, w - 28, 1, filet(), 0);
+	}
+
+	lv_obj_t *c = boite(z, MARGE, 38 - y0 + 3 * 36 + 8 + 8, w, 170, surface(), RAYON);
 	// Même QR que la page Associer : 104 px dans un carré blanc de 120.
 	lv_obj_t *fondqr = boite(c, 12, 12, 120, 120, lv_color_hex(0xFFFFFF), 12);
 	lv_obj_t *qr = lv_qrcode_create(fondqr);
@@ -1328,11 +1368,10 @@ lv_obj_t *page_a_propos()
 	lv_obj_set_pos(qr, 8, 8);
 	texte_(c, tr(T::SCANNER_SOURCE), F_500_11(), texte3(), 12, 142);
 
+	// La version est dans la carte du dessus : ici le nom et la licence.
 	texte_(c, "Rigel", F_600_18(), texte(), 144, 12);
-	texte_(c, tr(T::VERSION), F_500_11(), texte3(), 144, 44);
-	texte_(c, VERSION_RIGEL, F_600_13(), texte(), 144, 60);
-	texte_(c, tr(T::LICENCE), F_500_11(), texte3(), 144, 88);
-	texte_(c, "GPL-3.0", F_600_13(), texte(), 144, 104);
+	texte_(c, tr(T::LICENCE), F_500_11(), texte3(), 144, 44);
+	texte_(c, "GPL-3.0", F_600_13(), texte(), 144, 60);
 	return s;
 }
 

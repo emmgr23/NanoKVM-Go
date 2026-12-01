@@ -40,6 +40,18 @@ Etat lire();
 // appareil : « id<TAB>type<TAB>associé<TAB>vu<TAB>nom », dates en secondes
 // Unix. Faux si le fichier manque (aucun appareil associé).
 bool appareils_fichier(const char *chemin, long long maintenant, std::vector<Appareil> &liste);
+// Modèle du boîtier. Le numéro gravé dans la puce (« ax_efuse_tool --str-get »)
+// commence par « NanoKVM-Go-Plus[A] » sur un Go+ (format relevé dans
+// server/config/hardware.go de Sipeed) ; sinon, la mémoire décide : 512 Mo sur
+// un Go+, 256 Mo sur un Go (fiche technique de Sipeed). `efuse` : sortie brute
+// de l'outil, `memoire_ko` : MemTotal de /proc/meminfo (0 si illisible).
+std::string modele_depuis(const std::string &efuse, long long memoire_ko);
+// Version de l'image de Sipeed : dernier morceau après « - » de /boot/ver,
+// comme la page web (server/service/vm/info.go) ; vide si le fichier manque.
+std::string version_image(const std::string &contenu);
+// Lectures sur le boîtier ; `efuse_brut` et `memoire_ko` sont rendus pour le journal.
+std::string modele_lire(std::string &efuse_brut, long long &memoire_ko);
+std::string systeme_lire();
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);

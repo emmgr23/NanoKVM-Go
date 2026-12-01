@@ -85,6 +85,9 @@ long long appareils_maintenant();
 const std::vector<Appli> &applis();
 // Fuseau horaire montré par la page Écran : mode et nom (Europe/Lisbon).
 void fuseau_afficher(bool automatique, const std::string &zone);
+// Page À propos : modèle du boîtier (« NanoKVM Go+ ») et version du système
+// de Sipeed (/boot/ver, « v1.0.10 ») ; vides : « - ».
+void boitier_afficher(const std::string &modele, const std::string &systeme);
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
 // Page KVM Remote : code d'appairage en cours (vide : QR de l'App Store).
