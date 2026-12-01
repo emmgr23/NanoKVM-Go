@@ -53,3 +53,16 @@ export function getDevices() {
 export function forgetDevice(id: string) {
   return http.post('/api/rigel/devices/forget', { id });
 }
+
+// Autorité du boîtier (service/rigel/certificat.go) : à installer une fois
+// sur le Mac pour que le navigateur ne montre plus d'avertissement.
+export type BoxCertificate = {
+  pem: string;
+  sha256: string; // hexadécimal, 64 signes
+  name: string; // nom dans le trousseau du Mac
+  file: string; // nom du fichier téléchargé
+};
+
+export function getCertificate() {
+  return http.get('/api/rigel/certificate');
+}

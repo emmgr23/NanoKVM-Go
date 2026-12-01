@@ -2,13 +2,16 @@ package router
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 
 	"NanoKVM-Server/middleware"
+	"NanoKVM-Server/proto"
 	"NanoKVM-Server/service/application"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/extensions/tailscale"
@@ -50,6 +53,30 @@ func rigelRouter(r *gin.Engine) {
 	api.POST("/devices/register", service.Associer)      // {name, type} -> {id, key}
 	api.GET("/devices", service.Appareils)               // fiches des appareils associés
 	api.POST("/devices/forget", service.OublierAppareil) // {id}
+
+	// Autorité du boîtier, à installer une fois sur le Mac pour ne plus voir
+	// l'avertissement du navigateur : {pem, sha256, name}. Demande d'être
+	// connecté : l'empreinte affichée permet de vérifier le fichier reçu.
+	api.GET("/certificate", func(c *gin.Context) {
+		var rsp proto.Response
+		pemAC, empreinte, err := rigel.CertificatsParDefaut().AutoritePEM()
+		if err != nil {
+			rsp.ErrRsp(c, -1, "no certificate authority")
+			return
+		}
+		// Nom affiché dans le trousseau du Mac (sujet de l'AC) et nom du
+		// fichier téléchargé, sans espace.
+		sujet := "KVM Rigel"
+		if bloc, _ := pem.Decode(pemAC); bloc != nil {
+			if ac, err := x509.ParseCertificate(bloc.Bytes); err == nil {
+				sujet = ac.Subject.CommonName
+			}
+		}
+		rsp.OkRspWithData(c, gin.H{
+			"pem": string(pemAC), "sha256": empreinte, "name": sujet,
+			"file": strings.ReplaceAll(sujet, " ", "-") + ".crt",
+		})
+	})
 
 	// Oublier un appareil invalide aussi les jetons en cours (clé des jetons
 	// changée) : le sien ne doit pas rester valable jusqu'à 31 jours. Les

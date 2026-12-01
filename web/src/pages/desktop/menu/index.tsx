@@ -545,7 +545,7 @@ export const Menu = () => {
                     <GripVerticalIcon size={18} />
                   </div>
                 </strong>
-                <KvmWordmark />
+                <KvmWordmark barre />
                 <Divider type="vertical" />
 
                 <MobileMenuItemProvider dismissMenuKey={dismissMenuKey}>

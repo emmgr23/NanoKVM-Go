@@ -110,6 +110,15 @@ export function createRigelHandlers(origin: string) {
         devices: appareils(now).filter((d) => !oublies.has(d.id))
       });
     }),
+    // Autorité du boîtier : un vrai certificat créé par service/rigel/certificat.go.
+    http.get(`${origin}/api/rigel/certificate`, () =>
+      ok({
+        pem: MOCK_CA_PEM,
+        sha256: 'd0a22238b6c1723f78db6064b9d21c2487c927b6078668e1bc78853b2ac43c7a',
+        name: 'KVM Rigel kvm-8fbf',
+        file: 'KVM-Rigel-kvm-8fbf.crt'
+      })
+    ),
     http.post(`${origin}/api/rigel/devices/forget`, async ({ request }) => {
       const body = (await request.json()) as { id?: string };
       if (body.id) oublies.add(body.id);
@@ -148,3 +157,6 @@ function appareils(now: number) {
     }
   ];
 }
+
+const MOCK_CA_PEM =
+  '-----BEGIN CERTIFICATE-----\nMIICVDCCAfugAwIBAgIRANG4XVNodQYPd8VwgkqF++EwCgYIKoZIzj0EAwIwMTES\nMBAGA1UEChMJS1ZNIFJpZ2VsMRswGQYDVQQDExJLVk0gUmlnZWwga3ZtLThmYmYw\nHhcNMjYxMjAxMTkzODM1WhcNMzYxMTI4MjAzODM1WjAxMRIwEAYDVQQKEwlLVk0g\nUmlnZWwxGzAZBgNVBAMTEktWTSBSaWdlbCBrdm0tOGZiZjBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCiIkDUPYfoi8M1e4x12QpKmUTMZ9hRIhkAeZpaa7/Uw9mnr\ncuANcfOev3/QoZvezMlDiI3M3s6jV5XNFjn2F1mjgfMwgfAwDgYDVR0PAQH/BAQD\nAgEGMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFBq9hijj7ceUXkDG39q3\nsX8UkhxfMIGqBgNVHR4BAf8EgZ8wgZyggZkwB4IFbG9jYWwwCocICgAAAP8AAAAw\nCocIrBAAAP/wAAAwCocIwKgAAP//AAAwCocIZEAAAP/AAAAwCocIqf4AAP//AAAw\nCocIfwAAAP8AAAAwIocg/AAAAAAAAAAAAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAw\nIocg/oAAAAAAAAAAAAAAAAAAAP/AAAAAAAAAAAAAAAAAAAAwCgYIKoZIzj0EAwID\nRwAwRAIgV5RpipzsERR2apqlFZGXNl4cR8bxAmOqfutiFUcypqcCIDily12Q9K3L\nihI4IKSdId2txT+807WYbRylJziWCSCA\n-----END CERTIFICATE-----\n';

@@ -214,6 +214,15 @@ body {
 
 /* Petit sursaut toutes les 7 s : deux tranches glissent pendant 180 ms
    (2,5 % de 7 s), le reste du temps le mot est immobile. */
+/* La barre de menu fait 786 px avec KVM Rigel (mesuré à 768 px de large,
+   elle débordait de 9 px de chaque côté). Sous 820 px, seulement KVM :
+   22 × 128 / 40 = 70,4 px, la largeur d'avant. */
+@media (max-width: 819px) {
+  .kvm-mot--barre svg {
+    width: 70.4px;
+  }
+}
+
 @keyframes kvm-tranche-a {
   0%,
   92%,

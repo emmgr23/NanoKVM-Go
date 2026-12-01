@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -22,6 +24,8 @@ import (
 	"NanoKVM-Server/router"
 	"NanoKVM-Server/service/ai"
 	"NanoKVM-Server/service/application"
+	"NanoKVM-Server/service/auth"
+	"NanoKVM-Server/service/rigel"
 	"NanoKVM-Server/service/storage/diskfs"
 	"NanoKVM-Server/service/uistate"
 	"NanoKVM-Server/service/vm"
@@ -158,6 +162,23 @@ func run() error {
 		r.Use(middleware.DevelopmentCORS(conf.Security.CORS.AllowedOrigins))
 	}
 
+	// Certificat HTTPS signé par l'autorité du boîtier (service/rigel/
+	// certificat.go), préparé avant router.Init : l'empreinte du QR de
+	// l'écran est écrite à partir de ce certificat.
+	var certificats *rigel.Certificats
+	if conf.Proto != "http" {
+		certificats = rigel.CertificatsParDefaut()
+		certificats.FichierServeur, certificats.CleServe = conf.Cert.Crt, conf.Cert.Key
+		if _, err := certificats.Preparer(); err != nil {
+			// Le certificat de Sipeed reste servi tel quel.
+			log.Printf("rigel certificate unavailable, keeping the existing one: %v", err)
+			certificats = nil
+		} else {
+			certificats.ApresChangement = auth.EcrireEmpreinte
+			go certificats.Surveiller(context.Background())
+		}
+	}
+
 	router.Init(r)
 	startUIStateSocketServer()
 	httpAddr := fmt.Sprintf(":%d", conf.Port.Http)
@@ -175,7 +196,14 @@ func run() error {
 			}
 		}()
 
-		return newPublicHTTPServer(httpsAddr, r).ListenAndServeTLS(conf.Cert.Crt, conf.Cert.Key)
+		serveur := newPublicHTTPServer(httpsAddr, r)
+		if certificats != nil {
+			// Servi à chaud : un nouveau certificat (adresse changée,
+			// renouvellement) est pris sans redémarrer le serveur.
+			serveur.TLSConfig = &tls.Config{GetCertificate: certificats.Certificat}
+			return serveur.ListenAndServeTLS("", "")
+		}
+		return serveur.ListenAndServeTLS(conf.Cert.Crt, conf.Cert.Key)
 	}
 }
 

@@ -12,6 +12,7 @@ import { isMockedDevelopment } from '@/lib/runtime-mode.ts';
 import { safeLoginRedirect } from '@/lib/safe-redirect.ts';
 import { useAuthRateLimit } from '@/hooks/useAuthRateLimit.ts';
 import { Head } from '@/components/head.tsx';
+import { KvmWordmark } from '@/components/kvm-wordmark.tsx';
 import { LanguagePicker } from '@/components/language-picker.tsx';
 
 import { Tips } from './tips.tsx';
@@ -312,19 +313,30 @@ export const Login = () => {
           initialValues={initialValues}
           onFinish={submit}
         >
-          <div className="flex flex-col items-center justify-center pb-4">
-            <img
-              id="logo"
-              src="/sipeed.ico"
-              alt="Sipeed"
-              onClick={(evt) => {
-                evt.preventDefault();
-                (evt.target as HTMLImageElement).classList.add('animate-spin');
-                setTimeout(() => {
-                  (evt.target as HTMLImageElement).classList.remove('animate-spin');
-                }, 1000);
-              }}
-            />
+          {/* Marque du firmware (demande d'Emm le 01/12) : « KVM Rigel » en
+              grand, comme dans la barre de menu, puis « by Sipeed » avec leur
+              logo, fabricant du boîtier et du firmware d'origine. Le logo
+              garde son tour sur lui même au clic, comme chez Sipeed. */}
+          <div className="flex flex-col items-center justify-center pb-6">
+            <KvmWordmark height={40} />
+            <div className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
+              <span>by</span>
+              <img
+                id="logo"
+                src="/sipeed.ico"
+                alt=""
+                aria-hidden="true"
+                className="size-4 rounded-[3px]"
+                onClick={(evt) => {
+                  evt.preventDefault();
+                  (evt.target as HTMLImageElement).classList.add('animate-spin');
+                  setTimeout(() => {
+                    (evt.target as HTMLImageElement).classList.remove('animate-spin');
+                  }, 1000);
+                }}
+              />
+              <span className="font-medium text-neutral-400">Sipeed</span>
+            </div>
           </div>
 
           {isDirectLoginLoading ? (

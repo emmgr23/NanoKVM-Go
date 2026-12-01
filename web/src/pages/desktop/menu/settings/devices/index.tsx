@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/rigel.ts';
 import type { PairedDevice } from '@/api/rigel.ts';
 
+import { CertificateCard } from './certificate.tsx';
+
 // Appareils associés à KVM Remote par le QR code de l'écran Rigel : la même
 // liste que la page Appareils de l'écran, avec Oublier. La liste est relue
 // toutes les 10 s : l'app se signale toutes les 60 s, un appareil passe donc
@@ -142,6 +144,8 @@ export const Devices = () => {
           ))}
         </div>
       )}
+
+      <CertificateCard />
 
       <Modal
         open={forgetting !== null}
