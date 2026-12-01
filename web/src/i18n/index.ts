@@ -12,6 +12,7 @@ import onboardingMessages from './onboarding.ts';
 import portalMessages from './portal.ts';
 import remoteNetworkMessages from './remote-network.ts';
 import screenTimelapseRetentionLocaleMessages from './retention.ts';
+import settingsGroupMessages from './settings-groups.ts';
 import themeMessages from './theme.ts';
 import screenTimelapseRecordingMessages from './timelapse-recording.ts';
 import updateMessages from './update.ts';
@@ -113,6 +114,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         ...settings,
         journal: journalMessages(language),
         devices: devicesMessages(language),
+        groups: settingsGroupMessages(language),
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)

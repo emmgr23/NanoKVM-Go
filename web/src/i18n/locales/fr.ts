@@ -552,7 +552,7 @@ const fr = {
           screenTimelapseFullscreen:
             'Impossible de modifier le mode plein écran. Vérifiez les autorisations du navigateur, puis réessayez.'
         },
-        title: 'AI',
+        title: 'IA',
         mcpService: 'Service MCP',
         mcpServiceDesc:
           'Passerelle authentifiée pour le contrôle, les médias et les outils Memory Fabric activés',
@@ -653,7 +653,7 @@ const fr = {
       },
       title: 'Paramètres',
       about: {
-        title: 'A propos de NanoKVM',
+        title: 'À propos',
         information: 'Informations',
         ip: 'IP',
         mdns: 'mDNS',
@@ -1077,7 +1077,7 @@ const fr = {
         cancelBtn: 'Non'
       },
       update: {
-        title: 'Vérifier les mises à jour',
+        title: 'Mises à jour',
         queryFailed: 'Impossible de vérifier les mises à jour. Veuillez réessayer.',
         updateFailed: 'Mise à jour échouée. Veuillez réessayer.',
         isLatest: 'Vous avez déjà la dernière version.',

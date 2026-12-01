@@ -402,7 +402,7 @@ test('settings mounts the remote network section under its own tab id', () => {
   assert.match(settingsSource, /import \{ RemoteNetwork \} from '\.\/remote-network';/);
   assert.match(
     settingsSource,
-    /id: 'remoteNetwork',\s*icon: <NetworkIcon size=\{16\} \/>,\s*component: <RemoteNetwork setIsLocked=\{setIsLocked\} \/>/
+    /id: 'remoteNetwork',\s*icon: <NetworkIcon[^>]*\/>,\s*component: <RemoteNetwork setIsLocked=\{setIsLocked\} \/>/
   );
   assert.doesNotMatch(settingsSource, /icons\/tailscale/);
 });

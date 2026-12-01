@@ -71,25 +71,37 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
 
   const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
   const tabs: Array<{ id: SettingTab; icon: ReactNode; component: ReactNode }> = [
-    { id: 'about', icon: <BadgeInfoIcon size={16} />, component: <About /> },
-    { id: 'appearance', icon: <PaletteIcon size={16} />, component: <Appearance /> },
-    { id: 'screen', icon: <MonitorIcon size={16} />, component: <Screen /> },
-    { id: 'device', icon: <SmartphoneIcon size={16} />, component: <Device /> },
-    { id: 'ai', icon: <BotIcon size={16} />, component: <AI /> },
-    { id: 'apps', icon: <PackageIcon size={16} />, component: <Apps /> },
+    { id: 'about', icon: <BadgeInfoIcon size={15} strokeWidth={1.75} />, component: <About /> },
+    {
+      id: 'appearance',
+      icon: <PaletteIcon size={15} strokeWidth={1.75} />,
+      component: <Appearance />
+    },
+    { id: 'screen', icon: <MonitorIcon size={15} strokeWidth={1.75} />, component: <Screen /> },
+    { id: 'device', icon: <SmartphoneIcon size={15} strokeWidth={1.75} />, component: <Device /> },
+    { id: 'ai', icon: <BotIcon size={15} strokeWidth={1.75} />, component: <AI /> },
+    { id: 'apps', icon: <PackageIcon size={15} strokeWidth={1.75} />, component: <Apps /> },
     {
       id: 'remoteNetwork',
-      icon: <NetworkIcon size={16} />,
+      icon: <NetworkIcon size={15} strokeWidth={1.75} />,
       component: <RemoteNetwork setIsLocked={setIsLocked} />
     },
     {
       id: 'update',
-      icon: <CircleArrowUpIcon size={16} />,
+      icon: <CircleArrowUpIcon size={15} strokeWidth={1.75} />,
       component: <Update setIsLocked={setIsLocked} />
     },
-    { id: 'devices', icon: <TabletSmartphoneIcon size={16} />, component: <Devices /> },
-    { id: 'journal', icon: <ScrollTextIcon size={16} />, component: <Journal /> },
-    { id: 'account', icon: <UserRoundIcon size={16} />, component: <Account /> }
+    {
+      id: 'devices',
+      icon: <TabletSmartphoneIcon size={15} strokeWidth={1.75} />,
+      component: <Devices />
+    },
+    {
+      id: 'journal',
+      icon: <ScrollTextIcon size={15} strokeWidth={1.75} />,
+      component: <Journal />
+    },
+    { id: 'account', icon: <UserRoundIcon size={15} strokeWidth={1.75} />, component: <Account /> }
   ];
 
   useEffect(() => {
@@ -166,6 +178,27 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   }
 
   const activeTab = tabs.find((tab) => tab.id === settingTab) ?? tabs[0];
+
+  // Quatre groupes, dans l'ordre d'usage : réglages du boîtier, accès à
+  // distance, outils, puis système. Un onglet oublié ici tombe dans Système
+  // pour ne jamais disparaître du menu.
+  const groupOrder: Array<{
+    id: 'general' | 'connection' | 'tools' | 'system';
+    ids: SettingTab[];
+  }> = [
+    { id: 'general', ids: ['about', 'appearance', 'screen', 'device'] },
+    { id: 'connection', ids: ['remoteNetwork', 'devices'] },
+    { id: 'tools', ids: ['ai', 'apps'] },
+    { id: 'system', ids: ['update', 'journal', 'account'] }
+  ];
+  const placed = new Set(groupOrder.flatMap((g) => g.ids));
+  const groupedTabs = groupOrder.map((g) => ({
+    id: g.id,
+    tabs: [
+      ...g.ids.map((id) => tabs.find((tab) => tab.id === id)).filter((tab) => tab !== undefined),
+      ...(g.id === 'system' ? tabs.filter((tab) => !placed.has(tab.id)) : [])
+    ]
+  }));
   const isMobileSettingsLayout = responsiveDevice.isMobilePortrait;
 
   const renderTabTitle = (tab: (typeof tabs)[number], className?: string) => {
@@ -191,36 +224,59 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       style={{ maxWidth: '1080px' }}
       styles={{ content: { padding: 0 } }}
     >
-      <div className="flex h-[80vh] max-h-[700px] rounded-lg outline outline-1 outline-neutral-700">
-        <div className="flex h-full min-h-0 max-w-[260px] flex-col space-y-0.5 rounded-l-lg bg-neutral-800 px-1 sm:w-1/5 md:w-1/4 md:px-2">
-          <div className="hidden shrink-0 px-3 pt-10 text-xl font-semibold sm:block">
+      {/* Refonte du 01/12 : menu rangé en quatre groupes, largeur fixe de
+          232 px (le quart de la fenêtre écrasait les libellés à 1080 px), et
+          contenu centré sur 640 px, la largeur de lecture confortable d'une
+          ligne de réglage avec son contrôle à droite. */}
+      <div className="flex h-[min(80vh,720px)] overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
+        <aside className="flex w-[232px] shrink-0 flex-col border-r border-neutral-700/50 bg-neutral-800/40">
+          <div className="px-5 pb-3 pt-6 text-[15px] font-semibold tracking-tight text-neutral-100">
             {t('settings.title')}
           </div>
-          <div className="h-10 shrink-0 sm:h-5" />
           <ScrollArea className="min-h-0 flex-1">
-            <div className="space-y-0.5">
-              {tabs.map((tab) => (
-                <div
-                  key={tab.id}
-                  className={clsx(
-                    'flex cursor-pointer select-none items-center space-x-2 rounded-lg p-2 sm:px-3',
-                    tab.id === settingTab ? 'bg-neutral-700/70' : 'hover:bg-neutral-700'
-                  )}
-                  onClick={() => changeTab(tab.id)}
-                >
-                  <div className="h-[16px] w-[16px]">{tab.icon}</div>
-                  {renderTabTitle(tab, 'hidden truncate text-sm sm:block')}
+            <nav className="space-y-5 px-3 pb-6 pt-2" aria-label={t('settings.title')}>
+              {groupedTabs.map((group) => (
+                <div key={group.id}>
+                  <div className="px-2 pb-1.5 text-[11px] font-medium text-neutral-500">
+                    {t(`settings.groups.${group.id}`)}
+                  </div>
+                  <div className="space-y-px">
+                    {group.tabs.map((tab) => {
+                      const selected = tab.id === settingTab;
+                      return (
+                        <ButtonBase
+                          key={tab.id}
+                          aria-current={selected ? 'page' : undefined}
+                          className={clsx(
+                            'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors duration-100',
+                            selected
+                              ? 'bg-neutral-700/60 font-medium text-neutral-50'
+                              : 'text-neutral-400 hover:bg-neutral-700/30 hover:text-neutral-200'
+                          )}
+                          onClick={() => changeTab(tab.id)}
+                        >
+                          <span
+                            className={clsx(
+                              'flex size-4 shrink-0 items-center justify-center',
+                              selected ? 'text-neutral-200' : 'text-neutral-500'
+                            )}
+                          >
+                            {tab.icon}
+                          </span>
+                          {renderTabTitle(tab, 'min-w-0 truncate')}
+                        </ButtonBase>
+                      );
+                    })}
+                  </div>
                 </div>
               ))}
-            </div>
+            </nav>
           </ScrollArea>
-        </div>
+        </aside>
 
-        <ScrollArea className="h-full w-full rounded-r-lg bg-neutral-900/50 px-3 md:px-5">
-          <div className="flex h-full w-full justify-center">
-            <div className="w-full max-w-[600px] pb-10 pt-14">
-              <>{activeTab.component}</>
-            </div>
+        <ScrollArea className="h-full min-w-0 flex-1">
+          <div className="mx-auto w-full max-w-[640px] px-8 pb-12 pt-10">
+            <>{activeTab.component}</>
           </div>
         </ScrollArea>
       </div>
