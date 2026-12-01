@@ -34,3 +34,22 @@ export function getJournal(day: string, offset = 0, limit = 0) {
 export function getSystemJournal(day: string, cursor = '', limit = 0) {
   return http.get('/api/rigel/journal/system', { day, cursor, limit });
 }
+
+// Appareils associés à KVM Remote par le QR code de l'écran (service/rigel/registre.go).
+export type PairedDevice = {
+  id: string;
+  name: string;
+  type: 'iphone' | 'ipad' | 'mac';
+  paired: number; // secondes Unix
+  seen: number; // dernier signal, secondes Unix
+  online: boolean; // signal de moins de 150 s
+};
+
+export function getDevices() {
+  return http.get('/api/rigel/devices');
+}
+
+// Oublier invalide aussi les jetons en cours : cette page redemande le mot de passe.
+export function forgetDevice(id: string) {
+  return http.post('/api/rigel/devices/forget', { id });
+}

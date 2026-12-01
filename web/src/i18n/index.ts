@@ -3,6 +3,7 @@ import type { Resource, ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import appMessages from './apps.ts';
+import devicesMessages from './devices.ts';
 import fullscreenMessages from './fullscreen.ts';
 import inputProfileMessages from './input-profile.ts';
 import journalMessages from './journal.ts';
@@ -111,6 +112,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
       settings: {
         ...settings,
         journal: journalMessages(language),
+        devices: devicesMessages(language),
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)

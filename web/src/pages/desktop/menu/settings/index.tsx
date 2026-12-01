@@ -15,6 +15,7 @@ import {
   ScrollTextIcon,
   SettingsIcon,
   SmartphoneIcon,
+  TabletSmartphoneIcon,
   UserRoundIcon,
   XIcon
 } from 'lucide-react';
@@ -42,6 +43,7 @@ import { AI } from './ai';
 import { Appearance } from './appearance';
 import { Apps } from './apps';
 import { Device } from './device';
+import { Devices } from './devices';
 import { Journal } from './journal';
 import { RemoteNetwork } from './remote-network';
 import { Screen } from './screen';
@@ -85,6 +87,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       icon: <CircleArrowUpIcon size={16} />,
       component: <Update setIsLocked={setIsLocked} />
     },
+    { id: 'devices', icon: <TabletSmartphoneIcon size={16} />, component: <Devices /> },
     { id: 'journal', icon: <ScrollTextIcon size={16} />, component: <Journal /> },
     { id: 'account', icon: <UserRoundIcon size={16} />, component: <Account /> }
   ];

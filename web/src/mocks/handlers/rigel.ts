@@ -101,6 +101,50 @@ export function createRigelHandlers(origin: string) {
         entries: new URL(request.url).searchParams.get('cursor') ? [] : entries,
         next: 'c|0'
       });
+    }),
+    // Appareils associés : un iPhone en ligne, un iPad vu il y a 3 h, un Mac
+    // vu il y a 2 jours ; Oublier les retire jusqu'au rechargement.
+    http.get(`${origin}/api/rigel/devices`, () => {
+      const now = Math.floor(Date.now() / 1000);
+      return ok({
+        devices: appareils(now).filter((d) => !oublies.has(d.id))
+      });
+    }),
+    http.post(`${origin}/api/rigel/devices/forget`, async ({ request }) => {
+      const body = (await request.json()) as { id?: string };
+      if (body.id) oublies.add(body.id);
+      return ok({});
     })
+  ];
+}
+
+const oublies = new Set<string>();
+
+function appareils(now: number) {
+  return [
+    {
+      id: 'a1b2c3d4e5f60718',
+      name: 'iPhone',
+      type: 'iphone',
+      paired: now - 86400 * 2,
+      seen: now - 20,
+      online: true
+    },
+    {
+      id: '8899aabbccddeeff',
+      name: 'iPad',
+      type: 'ipad',
+      paired: now - 86400 * 9,
+      seen: now - 3 * 3600,
+      online: false
+    },
+    {
+      id: '0011223344556677',
+      name: 'Mac',
+      type: 'mac',
+      paired: now - 86400 * 20,
+      seen: now - 2 * 86400,
+      online: false
+    }
   ];
 }
