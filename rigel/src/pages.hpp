@@ -17,6 +17,10 @@ lv_obj_t *page_plus();
 lv_obj_t *page_applis();
 lv_obj_t *page_appareils();
 lv_obj_t *page_appareil();
+lv_obj_t *page_ordinateur();
+lv_obj_t *page_usb();
+lv_obj_t *page_ssh();
+lv_obj_t *page_distance();
 // Confirmation « Quitter l'application ? » et rectangles de ses deux boutons.
 lv_obj_t *page_appli_quitter();
 void appli_quitter_boutons(lv_area_t &annuler, lv_area_t &quitter);
@@ -69,6 +73,24 @@ struct Hdmi {
 	bool operator==(const Hdmi &) const = default;
 };
 void hdmi_choisir(const Hdmi &h);
+// Gadget USB du boîtier (/sys/kernel/config/usb_gadget/g0) : ordinateur relié
+// (UDC « configured »), fonctions activées, image montée.
+struct Usb {
+	bool lu = false;   // gadget lisible
+	bool hote = false; // un ordinateur a configuré le gadget
+	bool reseau = false, disque = false, son = false;
+	std::string image; // fichier monté sur le disque 0, sans le dossier
+	bool operator==(const Usb &) const = default;
+};
+void usb_choisir(const Usb &u);
+// SSH : service ssh actif ou non ; lu = l'état a pu être lu.
+void ssh_choisir(bool actif, bool lu);
+// Tailscale (écrit par le serveur) : état de tailscaled, adresse, nom.
+struct Distance {
+	std::string etat, ip, nom;
+	bool operator==(const Distance &) const = default;
+};
+void distance_choisir(const Distance &d);
 // Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
 void applis_choisir(const std::vector<Appli> &a);
 
@@ -183,6 +205,10 @@ enum class Action : int {
 	LANCER_APPLI,     // arg = rang dans la liste
 	FUSEAU,           // arg 0 = automatique, 1 = manuel
 	OUVRIR_APPAREILS, // liste des appareils associés
+	OUVRIR_ORDINATEUR, // entrée HDMI et liaison USB
+	OUVRIR_USB,
+	OUVRIR_SSH,
+	OUVRIR_DISTANCE,
 	OUVRIR_APPAREIL,  // arg = rang dans la liste
 	OUBLIER_APPAREIL, // confirmé : effacer la fiche de l'appareil ouvert
 };

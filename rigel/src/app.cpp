@@ -55,6 +55,10 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::APPLIS: return page_applis();
 	case Ecran::APPAREILS: return page_appareils();
 	case Ecran::APPAREIL: return page_appareil();
+	case Ecran::ORDINATEUR: return page_ordinateur();
+	case Ecran::USB: return page_usb();
+	case Ecran::SSH: return page_ssh();
+	case Ecran::DISTANCE: return page_distance();
 	case Ecran::LANGUE: return page_langue();
 	case Ecran::MAJ: return page_maj();
 	case Ecran::A_PROPOS: return page_a_propos();
@@ -404,6 +408,10 @@ void executer(void *p)
 		afficher(Ecran::MAJ, 0);
 		break;
 	}
+	case Action::OUVRIR_ORDINATEUR: ouvrir(Ecran::ORDINATEUR); break;
+	case Action::OUVRIR_USB: ouvrir(Ecran::USB); break;
+	case Action::OUVRIR_SSH: ouvrir(Ecran::SSH); break;
+	case Action::OUVRIR_DISTANCE: ouvrir(Ecran::DISTANCE); break;
 	case Action::OUVRIR_MAJ:
 		maj_annoncee();
 		ouvrir(Ecran::MAJ);
@@ -568,6 +576,10 @@ const char *nom_ecran(Ecran e)
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
+	case Ecran::ORDINATEUR: return "ordinateur";
+	case Ecran::USB: return "usb";
+	case Ecran::SSH: return "ssh";
+	case Ecran::DISTANCE: return "distance";
 	}
 	return "?";
 }

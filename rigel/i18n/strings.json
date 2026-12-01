@@ -1430,6 +1430,248 @@
    "ru": "Нет сети",
    "uk": "Немає мережі",
    "ja": "オフライン"
+  },
+  "SIGNAL_HDMI": {
+   "en": "HDMI signal",
+   "fr": "Signal HDMI",
+   "es": "Señal HDMI",
+   "zh": "HDMI 信号",
+   "pt": "Sinal HDMI",
+   "de": "HDMI-Signal",
+   "ru": "Сигнал HDMI",
+   "uk": "Сигнал HDMI",
+   "ja": "HDMI 信号"
+  },
+  "RECU": {
+   "en": "Received",
+   "fr": "Reçu",
+   "es": "Recibida",
+   "zh": "已接收",
+   "pt": "Recebido",
+   "de": "Empfangen",
+   "ru": "Есть",
+   "uk": "Є",
+   "ja": "受信中"
+  },
+  "DEFINITION": {
+   "en": "Resolution",
+   "fr": "Définition",
+   "es": "Resolución",
+   "zh": "分辨率",
+   "pt": "Resolução",
+   "de": "Auflösung",
+   "ru": "Разрешение",
+   "uk": "Роздільність",
+   "ja": "解像度"
+  },
+  "CADENCE": {
+   "en": "Frame rate",
+   "fr": "Cadence",
+   "es": "Fotogramas",
+   "zh": "帧率",
+   "pt": "Fotogramas",
+   "de": "Bildrate",
+   "ru": "Частота кадров",
+   "uk": "Частота кадрів",
+   "ja": "フレームレート"
+  },
+  "LIAISON_USB": {
+   "en": "USB link",
+   "fr": "Liaison USB",
+   "es": "Conexión USB",
+   "zh": "USB 连接",
+   "pt": "Ligação USB",
+   "de": "USB-Verbindung",
+   "ru": "Связь USB",
+   "uk": "Зв’язок USB",
+   "ja": "USB 接続"
+  },
+  "RELIE": {
+   "en": "Connected",
+   "fr": "Relié",
+   "es": "Conectado",
+   "zh": "已连接",
+   "pt": "Ligado",
+   "de": "Verbunden",
+   "ru": "Подключено",
+   "uk": "Під’єднано",
+   "ja": "接続中"
+  },
+  "NON_RELIE": {
+   "en": "Not connected",
+   "fr": "Non relié",
+   "es": "Sin conectar",
+   "zh": "未连接",
+   "pt": "Não ligado",
+   "de": "Nicht verbunden",
+   "ru": "Не подключено",
+   "uk": "Не під’єднано",
+   "ja": "未接続"
+  },
+  "CLAVIER_SOURIS": {
+   "en": "Keyboard and mouse",
+   "fr": "Clavier et souris",
+   "es": "Teclado y ratón",
+   "zh": "键盘和鼠标",
+   "pt": "Teclado e rato",
+   "de": "Tastatur und Maus",
+   "ru": "Клавиатура и мышь",
+   "uk": "Клавіатура й миша",
+   "ja": "キーボードとマウス"
+  },
+  "ACTIFS": {
+   "en": "Active",
+   "fr": "Actifs",
+   "es": "Activos",
+   "zh": "已启用",
+   "pt": "Ativos",
+   "de": "Aktiv",
+   "ru": "Включены",
+   "uk": "Увімкнено",
+   "ja": "有効"
+  },
+  "RESEAU_USB": {
+   "en": "USB network",
+   "fr": "Réseau USB",
+   "es": "Red USB",
+   "zh": "USB 网络",
+   "pt": "Rede USB",
+   "de": "USB-Netzwerk",
+   "ru": "Сеть USB",
+   "uk": "Мережа USB",
+   "ja": "USB ネットワーク"
+  },
+  "ACTIVE": {
+   "en": "On",
+   "fr": "Activé",
+   "es": "Activado",
+   "zh": "已开启",
+   "pt": "Ativado",
+   "de": "An",
+   "ru": "Вкл.",
+   "uk": "Увімк.",
+   "ja": "オン"
+  },
+  "DESACTIVE": {
+   "en": "Off",
+   "fr": "Désactivé",
+   "es": "Desactivado",
+   "zh": "已关闭",
+   "pt": "Desativado",
+   "de": "Aus",
+   "ru": "Выкл.",
+   "uk": "Вимк.",
+   "ja": "オフ"
+  },
+  "DISQUE_VIRTUEL": {
+   "en": "Virtual disk",
+   "fr": "Disque virtuel",
+   "es": "Disco virtual",
+   "zh": "虚拟磁盘",
+   "pt": "Disco virtual",
+   "de": "Virtuelles Laufwerk",
+   "ru": "Виртуальный диск",
+   "uk": "Віртуальний диск",
+   "ja": "仮想ディスク"
+  },
+  "IMAGE_MONTEE": {
+   "en": "Mounted image",
+   "fr": "Image montée",
+   "es": "Imagen montada",
+   "zh": "已挂载镜像",
+   "pt": "Imagem montada",
+   "de": "Eingebundenes Abbild",
+   "ru": "Подключённый образ",
+   "uk": "Підключений образ",
+   "ja": "マウント中のイメージ"
+  },
+  "SON_USB": {
+   "en": "Sound",
+   "fr": "Son",
+   "es": "Sonido",
+   "zh": "声音",
+   "pt": "Som",
+   "de": "Ton",
+   "ru": "Звук",
+   "uk": "Звук",
+   "ja": "サウンド"
+  },
+  "ETAT": {
+   "en": "Status",
+   "fr": "État",
+   "es": "Estado",
+   "zh": "状态",
+   "pt": "Estado",
+   "de": "Status",
+   "ru": "Состояние",
+   "uk": "Стан",
+   "ja": "状態"
+  },
+  "COMMANDE_SSH": {
+   "en": "Command",
+   "fr": "Commande",
+   "es": "Comando",
+   "zh": "命令",
+   "pt": "Comando",
+   "de": "Befehl",
+   "ru": "Команда",
+   "uk": "Команда",
+   "ja": "コマンド"
+  },
+  "NOM_RESEAU": {
+   "en": "Name",
+   "fr": "Nom",
+   "es": "Nombre",
+   "zh": "名称",
+   "pt": "Nome",
+   "de": "Name",
+   "ru": "Имя",
+   "uk": "Ім’я",
+   "ja": "名前"
+  },
+  "REGLER_WEB": {
+   "en": "Changed on the KVM web page.",
+   "fr": "Se règle sur la page web du boîtier.",
+   "es": "Se cambia en la página web del KVM.",
+   "zh": "请在 KVM 的网页中设置。",
+   "pt": "Altera-se na página web do KVM.",
+   "de": "Wird auf der Webseite des KVM geändert.",
+   "ru": "Меняется на веб-странице KVM.",
+   "uk": "Змінюється на вебсторінці KVM.",
+   "ja": "KVM の Web ページで変更します。"
+  },
+  "DECONNECTE": {
+   "en": "Disconnected",
+   "fr": "Déconnecté",
+   "es": "Desconectado",
+   "zh": "未连接",
+   "pt": "Desligado",
+   "de": "Getrennt",
+   "ru": "Отключено",
+   "uk": "Від’єднано",
+   "ja": "切断"
+  },
+  "NON_INSTALLE": {
+   "en": "Not set up",
+   "fr": "Non configuré",
+   "es": "Sin configurar",
+   "zh": "未设置",
+   "pt": "Não configurado",
+   "de": "Nicht eingerichtet",
+   "ru": "Не настроен",
+   "uk": "Не налаштовано",
+   "ja": "未設定"
+  },
+  "CONNEXION_REQUISE": {
+   "en": "Login needed",
+   "fr": "Connexion requise",
+   "es": "Inicio de sesión necesario",
+   "zh": "需要登录",
+   "pt": "Sessão necessária",
+   "de": "Anmeldung nötig",
+   "ru": "Нужен вход",
+   "uk": "Потрібен вхід",
+   "ja": "ログインが必要"
   }
  }
 }

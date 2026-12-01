@@ -40,6 +40,10 @@ struct Etat {
 	long long maj_taille = 0;
 	bool maj_hors_ligne = false;
 	MajEtat maj_etat = MajEtat::AUCUN;
+	// Gadget USB, SSH, Tailscale (pages USB, SSH et Distance).
+	Usb usb;
+	bool ssh_actif = false, ssh_lu = false;
+	Distance distance;
 	// Entrée HDMI et l'état brut de la puce (pour le journal).
 	Hdmi hdmi;
 	std::string hdmi_statut;
@@ -83,6 +87,14 @@ Systeme etat_systeme_lire();
 // Charge entre deux relevés de /proc/stat (« cpu » : user nice system idle
 // iowait irq softirq…), en pour cent ; -1 si rien n'a avancé.
 int charge_processeur(const std::string &avant, const std::string &apres);
+// Gadget USB : `gadget` (/sys/kernel/config/usb_gadget/g0) et `udc`
+// (/sys/class/udc, l'état « configured » quand un ordinateur l'a reconnu).
+// Fonctions lues comme le serveur de Sipeed (service/vm/virtual_devices.go) :
+// configs/c.1/ncm.usb0, functions/mass_storage.disk1, uac2.usb0, et le
+// fichier monté sur functions/mass_storage.disk0/lun.0/file.
+Usb usb_lire(const char *gadget, const char *udc);
+// « état<TAB>ip<TAB>nom » écrit par le serveur (service/rigel/distance.go).
+Distance distance_lire(const char *chemin);
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);

@@ -6,6 +6,7 @@
 #include <net/if.h>
 #include <netinet/in.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 #include <algorithm>
 #include <cmath>
@@ -379,6 +380,65 @@ Systeme etat_systeme_lire()
 	return s;
 }
 
+Usb usb_lire(const char *gadget, const char *udc)
+{
+	Usb u;
+	auto existe = [](const std::string &c) {
+		struct stat st;
+		return stat(c.c_str(), &st) == 0;
+	};
+	auto lire = [](const std::string &c) {
+		std::string v;
+		if (FILE *f = std::fopen(c.c_str(), "r")) {
+			char b[256] = {};
+			if (std::fgets(b, sizeof b, f))
+				v = b;
+			std::fclose(f);
+		}
+		while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' '))
+			v.pop_back();
+		return v;
+	};
+	const std::string g = gadget;
+	if (!existe(g))
+		return u;
+	u.lu = true;
+	// UDC lié au gadget (« 4340000.usb » par exemple), puis son état.
+	const std::string nom_udc = lire(g + "/UDC");
+	if (!nom_udc.empty())
+		u.hote = lire(std::string(udc) + "/" + nom_udc + "/state") == "configured";
+	u.reseau = existe(g + "/configs/c.1/ncm.usb0");
+	u.disque = existe(g + "/functions/mass_storage.disk1");
+	u.son = existe(g + "/functions/uac2.usb0");
+	std::string image = lire(g + "/functions/mass_storage.disk0/lun.0/file");
+	const size_t barre = image.rfind('/');
+	u.image = barre == std::string::npos ? image : image.substr(barre + 1);
+	return u;
+}
+
+Distance distance_lire(const char *chemin)
+{
+	Distance d;
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return d;
+	char l[256] = {};
+	const bool lu = std::fgets(l, sizeof l, f) != nullptr;
+	std::fclose(f);
+	if (!lu)
+		return d;
+	std::string s = l;
+	while (!s.empty() && (s.back() == '\n' || s.back() == '\r'))
+		s.pop_back();
+	const size_t t1 = s.find('\t'), t2 = t1 == std::string::npos ? t1 : s.find('\t', t1 + 1);
+	if (t2 == std::string::npos)
+		return d;
+	d.etat = s.substr(0, t1);
+	d.ip = s.substr(t1 + 1, t2 - t1 - 1);
+	d.nom = s.substr(t2 + 1);
+	return d;
+}
+
 bool appareil_oublier(const char *dossier, const std::string &id)
 {
 	// Id du serveur : 16 chiffres hexadécimaux (8 octets). Rien d'autre ne
@@ -426,6 +486,13 @@ Etat lire()
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
 	appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), e.appareils);
 	e.hdmi = hdmi_lire("/proc/lt7911_info", e.hdmi_statut);
+	e.usb = usb_lire("/sys/kernel/config/usb_gadget/g0", "/sys/class/udc");
+	e.distance = distance_lire("/run/rigel/tailscale");
+	// SSH : ssh.service ou ssh.socket actif (les deux noms du serveur de
+	// Sipeed, service/vm/ssh.go). « systemctl is-active » sort 0 si l'un l'est.
+	const int rc = std::system("systemctl is-active --quiet ssh.service ssh.socket 2>/dev/null");
+	e.ssh_lu = rc != -1 && WIFEXITED(rc) && WEXITSTATUS(rc) != 4;
+	e.ssh_actif = rc != -1 && WIFEXITED(rc) && WEXITSTATUS(rc) == 0;
 	maj_fichier("/run/rigel/maj", e.maj_courante, e.maj_dispo, e.maj_taille, e.maj_hors_ligne);
 	e.maj_etat = maj_etat_fichier("/run/rigel/maj_etat");
 	for (const Appareil &a : e.appareils)

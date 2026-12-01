@@ -100,6 +100,33 @@ int main()
 	poser("fps", "0\n");
 	verifier(!materiel::hdmi_lire(lt.c_str(), st).signal, "cadence nulle : pas de signal");
 
+	// Gadget USB et Tailscale.
+	const std::string g = dossier + "/g0", udc = dossier + "/udc";
+	verifier(!materiel::usb_lire(g.c_str(), udc.c_str()).lu, "gadget absent");
+	for (const char *d : { "/g0", "/g0/configs", "/g0/configs/c.1", "/g0/configs/c.1/ncm.usb0", "/g0/functions",
+			       "/g0/functions/mass_storage.disk0", "/g0/functions/mass_storage.disk0/lun.0", "/udc",
+			       "/udc/4340000.usb" })
+		mkdir((dossier + d).c_str(), 0700);
+	auto ecrire = [](const std::string &c, const char *v) {
+		FILE *h = std::fopen(c.c_str(), "w");
+		std::fputs(v, h);
+		std::fclose(h);
+	};
+	ecrire(g + "/UDC", "4340000.usb\n");
+	ecrire(udc + "/4340000.usb/state", "configured\n");
+	ecrire(g + "/functions/mass_storage.disk0/lun.0/file", "/data/debian-12.iso\n");
+	Usb us = materiel::usb_lire(g.c_str(), udc.c_str());
+	verifier(us.lu && us.hote && us.reseau && !us.disque && !us.son && us.image == "debian-12.iso",
+		 "gadget : relié, réseau USB, image debian-12.iso");
+	ecrire(udc + "/4340000.usb/state", "not attached\n");
+	verifier(!materiel::usb_lire(g.c_str(), udc.c_str()).hote, "UDC « not attached » : non relié");
+	const std::string ts = dossier + "/tailscale";
+	ecrire(ts, "Running\t100.87.54.46\tkvm-8fbf\n");
+	Distance di = materiel::distance_lire(ts.c_str());
+	verifier(di.etat == "Running" && di.ip == "100.87.54.46" && di.nom == "kvm-8fbf", "Tailscale lu");
+	ecrire(ts, "\t\t\n");
+	verifier(materiel::distance_lire(ts.c_str()).etat.empty(), "Tailscale absent : état vide");
+
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)
 		std::printf("dossier temporaire non effacé : %s\n", dossier.c_str());
 	std::printf("%s\n", g_echecs ? "ÉCHECS" : "tout est bon");

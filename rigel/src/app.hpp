@@ -10,7 +10,7 @@ enum class Ecran {
 	ACCUEIL, ASSOCIER, REGLAGES, // premier niveau, parcouru en glissant
 	AGENT,                       // par dessus, quand une demande arrive
 	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, APPAREILS,
-	APPAREIL, // sous-pages
+	APPAREIL, ORDINATEUR, USB, SSH, DISTANCE, // sous-pages
 };
 const char *nom_ecran(Ecran e);
 

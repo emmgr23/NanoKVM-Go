@@ -139,6 +139,16 @@ int accueil_vue()
 }
 Hdmi g_hdmi;
 void hdmi_choisir(const Hdmi &h) { g_hdmi = h; }
+Usb g_usb;
+void usb_choisir(const Usb &u) { g_usb = u; }
+bool g_ssh_actif = false, g_ssh_lu = false;
+void ssh_choisir(bool actif, bool lu)
+{
+	g_ssh_actif = actif;
+	g_ssh_lu = lu;
+}
+Distance g_distance;
+void distance_choisir(const Distance &d) { g_distance = d; }
 // Notification de mise à jour : version annoncée, instant du premier
 // affichage, fermée (touchée ou page Mises à jour ouverte). Montrée 8 s, assez
 // pour la lire deux fois ; l'accueil peut se reconstruire entre-temps (heure,
@@ -577,11 +587,12 @@ void accueil_complet(lv_obj_t *s)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
 	barre_etat(s, un_en_ligne);
 
+	// Toute la carte ouvre la page Ordinateur (entrée HDMI et liaison USB).
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
+	cible(c, Action::OUVRIR_ORDINATEUR, 0, surface2());
+	icone(c, &ic_next, texte3(), W - 2 * MARGE - 30, 14);
 	if (vide(g_d.machine) && !g_hdmi.signal) {
-		// Aucun ordinateur connu : on le dit, et comment en brancher un. La
-		// carte ne mène nulle part (l'association est dans la page Appareils,
-		// par la ligne du bas ou l'icône en haut à droite).
+		// Aucun ordinateur connu : on le dit, et comment en brancher un.
 		icone(c, &ic_monitor, texte3(), 14, 14);
 		// 22 px, ou 18 si le titre ne tient pas dans la carte (portrait :
 		// « Ningún ordenador » en 22 px dépasse les 188 px de texte).
@@ -602,7 +613,8 @@ void accueil_complet(lv_obj_t *s)
 		// Sans nom de machine (le boîtier ne le connaît pas) : « HDMI » et
 		// « Ordinateur », avec la définition reçue.
 		const bool nom = !vide(g_d.machine);
-		borner(texte_(c, nom ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 14);
+		// 34 px à droite : le chevron (16 px) et 4 px de marge.
+		borner(texte_(c, nom ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 34);
 		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, 38), W - 2 * MARGE - 28);
 		char ligne[64];
 		// En portrait (188 px de texte), un seul espace autour des points.
@@ -889,10 +901,10 @@ lv_obj_t *page_reglages()
 	};
 	const Action rien = Action::RETOUR;
 	const Tuile tuiles[9] = {
-		{ &ic_wifi, tr(T::T_WIFI), true, Action::OUVRIR_WIFI },	{ &ic_usb, tr(T::T_USB), true, rien },
-		{ &ic_terminal, tr(T::T_SSH), true, rien },		{ &ic_sparkles, tr(T::T_IA), true, rien },
+		{ &ic_wifi, tr(T::T_WIFI), true, Action::OUVRIR_WIFI },	{ &ic_usb, tr(T::T_USB), true, Action::OUVRIR_USB },
+		{ &ic_terminal, tr(T::T_SSH), true, Action::OUVRIR_SSH },		{ &ic_sparkles, tr(T::T_IA), true, rien },
 		{ &ic_history, tr(T::T_MEMOIRE), false, rien },		{ &ic_sun, tr(T::T_ECRAN), false, Action::OUVRIR_ECRAN },
-		{ &ic_globe, tr(T::T_DISTANCE), true, rien },		{ &ic_grid, tr(T::T_APPS), false, Action::OUVRIR_APPLIS },
+		{ &ic_globe, tr(T::T_DISTANCE), true, Action::OUVRIR_DISTANCE },		{ &ic_grid, tr(T::T_APPS), false, Action::OUVRIR_APPLIS },
 		{ &ic_more, tr(T::T_PLUS), false, Action::OUVRIR_PLUS },
 	};
 	// 3 colonnes et 2 écarts de 6 : 82 px en paysage (12 + 260 + 12 = 284),
@@ -914,7 +926,11 @@ lv_obj_t *page_reglages()
 		// Sur le boîtier (hors démo), une tuile sans page derrière est grisée, et
 		// seul le Wi-Fi a un vrai point d'état (connecté = un réseau connu).
 		const bool eteinte = !g_d.demo && tuiles[i].action == rien;
-		const bool actif = g_d.demo ? tuiles[i].actif : (i == 0 && !vide(g_d.ssid));
+		// Points d'état sur le boîtier : Wi-Fi associé, ordinateur relié en
+		// USB, SSH actif, Tailscale connecté.
+		const bool reel = (i == 0 && !vide(g_d.ssid)) || (i == 1 && g_usb.hote) || (i == 2 && g_ssh_actif) ||
+				  (i == 6 && g_distance.etat == "Running");
+		const bool actif = g_d.demo ? tuiles[i].actif : reel;
 		// Icône et nom recentrés dans la hauteur de la tuile (+4 px en portrait).
 		const int32_t dy = (th - 56) / 2;
 		icone(t, tuiles[i].ic, eteinte ? texte3() : texte(), (tw - 22) / 2, 9 + dy);
@@ -1139,6 +1155,157 @@ lv_obj_t *page_appareil()
 		      Action::OUBLIER_APPAREIL, 0, texte2());
 	return s;
 }
+
+// Pages d'état (01/12) : une liste de lignes « libellé, valeur » dans une
+// zone qui défile, et une ligne d'aide dessous. Lecture seule : les réglages
+// eux-mêmes restent sur la page web (activer SSH y demande une
+// vérification que l'écran n'a pas).
+namespace {
+struct Info {
+	const char *nom;
+	const char *valeur;
+	int etat; // -1 : pas de point ; 0 : gris ; 1 : vert ; 2 : ambre
+};
+
+lv_obj_t *page_infos(const char *titre, const Info *l, int n, const char *aide)
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, titre);
+	const int32_t y0 = 38, w = W - 2 * MARGE;
+	lv_obj_t *z = lv_obj_create(s);
+	lv_obj_remove_style_all(z);
+	lv_obj_set_pos(z, 0, y0);
+	lv_obj_set_size(z, W, H - y0);
+	lv_obj_add_flag(z, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(z, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(z, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_pad_bottom(z, 12, 0);
+	// Lignes de 40 px : libellé 12 px à gauche, valeur 13 px à droite, point
+	// d'état de 6 px 8 px avant la valeur. Une valeur qui ne tient pas à
+	// droite, même en 12 px (nom d'image, commande SSH), passe sous le
+	// libellé sur toute la largeur : ligne de 58 px, deux lignes de texte au plus.
+	const int32_t h = 40, h2 = 58;
+	struct Place {
+		int32_t y, haut;
+		bool dessous;
+		const lv_font_t *f;
+	};
+	std::vector<Place> pl;
+	int32_t total = 0;
+	for (int i = 0; i < n; ++i) {
+		const int32_t ln = lv_text_get_width(l[i].nom, lv_strlen(l[i].nom), F_500_12(), 0);
+		const int32_t place = w - 14 - (14 + ln + 10) - (l[i].etat >= 0 ? 14 : 0);
+		const int32_t l13 = lv_text_get_width(l[i].valeur, lv_strlen(l[i].valeur), F_600_13(), 0);
+		const int32_t l12 = lv_text_get_width(l[i].valeur, lv_strlen(l[i].valeur), F_500_12(), 0);
+		Place p { total, h, false, F_600_13() };
+		if (l13 > place) {
+			if (l12 <= place)
+				p.f = F_500_12();
+			else
+				p = Place { total, h2, true, F_600_13() };
+		}
+		pl.push_back(p);
+		total += p.haut;
+	}
+	lv_obj_t *c = boite(z, MARGE, 0, w, total, surface(), RAYON);
+	for (int i = 0; i < n; ++i) {
+		const Place &p = pl[static_cast<size_t>(i)];
+		texte_(c, l[i].nom, F_500_12(), texte2(), 14, p.y + 12);
+		if (p.dessous) {
+			lv_obj_t *v = texte_(c, l[i].valeur, p.f, texte(), 14, p.y + 30);
+			lv_obj_set_width(v, w - 28);
+			lv_label_set_long_mode(v, LV_LABEL_LONG_DOT);
+			lv_obj_set_height(v, lv_font_get_line_height(p.f));
+		} else {
+			lv_obj_t *v = texte_(c, l[i].valeur, p.f, texte(), 0, p.y + 11);
+			lv_obj_update_layout(v);
+			const int32_t xv = w - 14 - lv_obj_get_width(v);
+			lv_obj_set_x(v, xv);
+			if (l[i].etat >= 0) {
+				const lv_color_t pc = l[i].etat == 1 ? vert() : l[i].etat == 2 ? ambre() : texte3();
+				point(c, pc, xv - 14, p.y + 17, 6);
+			}
+		}
+		if (i < n - 1)
+			boite(c, 14, p.y + p.haut - 1, w - 28, 1, filet(), 0);
+	}
+	if (aide) {
+		lv_obj_t *a = texte_(z, aide, F_500_11(), texte3(), MARGE + 2, total + 10);
+		lv_obj_set_width(a, w - 4);
+		lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
+	}
+	return s;
+}
+} // namespace
+
+// ORDINATEUR : l'entrée HDMI (puce LT7911) et la liaison USB avec l'ordinateur.
+lv_obj_t *page_ordinateur()
+{
+	char def[32] = "-", ips[32] = "-";
+	if (g_hdmi.signal) {
+		std::snprintf(def, sizeof def, "%d x %d", g_hdmi.largeur, g_hdmi.hauteur);
+		std::snprintf(ips, sizeof ips, "%d %s", g_hdmi.ips, tr(T::IPS));
+	}
+	const Info l[4] = {
+		{ tr(T::SIGNAL_HDMI), tr(g_hdmi.signal ? T::RECU : T::AUCUN), g_hdmi.signal ? 1 : 0 },
+		{ tr(T::DEFINITION), def, -1 },
+		{ tr(T::CADENCE), ips, -1 },
+		{ tr(T::LIAISON_USB), g_usb.lu ? tr(g_usb.hote ? T::RELIE : T::NON_RELIE) : "-", g_usb.lu ? (g_usb.hote ? 1 : 0) : -1 },
+	};
+	return page_infos(tr(T::ORDINATEUR), l, 4, nullptr);
+}
+
+// USB : ce que le boîtier présente à l'ordinateur par le câble USB.
+lv_obj_t *page_usb()
+{
+	auto oui_non = [](bool b) { return tr(b ? T::ACTIVE : T::DESACTIVE); };
+	const Info l[6] = {
+		{ tr(T::LIAISON_USB), g_usb.lu ? tr(g_usb.hote ? T::RELIE : T::NON_RELIE) : "-", g_usb.lu ? (g_usb.hote ? 1 : 0) : -1 },
+		{ tr(T::CLAVIER_SOURIS), g_usb.lu ? tr(T::ACTIFS) : "-", g_usb.lu ? 1 : -1 },
+		{ tr(T::RESEAU_USB), g_usb.lu ? oui_non(g_usb.reseau) : "-", g_usb.lu ? (g_usb.reseau ? 1 : 0) : -1 },
+		{ tr(T::DISQUE_VIRTUEL), g_usb.lu ? oui_non(g_usb.disque) : "-", g_usb.lu ? (g_usb.disque ? 1 : 0) : -1 },
+		{ tr(T::IMAGE_MONTEE), g_usb.image.empty() ? tr(T::AUCUN) : g_usb.image.c_str(), -1 },
+		{ tr(T::SON_USB), g_usb.lu ? oui_non(g_usb.son) : "-", g_usb.lu ? (g_usb.son ? 1 : 0) : -1 },
+	};
+	return page_infos(tr(T::T_USB), l, 6, tr(T::REGLER_WEB));
+}
+
+// SSH : service actif ou non, et la commande à taper quand il l'est.
+lv_obj_t *page_ssh()
+{
+	char cmd[48] = "-";
+	if (g_ssh_actif && !vide(g_d.ip))
+		std::snprintf(cmd, sizeof cmd, "ssh root@%s", g_d.ip);
+	const Info l[2] = {
+		{ tr(T::ETAT), g_ssh_lu ? tr(g_ssh_actif ? T::ACTIVE : T::DESACTIVE) : "-", g_ssh_lu ? (g_ssh_actif ? 1 : 0) : -1 },
+		{ tr(T::COMMANDE_SSH), cmd, -1 },
+	};
+	return page_infos(tr(T::T_SSH), l, 2, tr(T::REGLER_WEB));
+}
+
+// DISTANCE : Tailscale, l'accès au boîtier hors de la maison.
+lv_obj_t *page_distance()
+{
+	const std::string &e = g_distance.etat;
+	const char *etat = tr(T::NON_INSTALLE);
+	int point_etat = 0;
+	if (e == "Running") {
+		etat = tr(T::CONNECTE);
+		point_etat = 1;
+	} else if (e == "NeedsLogin" || e == "NeedsMachineAuth") {
+		etat = tr(T::CONNEXION_REQUISE);
+		point_etat = 2;
+	} else if (!e.empty()) {
+		etat = tr(T::DECONNECTE);
+	}
+	const Info l[3] = {
+		{ "Tailscale", etat, point_etat },
+		{ tr(T::ADRESSE), g_distance.ip.empty() ? "-" : g_distance.ip.c_str(), -1 },
+		{ tr(T::NOM_RESEAU), g_distance.nom.empty() ? "-" : g_distance.nom.c_str(), -1 },
+	};
+	return page_infos(tr(T::T_DISTANCE), l, 3, tr(T::REGLER_WEB));
+}
+
 
 // APPS : les applications installées au format de Sipeed (/kvmcomm/apps),
 // lancées en plein écran comme dans l'interface de Sipeed (17_APPLICATIONS.md, A0).

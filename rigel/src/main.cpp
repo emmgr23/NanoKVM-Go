@@ -380,6 +380,27 @@ lv_obj_t *page_accueil_vue(int mode)
 }
 lv_obj_t *page_accueil_horloge() { return page_accueil_vue(1); }
 lv_obj_t *page_accueil_tableau() { return page_accueil_vue(2); }
+// Pages d'état : un ordinateur en 1920 x 1080 relié en USB, réseau USB et
+// image montée, SSH actif, Tailscale connecté (adresse et nom du Go+ d'Emm,
+// journal de l'app du 01/12).
+void etats_demo(bool oui)
+{
+	hdmi_choisir(oui ? Hdmi { true, 1920, 1080, 60 } : Hdmi {});
+	usb_choisir(oui ? Usb { true, true, true, false, false, "debian-12.7.0-amd64-netinst.iso" } : Usb {});
+	ssh_choisir(oui, oui);
+	distance_choisir(oui ? Distance { "Running", "100.87.54.46", "kvm-8fbf" } : Distance {});
+}
+lv_obj_t *page_etat(lv_obj_t *(*f)())
+{
+	etats_demo(true);
+	lv_obj_t *s = f();
+	etats_demo(false);
+	return s;
+}
+lv_obj_t *page_ordinateur_demo() { return page_etat(page_ordinateur); }
+lv_obj_t *page_usb_demo() { return page_etat(page_usb); }
+lv_obj_t *page_ssh_demo() { return page_etat(page_ssh); }
+lv_obj_t *page_distance_demo() { return page_etat(page_distance); }
 // Page Écran au niveau de l'économiseur et du thème (y 200 : 168 px de défilement).
 lv_obj_t *page_ecran_themes()
 {
@@ -677,6 +698,10 @@ void test_navigation(const std::string &dossier)
 	};
 	int32_t x, y;
 	verifier(app_ecran() == Ecran::ACCUEIL, "démarrage sur l'accueil");
+	toucher(135, 80);
+	verifier(app_ecran() == Ecran::ORDINATEUR, "carte de l'ordinateur : page Ordinateur");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Ordinateur : la flèche revient à l'accueil");
 	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
 	glisser(220, 120, 60, 120);
@@ -753,6 +778,21 @@ void test_navigation(const std::string &dossier)
 	toucher(30, 18);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à droite : retour aux Réglages");
+	// Tuiles USB, SSH et Distance (01/12) : une page d'état chacune.
+	const struct {
+		int i;
+		Ecran e;
+		const char *quoi;
+	} pages_etat[3] = { { 1, Ecran::USB, "tuile USB : page USB" },
+			    { 2, Ecran::SSH, "tuile SSH : page SSH" },
+			    { 6, Ecran::DISTANCE, "tuile Distance : page Tailscale" } };
+	for (const auto &p : pages_etat) {
+		tuile(p.i, x, y);
+		toucher(x, y);
+		verifier(app_ecran() == p.e, p.quoi);
+		toucher(30, 18);
+	}
+	verifier(app_ecran() == Ecran::REGLAGES, "flèche : retour aux Réglages");
 	tuile(5, x, y);
 	toucher(x, y);
 	verifier(app_ecran() == Ecran::ECRAN, "tuile Écran");
@@ -1005,6 +1045,12 @@ int main(int argc, char **argv)
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");
 			rendre(page_accueil_horloge, d, "1_accueil_horloge");
+			rendre(page_ordinateur_demo, d, "20_ordinateur");
+			rendre(page_ordinateur, d, "20_ordinateur_vide");
+			rendre(page_usb_demo, d, "21_usb");
+			rendre(page_ssh_demo, d, "22_ssh");
+			rendre(page_distance_demo, d, "23_distance");
+			rendre(page_distance, d, "23_distance_vide");
 			rendre(page_accueil_tableau, d, "1_accueil_tableau");
 			rendre(page_ecran_themes, d, "10_ecran_themes");
 			rendre(page_accueil_clair, d, "1_accueil_clair");

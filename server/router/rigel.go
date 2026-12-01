@@ -90,6 +90,22 @@ func rigelRouter(r *gin.Engine) {
 	}
 	veille.Noter = func(niveau, message string) { rigel.NoterJournal(rigel.DefaultDir, "maj", niveau, message) }
 	go veille.Lancer(context.Background())
+	// Tailscale pour l'écran (page Distance) : état, adresse et nom écrits
+	// toutes les 10 s dans /run/rigel/tailscale.
+	go rigel.EcrireTailscale(context.Background(), func() (string, string, string) {
+		st, err := tailscale.NewLocalClient().Status()
+		if err != nil || st == nil {
+			return "", "", ""
+		}
+		ip := ""
+		for _, a := range st.Self.TailscaleIPs {
+			if !strings.Contains(a, ":") {
+				ip = a
+				break
+			}
+		}
+		return st.BackendState, ip, st.Self.HostName
+	})
 	// Fuseau horaire automatique : tourne tant que le serveur tourne.
 	go service.Fuseau.Lancer(context.Background())
 }

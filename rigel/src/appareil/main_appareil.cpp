@@ -545,6 +545,9 @@ bool maj_installer() { return materiel::maj_demander("/run/rigel/maj_installer")
 void maj_appliquer(const materiel::Etat &e)
 {
 	hdmi_choisir(e.hdmi);
+	usb_choisir(e.usb);
+	ssh_choisir(e.ssh_actif, e.ssh_lu);
+	distance_choisir(e.distance);
 	maj_disponible(e.maj_dispo);
 	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat);
 }
@@ -937,6 +940,13 @@ int main(int argc, char **argv)
 		const Systeme sy = materiel::etat_systeme_lire();
 		journal(Niveau::INFO, "systeme", "temperature %d C, memory %lld of %lld kB used, up %lld s", sy.temperature,
 			sy.memoire_utilisee_ko, sy.memoire_totale_ko, sy.allume_s);
+		// Mesure : gadget USB, SSH et Tailscale lus au démarrage.
+		journal(Niveau::INFO, "usb", "gadget %s, host %s, network %d, disk %d, sound %d, image \"%s\"",
+			etat.usb.lu ? "read" : "missing", etat.usb.hote ? "configured" : "not configured", etat.usb.reseau,
+			etat.usb.disque, etat.usb.son, etat.usb.image.c_str());
+		journal(Niveau::INFO, "ssh", "%s", etat.ssh_lu ? (etat.ssh_actif ? "active" : "inactive") : "unknown");
+		journal(Niveau::INFO, "distance", "tailscale \"%s\" %s %s", etat.distance.etat.c_str(),
+			etat.distance.ip.c_str(), etat.distance.nom.c_str());
 		// Mesure : valeurs brutes de la puce HDMI au démarrage.
 		journal(Niveau::INFO, "hdmi", "status \"%s\", %d x %d at %d fps: %s", etat.hdmi_statut.c_str(),
 			etat.hdmi.largeur, etat.hdmi.hauteur, etat.hdmi.ips, etat.hdmi.signal ? "signal" : "no signal");
