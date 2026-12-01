@@ -1243,6 +1243,171 @@
    "ru": "Компьютер",
    "uk": "Комп’ютер",
    "ja": "コンピューター"
+  },
+  "ECONOMISEUR": {
+   "en": "Screen saver",
+   "fr": "Économiseur d’écran",
+   "es": "Salvapantallas",
+   "zh": "屏幕保护",
+   "pt": "Protetor de ecrã",
+   "de": "Bildschirmschoner",
+   "ru": "Заставка",
+   "uk": "Заставка",
+   "ja": "スクリーンセーバー"
+  },
+  "ECO_HORLOGE": {
+   "en": "Clock",
+   "fr": "Horloge",
+   "es": "Reloj",
+   "zh": "时钟",
+   "pt": "Relógio",
+   "de": "Uhr",
+   "ru": "Часы",
+   "uk": "Годинник",
+   "ja": "時計"
+  },
+  "ECO_RESEAU": {
+   "en": "Network",
+   "fr": "Réseau",
+   "es": "Red",
+   "zh": "网络",
+   "pt": "Rede",
+   "de": "Netzwerk",
+   "ru": "Сеть",
+   "uk": "Мережа",
+   "ja": "ネットワーク"
+  },
+  "ECO_ALTERNER": {
+   "en": "Rotate",
+   "fr": "Alterner",
+   "es": "Alternar",
+   "zh": "轮换",
+   "pt": "Alternar",
+   "de": "Wechseln",
+   "ru": "По очереди",
+   "uk": "По черзі",
+   "ja": "切り替え"
+  },
+  "THEME": {
+   "en": "Theme",
+   "fr": "Thème",
+   "es": "Tema",
+   "zh": "主题",
+   "pt": "Tema",
+   "de": "Design",
+   "ru": "Тема",
+   "uk": "Тема",
+   "ja": "テーマ"
+  },
+  "THEME_SOMBRE": {
+   "en": "Dark",
+   "fr": "Sombre",
+   "es": "Oscuro",
+   "zh": "深色",
+   "pt": "Escuro",
+   "de": "Dunkel",
+   "ru": "Тёмная",
+   "uk": "Темна",
+   "ja": "ダーク"
+  },
+  "THEME_CLAIR": {
+   "en": "Light",
+   "fr": "Clair",
+   "es": "Claro",
+   "zh": "浅色",
+   "pt": "Claro",
+   "de": "Hell",
+   "ru": "Светлая",
+   "uk": "Світла",
+   "ja": "ライト"
+  },
+  "THEME_NEON": {
+   "en": "Neon",
+   "fr": "Néon",
+   "es": "Neón",
+   "zh": "霓虹",
+   "pt": "Néon",
+   "de": "Neon",
+   "ru": "Неон",
+   "uk": "Неон",
+   "ja": "ネオン"
+  },
+  "TEMPERATURE": {
+   "en": "Temperature",
+   "fr": "Température",
+   "es": "Temperatura",
+   "zh": "温度",
+   "pt": "Temperatura",
+   "de": "Temperatur",
+   "ru": "Температура",
+   "uk": "Температура",
+   "ja": "温度"
+  },
+  "PROCESSEUR": {
+   "en": "Processor",
+   "fr": "Processeur",
+   "es": "Procesador",
+   "zh": "处理器",
+   "pt": "Processador",
+   "de": "Prozessor",
+   "ru": "Процессор",
+   "uk": "Процесор",
+   "ja": "プロセッサ"
+  },
+  "MEMOIRE_VIVE": {
+   "en": "Memory",
+   "fr": "Mémoire",
+   "es": "Memoria",
+   "zh": "内存",
+   "pt": "Memória",
+   "de": "Arbeitsspeicher",
+   "ru": "Память",
+   "uk": "Пам’ять",
+   "ja": "メモリ"
+  },
+  "ALLUME_DEPUIS": {
+   "en": "Uptime",
+   "fr": "Allumé depuis",
+   "es": "Encendido",
+   "zh": "已运行",
+   "pt": "Ligado há",
+   "de": "Laufzeit",
+   "ru": "Работает",
+   "uk": "Працює",
+   "ja": "稼働時間"
+  },
+  "DUREE_JH": {
+   "en": "%d d %d h",
+   "fr": "%d j %d h",
+   "es": "%d d %d h",
+   "zh": "%d 天 %d 小时",
+   "pt": "%d d %d h",
+   "de": "%d T. %d Std.",
+   "ru": "%d д %d ч",
+   "uk": "%d д %d год",
+   "ja": "%d 日 %d 時間"
+  },
+  "DUREE_HM": {
+   "en": "%d h %d min",
+   "fr": "%d h %d min",
+   "es": "%d h %d min",
+   "zh": "%d 小时 %d 分",
+   "pt": "%d h %d min",
+   "de": "%d Std. %d Min.",
+   "ru": "%d ч %d мин",
+   "uk": "%d год %d хв",
+   "ja": "%d 時間 %d 分"
+  },
+  "AUCUN": {
+   "en": "None",
+   "fr": "Aucun",
+   "es": "Ninguno",
+   "zh": "无",
+   "pt": "Nenhum",
+   "de": "Keiner",
+   "ru": "Нет",
+   "uk": "Немає",
+   "ja": "なし"
   }
  }
 }

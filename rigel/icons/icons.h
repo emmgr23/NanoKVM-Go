@@ -31,6 +31,8 @@ extern const lv_image_dsc_t ic_hand;
 extern const lv_image_dsc_t ic_signal_s;
 extern const lv_image_dsc_t ic_download;
 extern const lv_image_dsc_t ic_download_s;
+extern const lv_image_dsc_t ic_globe_s;
+extern const lv_image_dsc_t ic_monitor_s;
 extern const lv_image_dsc_t ic_languages_s;
 extern const lv_image_dsc_t ic_info_s;
 extern const lv_image_dsc_t ic_refresh_s;

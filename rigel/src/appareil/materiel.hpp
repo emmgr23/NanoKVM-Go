@@ -76,6 +76,13 @@ bool maj_demander(const char *chemin);
 // cadence non nulles, et statut différent de « disappear » (états de
 // kvm_vin/source/lt7911_monitor.cpp). `statut` rend la valeur brute.
 Hdmi hdmi_lire(const char *dossier, std::string &statut);
+// Température (thermal_zone0), charge du processeur depuis l'appel
+// précédent (/proc/stat), mémoire (MemTotal moins MemAvailable) et temps
+// depuis le démarrage (/proc/uptime).
+Systeme etat_systeme_lire();
+// Charge entre deux relevés de /proc/stat (« cpu » : user nice system idle
+// iowait irq softirq…), en pour cent ; -1 si rien n'a avancé.
+int charge_processeur(const std::string &avant, const std::string &apres);
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);

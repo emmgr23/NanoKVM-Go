@@ -13,6 +13,7 @@
 #include "i18n.hpp"
 
 #include <cstdio>
+#include <ctime>
 
 using namespace theme;
 
@@ -102,6 +103,15 @@ std::string g_fuseau_zone;
 namespace {
 lv_obj_t *g_zone_ecran = nullptr; // zone qui défile de la page Écran
 }
+int32_t ecran_defilement()
+{
+	return g_zone_ecran && lv_obj_is_valid(g_zone_ecran) ? lv_obj_get_scroll_y(g_zone_ecran) : 0;
+}
+void ecran_defiler(int32_t y)
+{
+	if (g_zone_ecran && lv_obj_is_valid(g_zone_ecran))
+		lv_obj_scroll_to_y(g_zone_ecran, y, LV_ANIM_OFF);
+}
 void ecran_defiler_bas()
 {
 	if (g_zone_ecran && lv_obj_is_valid(g_zone_ecran))
@@ -109,6 +119,17 @@ void ecran_defiler_bas()
 }
 
 std::string g_modele, g_systeme;
+Systeme g_sys;
+void systeme_choisir(const Systeme &s) { g_sys = s; }
+// À tour de rôle : 10 s par vue, assez pour lire les quatre lignes d'une vue.
+constexpr int DUREE_VUE_S = 10;
+int veille_vue()
+{
+	const int m = g_r.economiseur;
+	if (m >= 0 && m < 3)
+		return m;
+	return static_cast<int>((std::time(nullptr) / DUREE_VUE_S) % 3);
+}
 Hdmi g_hdmi;
 void hdmi_choisir(const Hdmi &h) { g_hdmi = h; }
 // Notification de mise à jour : version annoncée, instant du premier
@@ -271,9 +292,9 @@ void barre_etat(lv_obj_t *s, bool app_connectee)
 		const bool avec_mot = 8 + 12 + 5 + lt + 10 <= x1 - x0;
 		const int32_t lp = avec_mot ? 8 + 12 + 5 + lt + 10 : 28;
 		lv_obj_t *p = boite(s, x0, 6, lp, 22, accent(), 11);
-		icone(p, &ic_download_s, texte(), 8, 5);
+		icone(p, &ic_download_s, sur_accent(), 8, 5);
 		if (avec_mot)
-			texte_(p, mot, F_600_13(), texte(), 8 + 12 + 5, 2);
+			texte_(p, mot, F_600_13(), sur_accent(), 8 + 12 + 5, 2);
 		// Cible de 32 px de haut, la pastille plus 4 px de chaque côté.
 		zone(s, x0 - 4, 0, lp + 8, 32, RAYON_PETIT, Action::OUVRIR_MAJ);
 	}
@@ -409,7 +430,7 @@ void notification_maj(lv_obj_t *s)
 	lv_obj_set_style_shadow_color(n, lv_color_hex(0x000000), 0);
 	lv_obj_set_style_shadow_opa(n, LV_OPA_60, 0);
 	lv_obj_t *rond = boite(n, 12, 12, 28, 28, accent(), LV_RADIUS_CIRCLE);
-	icone(rond, &ic_download_s, texte(), 8, 8);
+	icone(rond, &ic_download_s, sur_accent(), 8, 8);
 	// Deux lignes : « Mise à jour disponible » puis « Rigel 0.3.1 ». Le titre
 	// a la place de x 50 à 6 px avant le chevron (w - 26) ; « Доступно
 	// обновление » en 13 px n'y tient pas en portrait (136 px), il passe en
@@ -470,7 +491,7 @@ lv_obj_t *page_accueil()
 		// « Ordinateur », avec la définition reçue.
 		const bool nom = !vide(g_d.machine);
 		borner(texte_(c, nom ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 14);
-		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), texte(), 14, 38), W - 2 * MARGE - 28);
+		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, 38), W - 2 * MARGE - 28);
 		char ligne[64];
 		// En portrait (188 px de texte), un seul espace autour des points.
 		const char *sep = portrait() ? " \xC2\xB7 " : "  \xC2\xB7  ";
@@ -810,16 +831,20 @@ lv_obj_t *page_wifi()
 	return s;
 }
 
-// 6. VEILLE : l'heure en grand, l'état de la machine en une ligne.
-// L'écran s'assombrit ensuite ; un toucher le réveille.
-lv_obj_t *page_veille()
+namespace {
+// Texte de pourcentage : espace avant « % » sauf en anglais, japonais et
+// chinois, où l'usage colle le signe au nombre.
+void texte_pourcent(char *b, size_t n, int v)
 {
-	lv_obj_t *s = ecran_vide();
-	// Tout l'écran réveille, sans éclairage à l'appui : le premier toucher
-	// ne fait que réveiller, il n'ouvre rien par mégarde.
-	lv_obj_t *z = zone(s, 0, 0, W, H, 0, Action::REVEIL);
-	lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, LV_STATE_PRESSED);
-	lv_obj_t *h = texte_(s, heure_texte(), &inter_600_44, texte(), 0, 58);
+	const Langue l = langue_actuelle();
+	const bool colle = l == Langue::EN || l == Langue::JA || l == Langue::ZH;
+	std::snprintf(b, n, colle ? "%d%%" : "%d %%", v);
+}
+
+// Vue Horloge : l'heure en grand, l'état de la machine en une ligne.
+void veille_horloge(lv_obj_t *s)
+{
+	lv_obj_t *h = texte_(s, heure_texte(), &inter_600_44, titre(), 0, 58);
 	lv_obj_set_width(h, W);
 	lv_obj_set_style_text_align(h, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_t *d = texte_(s, date_texte(), F_500_13(), texte2(), 0, 116);
@@ -829,7 +854,7 @@ lv_obj_t *page_veille()
 	// État de la machine : seulement quand une machine est connue ; sinon la
 	// veille ne montre que l'heure et la date.
 	if (vide(g_d.machine))
-		return s;
+		return;
 	lv_obj_t *e = boite(s, 0, 176, 0, 28, surface(), 14);
 	lv_obj_set_width(e, LV_SIZE_CONTENT);
 	lv_obj_set_style_pad_left(e, 12, 0);
@@ -844,6 +869,134 @@ lv_obj_t *page_veille()
 	texte_(e, tr(T::TEXTE_PRET), F_500_12(), texte2(), xp + 12, 6);
 	lv_obj_update_layout(e);
 	lv_obj_set_x(e, (W - lv_obj_get_width(e)) / 2);
+}
+
+
+// En-tête des vues Réseau et Système : l'heure en 22 px et la date dessous,
+// à gauche ; la carte commence à y 72.
+void veille_en_tete(lv_obj_t *s)
+{
+	texte_(s, heure_texte(), F_700_22(), titre(), MARGE + 2, 14);
+	texte_(s, date_texte(), F_500_12(), texte2(), MARGE + 2, 44);
+}
+
+// Vue Réseau : comment joindre le boîtier et qui y est branché, quatre
+// lignes de 34 px (4 x 34 + 8 = 144 px, de y 72 à 216 : dans les 240).
+void veille_reseau(lv_obj_t *s)
+{
+	veille_en_tete(s);
+	const int32_t w = W - 2 * MARGE;
+	lv_obj_t *c = boite(s, MARGE, 72, w, 4 * 34 + 8, surface(), RAYON);
+	const Appareil *en_ligne = nullptr;
+	for (const Appareil &ap : g_appareils)
+		if (ap.en_ligne && !en_ligne)
+			en_ligne = &ap;
+	char nombre[48], ecran[40];
+	if (g_appareils.empty())
+		std::snprintf(nombre, sizeof nombre, "%s", tr(T::AUCUN));
+	else if (g_appareils.size() == 1)
+		std::snprintf(nombre, sizeof nombre, "%s", tr(T::APPAREIL_UN));
+	else
+		std::snprintf(nombre, sizeof nombre, tr(T::APPAREILS_N), static_cast<int>(g_appareils.size()));
+	if (g_hdmi.signal)
+		std::snprintf(ecran, sizeof ecran, "%d x %d", g_hdmi.largeur, g_hdmi.hauteur);
+	else
+		std::snprintf(ecran, sizeof ecran, "%s", vide(g_d.machine) ? tr(T::AUCUN) : g_d.machine);
+	struct {
+		const lv_image_dsc_t *ic;
+		const char *nom, *valeur;
+		lv_color_t teinte;
+	} lignes[4] = {
+		{ &ic_wifi_s, tr(T::T_WIFI), vide(g_d.ssid) ? "-" : g_d.ssid, texte2() },
+		{ &ic_globe_s, tr(T::ADRESSE), vide(g_d.ip) ? "-" : g_d.ip, texte2() },
+		{ &ic_phone_s, "KVM Remote", en_ligne ? en_ligne->nom.c_str() : nombre, en_ligne ? vert() : texte2() },
+		{ &ic_monitor_s, tr(T::ORDINATEUR), ecran, g_hdmi.signal ? vert() : texte2() },
+	};
+	for (int i = 0; i < 4; ++i) {
+		const int32_t y = 4 + i * 34;
+		icone(c, lignes[i].ic, lignes[i].teinte, 14, y + 9);
+		lv_obj_t *n = texte_(c, lignes[i].nom, F_500_12(), texte2(), 38, y + 10);
+		lv_obj_update_layout(n);
+		// La valeur prend le reste de la ligne, 8 px après le libellé.
+		const int32_t xn = 38 + lv_obj_get_width(n) + 8;
+		// 13 px, ou 12 si la valeur ne tient pas après un long libellé
+		// (« Комп’ютер » et « 1920 x 1080 » en portrait).
+		const lv_font_t *fv = lv_text_get_width(lignes[i].valeur, lv_strlen(lignes[i].valeur), F_600_13(), 0) <=
+					      w - 14 - xn
+					      ? F_600_13()
+					      : F_500_12();
+		lv_obj_t *v = texte_(c, lignes[i].valeur, fv, texte(), 0, y + 9);
+		borner(v, w - 14 - xn);
+		// Valeur calée à droite dans sa boîte (borner fixe la largeur).
+		lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_RIGHT, 0);
+		lv_obj_update_layout(v);
+		lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
+		if (i < 3)
+			boite(c, 38, y + 33, w - 38 - 14, 1, filet(), 0);
+	}
+}
+
+// Vue Système : quatre tuiles de 68 px, deux par rangée, 8 px d'écart
+// (72 + 68 + 8 + 68 = 216).
+void veille_systeme(lv_obj_t *s)
+{
+	veille_en_tete(s);
+	const int32_t w = W - 2 * MARGE, tw = (w - 8) / 2, th = 68;
+	char t[4][40];
+	if (g_sys.temperature >= 0)
+		std::snprintf(t[0], sizeof t[0], "%d \xC2\xB0" "C", g_sys.temperature);
+	else
+		std::snprintf(t[0], sizeof t[0], "-");
+	if (g_sys.processeur >= 0)
+		texte_pourcent(t[1], sizeof t[1], g_sys.processeur);
+	else
+		std::snprintf(t[1], sizeof t[1], "-");
+	// Mémoire en pour cent de MemTotal : « 177 / 341 Mo » ne tenait pas dans
+	// une tuile de portrait (rendus du 01/12, 3 langues).
+	if (g_sys.memoire_totale_ko > 0)
+		texte_pourcent(t[2], sizeof t[2],
+			       static_cast<int>((100 * g_sys.memoire_utilisee_ko + g_sys.memoire_totale_ko / 2) /
+						g_sys.memoire_totale_ko));
+	else
+		std::snprintf(t[2], sizeof t[2], "-");
+	if (g_sys.allume_s >= 0) {
+		const long long j = g_sys.allume_s / 86400, h = g_sys.allume_s % 86400 / 3600, m = g_sys.allume_s % 3600 / 60;
+		if (j > 0)
+			std::snprintf(t[3], sizeof t[3], tr(T::DUREE_JH), static_cast<int>(j), static_cast<int>(h));
+		else
+			std::snprintf(t[3], sizeof t[3], tr(T::DUREE_HM), static_cast<int>(h), static_cast<int>(m));
+	} else {
+		std::snprintf(t[3], sizeof t[3], "-");
+	}
+	// Température : ambre au-delà de 70 °C, rouge au-delà de 85 °C (seuils
+	// courants des puces ARM, à confirmer par mesure sur le Go+).
+	const lv_color_t ct = g_sys.temperature > 85 ? rouge() : g_sys.temperature > 70 ? ambre() : texte();
+	const T noms[4] = { T::TEMPERATURE, T::PROCESSEUR, T::MEMOIRE_VIVE, T::ALLUME_DEPUIS };
+	for (int i = 0; i < 4; ++i) {
+		lv_obj_t *c = boite(s, MARGE + (i % 2) * (tw + 8), 72 + (i / 2) * (th + 8), tw, th, surface(), RAYON);
+		texte_(c, tr(noms[i]), F_500_11(), texte3(), 12, 12);
+		// 18 px, ou 15 si la valeur ne tient pas (« 3 д 4 ч » en portrait).
+		const lv_font_t *f = lv_text_get_width(t[i], lv_strlen(t[i]), F_600_18(), 0) <= tw - 24 ? F_600_18() : F_600_15();
+		borner(texte_(c, t[i], f, i == 0 ? ct : texte(), 12, 32), tw - 24);
+	}
+}
+} // namespace
+
+// 6. VEILLE : l'horloge, le réseau ou l'état du boîtier (réglage
+// Économiseur d'écran de la page Écran). L'écran s'assombrit ensuite ; un
+// toucher le réveille.
+lv_obj_t *page_veille()
+{
+	lv_obj_t *s = ecran_vide();
+	// Tout l'écran réveille, sans éclairage à l'appui : le premier toucher
+	// ne fait que réveiller, il n'ouvre rien par mégarde.
+	lv_obj_t *z = zone(s, 0, 0, W, H, 0, Action::REVEIL);
+	lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, LV_STATE_PRESSED);
+	switch (veille_vue()) {
+	case 1: veille_reseau(s); break;
+	case 2: veille_systeme(s); break;
+	default: veille_horloge(s); break;
+	}
 	return s;
 }
 
@@ -855,7 +1008,7 @@ void en_tete(lv_obj_t *s, const char *titre)
 	const int32_t lt = lv_text_get_width(titre, lv_strlen(titre), F_600_18(), 0);
 	zone(s, MARGE - 8, 2, LV_MIN(W - 2 * MARGE, 8 + 20 + lt + 10), 32, RAYON_PETIT, Action::RETOUR);
 	icone(s, &ic_back, texte(), MARGE - 2, 9);
-	texte_(s, titre, F_600_18(), texte(), MARGE + 20, 6);
+	texte_(s, titre, F_600_18(), theme::titre(), MARGE + 20, 6);
 }
 
 namespace {
@@ -875,7 +1028,7 @@ void ligne_liste(lv_obj_t *liste, int32_t y, const lv_image_dsc_t *ic, const cha
 	if (pastille_maj) {
 		// Pastille ronde « 1 » : une mise à jour attend.
 		lv_obj_t *p = boite(liste, w - 52, y + dy - 1, 18, 18, accent(), LV_RADIUS_CIRCLE);
-		lv_obj_t *n = texte_(p, "1", F_600_13(), texte(), 0, 0);
+		lv_obj_t *n = texte_(p, "1", F_600_13(), sur_accent(), 0, 0);
 		lv_obj_center(n);
 	} else if (valeur) {
 		lv_obj_t *v = texte_(liste, valeur, F_500_12(), texte2(), 0, y + dy);
@@ -894,27 +1047,27 @@ lv_obj_t *page_plus()
 {
 	lv_obj_t *s = ecran_vide();
 	en_tete(s, tr(T::PLUS));
-	// La ligne Mises à jour n'apparaît qu'en démo tant que la vérification
-	// sur GitHub n'est pas écrite : une ligne qui ne fait rien n'est pas montrée.
-	const int n = g_d.demo ? 5 : 4;
-	// 4 lignes de 44 px (38 + 176 = 214) ; 5 lignes en démo passent à 40 px
-	// (38 + 200 = 238) pour tenir dans les 240 px, sans défilement.
-	// En portrait (270 px), 5 lignes de 44 tiennent : 38 + 220 = 258.
+	// Cinq lignes : Mises à jour est branchée depuis le 01/12 (Releases du
+	// fork) ; avant, elle n'apparaissait qu'en démo.
+	const int n = 5;
+	// 5 lignes passent à 40 px en paysage (38 + 200 = 238) pour tenir dans
+	// les 240 px, sans défilement. En portrait (284 px), 5 lignes de 44
+	// tiennent : 38 + 220 = 258.
 	const int32_t h = (n > 4 && !portrait()) ? 40 : 44;
 	lv_obj_t *l = boite(s, MARGE, 38, W - 2 * MARGE, n * h, surface(), RAYON);
 	lv_obj_set_style_clip_corner(l, true, 0);
 	int32_t y = 0;
 	ligne_liste(l, y, &ic_languages_s, tr(T::LANGUE), nom_langue(langue_actuelle()), false, true, Action::OUVRIR_LANGUE, h);
 	y += h;
-	if (g_d.demo) {
-		ligne_liste(l, y, &ic_refresh_s, tr(T::MISES_A_JOUR), nullptr, true, true, Action::OUVRIR_MAJ, h);
-		y += h;
-	}
+	// Pastille « 1 » seulement quand une version plus récente est publiée.
+	ligne_liste(l, y, &ic_refresh_s, tr(T::MISES_A_JOUR), nullptr, !g_maj.empty(), true, Action::OUVRIR_MAJ, h);
+	y += h;
 	ligne_liste(l, y, &ic_refresh_s, tr(T::INTERFACE_SIPEED), nullptr, false, true, Action::OUVRIR_BASCULER, h);
 	y += h;
 	ligne_liste(l, y, &ic_reset_s, tr(T::REINITIALISER), nullptr, false, true, Action::OUVRIR_REINIT, h);
 	y += h;
-	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), VERSION_RIGEL, false, false, Action::OUVRIR_A_PROPOS, h);
+	ligne_liste(l, y, &ic_info_s, tr(T::A_PROPOS), g_maj_courante.empty() ? VERSION_RIGEL : g_maj_courante.c_str(), false,
+		    false, Action::OUVRIR_A_PROPOS, h);
 	return s;
 }
 
@@ -1227,14 +1380,6 @@ lv_obj_t *page_maj()
 
 // 10. ÉCRAN : luminosité du rétroéclairage en quatre crans, délai de mise en veille.
 namespace {
-// Texte de pourcentage : espace avant « % » sauf en anglais, japonais et
-// chinois, où l'usage colle le signe au nombre.
-void texte_pourcent(char *b, size_t n, int v)
-{
-	const Langue l = langue_actuelle();
-	const bool colle = l == Langue::EN || l == Langue::JA || l == Langue::ZH;
-	std::snprintf(b, n, colle ? "%d%%" : "%d %%", v);
-}
 
 } // namespace
 
@@ -1287,10 +1432,10 @@ lv_obj_t *page_ecran()
 		}
 		for (int i = 0; i < n; ++i) {
 			const bool on = choisi == i;
-			lv_obj_t *o = boite(z, MARGE + i * (tw + ecart), y - y0, tw, haut, on ? texte() : surface(), RAYON_PETIT);
+			lv_obj_t *o = boite(z, MARGE + i * (tw + ecart), y - y0, tw, haut, on ? theme::choisi() : surface(), RAYON_PETIT);
 			if (!on)
 				cible(o, a, valeurs ? valeurs[i] : i, surface2());
-			lv_obj_t *t = texte_(o, choix[i], f, on ? fond() : texte(), 0, 0);
+			lv_obj_t *t = texte_(o, choix[i], f, on ? sur_choisi() : texte(), 0, 0);
 			lv_obj_center(t);
 		}
 	};
@@ -1318,15 +1463,33 @@ lv_obj_t *page_ecran()
 	legende(tr(T::VEILLE_AUTO), 116);
 	rangee(134, choix, 3, g_r.veille, Action::VEILLE, nullptr);
 
+	// Économiseur d'écran et thème : deux rangées de deux tuiles chacun ;
+	// quatre tuiles de 57 px n'auraient pas la place de « Cyberpunk » ou de
+	// « Système » (6 px de chaque côté, contrôle BORD). Rangées à 6 px
+	// d'écart comme les tuiles, 14 px avant la légende suivante.
+	auto deux_rangees = [&](int32_t y, const char *const *noms, int choisi, Action a) {
+		static const int HAUT[2] = { 0, 1 }, BAS[2] = { 2, 3 };
+		rangee(y, noms, 2, choisi < 2 ? choisi : -1, a, HAUT);
+		rangee(y + haut + ecart, noms + 2, 2, choisi >= 2 ? choisi - 2 : -1, a, BAS);
+	};
+	const char *ecos[4] = { tr(T::ECO_HORLOGE), tr(T::ECO_RESEAU), tr(T::SYSTEME), tr(T::ECO_ALTERNER) };
+	legende(tr(T::ECONOMISEUR), 200);
+	deux_rangees(218, ecos, g_r.economiseur, Action::ECONOMISEUR);
+	const char *themes[4] = { tr(T::THEME_SOMBRE), tr(T::THEME_CLAIR), "Cyberpunk", tr(T::THEME_NEON) };
+	legende(tr(T::THEME), 342);
+	deux_rangees(360, themes, g_r.theme, Action::THEME);
+	// Tout ce qui suit descend de 288 px (2 x 144 : légende, deux rangées).
+	const int32_t D = 288;
+
 	// Orientation : quarts de tour depuis la position d'usine. Le Go+ n'a pas
 	// d'accéléromètre (mesuré : /sys/bus/iio n'a que l'ADC), d'où un choix
 	// manuel.
 	static const char *const ANGLES[4] = { "0\xC2\xB0", "90\xC2\xB0", "180\xC2\xB0", "270\xC2\xB0" };
-	legende(tr(T::ORIENTATION), 196);
-	rangee(214, ANGLES, 4, g_r.orientation, Action::ORIENTATION, nullptr);
+	legende(tr(T::ORIENTATION), 196 + D);
+	rangee(214 + D, ANGLES, 4, g_r.orientation, Action::ORIENTATION, nullptr);
 
 	// Étalonnage du toucher : une ligne de liste, 14 px sous la rangée.
-	lv_obj_t *l = boite(z, MARGE, 280 - y0, w, 44, surface(), RAYON);
+	lv_obj_t *l = boite(z, MARGE, 280 + D - y0, w, 44, surface(), RAYON);
 	lv_obj_set_style_clip_corner(l, true, 0);
 	ligne_liste(l, 0, &ic_cible_s, tr(T::CALIB_TITRE), nullptr, false, false, Action::OUVRIR_CALIB);
 
@@ -1334,18 +1497,18 @@ lv_obj_t *page_ecran()
 	// service/rigel/fuseau.go) ou Manuel (choisi sur la page web). Même rangée
 	// de grosses tuiles, 14 px sous la ligne d'étalonnage (280 + 44 + 14 = 338).
 	const char *modes[2] = { tr(T::AUTOMATIQUE), tr(T::MANUEL) };
-	legende(tr(T::FUSEAU), 338);
-	rangee(356, modes, 2, g_fuseau_auto ? 0 : 1, Action::FUSEAU, nullptr);
+	legende(tr(T::FUSEAU), 338 + D);
+	rangee(356 + D, modes, 2, g_fuseau_auto ? 0 : 1, Action::FUSEAU, nullptr);
 	// Fuseau en cours, puis une ligne d'aide qui dit d'où il vient.
-	lv_obj_t *fz = texte_(z, g_fuseau_zone.empty() ? "-" : g_fuseau_zone.c_str(), F_600_13(), texte(), MARGE, 416 - y0);
+	lv_obj_t *fz = texte_(z, g_fuseau_zone.empty() ? "-" : g_fuseau_zone.c_str(), F_600_13(), texte(), MARGE, 416 + D - y0);
 	borner(fz, w);
-	lv_obj_t *fa = texte_(z, tr(g_fuseau_auto ? T::FUSEAU_AIDE : T::FUSEAU_AIDE_MANUEL), F_500_12(), texte3(), MARGE, 436 - y0);
+	lv_obj_t *fa = texte_(z, tr(g_fuseau_auto ? T::FUSEAU_AIDE : T::FUSEAU_AIDE_MANUEL), F_500_12(), texte3(), MARGE, 436 + D - y0);
 	lv_obj_set_width(fa, w);
 	lv_label_set_long_mode(fa, LV_LABEL_LONG_WRAP);
 	lv_obj_update_layout(fa);
 
 	// Pied 26 px sous l'aide.
-	lv_obj_t *p = texte_(z, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 436 + lv_obj_get_height(fa) + 26 - y0);
+	lv_obj_t *p = texte_(z, tr(T::ENREGISTRE), F_500_11(), texte3(), 0, 436 + D + lv_obj_get_height(fa) + 26 - y0);
 	lv_obj_set_width(p, W);
 	lv_obj_set_style_text_align(p, LV_TEXT_ALIGN_CENTER, 0);
 	return s;

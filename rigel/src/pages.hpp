@@ -112,6 +112,9 @@ void maj_annoncee();
 bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
+// Défilement de la page Écran, gardé quand elle se reconstruit.
+int32_t ecran_defilement();
+void ecran_defiler(int32_t y);
 // Page KVM Remote : code d'appairage en cours (vide : QR de l'App Store).
 void associer_choisir(const std::string &code, const std::string &empreinte);
 
@@ -122,8 +125,25 @@ struct Reglages {
 	// Quart de tours depuis la position d'usine (paysage de Sipeed) : 0, 1,
 	// 2 ou 3, soit 0°, 90°, 180° et 270°. 1 et 3 : portrait 240 x 270.
 	int orientation = 0;
+	// Thème (theme::Theme : 0 sombre, 1 clair, 2 cyberpunk, 3 néon) et
+	// économiseur d'écran (0 horloge, 1 réseau, 2 système, 3 les trois à tour
+	// de rôle), demande d'Emm le 01/12.
+	int theme = 0;
+	int economiseur = 0;
 };
 void reglages_choisir(const Reglages &r);
+// État du boîtier pour l'économiseur « Système » ; -1 : illisible.
+struct Systeme {
+	int temperature = -1; // degrés Celsius
+	int processeur = -1;  // pour cent, sur les 5 dernières secondes
+	long long memoire_utilisee_ko = -1, memoire_totale_ko = -1;
+	long long allume_s = -1;
+	bool operator==(const Systeme &) const = default;
+};
+void systeme_choisir(const Systeme &s);
+// Vue montrée par la veille maintenant (0 horloge, 1 réseau, 2 système) :
+// le réglage, ou une vue toutes les 10 s en mode « à tour de rôle ».
+int veille_vue();
 // État de la page Réinitialiser : confirmation, script lancé, ou échec.
 enum class EtatReinit { AUCUN, EN_COURS, ECHEC };
 void reinit_etat(EtatReinit e);
@@ -146,6 +166,8 @@ enum class Action : int {
 	CHOISIR_LANGUE,
 	LUMINOSITE,
 	VEILLE,
+	ECONOMISEUR,      // arg = mode (0 à 3)
+	THEME,            // arg = thème (0 à 3)
 	REFUSER,
 	AUTORISER,
 	OUVRIR_BASCULER,  // page de confirmation

@@ -359,6 +359,46 @@ lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
 lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
 lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
 lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
+// Économiseurs : réseau et système, avec des valeurs comme sur le Go+ d'Emm
+// (mémoire mesurée le 01/12 : 349 436 ko ; le reste est un exemple).
+lv_obj_t *page_veille_vue(int mode)
+{
+	Reglages r = reglages();
+	const int avant = r.economiseur;
+	r.economiseur = mode;
+	reglages_choisir(r);
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
+	systeme_choisir(Systeme { 52, 7, 182000, 349436, 3 * 86400 + 4 * 3600 });
+	lv_obj_t *s = page_veille();
+	r.economiseur = avant;
+	reglages_choisir(r);
+	appareils_choisir({}, MAINTENANT_DEMO);
+	hdmi_choisir(Hdmi {});
+	return s;
+}
+lv_obj_t *page_veille_reseau() { return page_veille_vue(1); }
+lv_obj_t *page_veille_systeme() { return page_veille_vue(2); }
+// Page Écran au niveau de l'économiseur et du thème (y 200 : 168 px de défilement).
+lv_obj_t *page_ecran_themes()
+{
+	lv_obj_t *s = page_ecran();
+	ecran_defiler(168);
+	return s;
+}
+// Accueil dans chaque thème.
+lv_obj_t *page_accueil_theme(int t)
+{
+	theme::theme_choisir(t);
+	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
+	lv_obj_t *s = page_accueil();
+	appareils_choisir({}, MAINTENANT_DEMO);
+	theme::theme_choisir(0);
+	return s;
+}
+lv_obj_t *page_accueil_clair() { return page_accueil_theme(1); }
+lv_obj_t *page_accueil_cyberpunk() { return page_accueil_theme(2); }
+lv_obj_t *page_accueil_neon() { return page_accueil_theme(3); }
 // Accueil comme sur le boîtier : pas de nom de machine, une entrée HDMI.
 lv_obj_t *page_accueil_hdmi()
 {
@@ -690,21 +730,21 @@ void test_navigation(const std::string &dossier)
 	verifier(langue_actuelle() == Langue::EN, "remonter la liste, toucher English");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::PLUS, "chevron : retour à Plus");
-	// Plus (boîtier) : Langue, Interface Sipeed, Réinitialiser, À propos ;
-	// lignes de 44 px.
-	toucher(135, 38 + 44 + 22);
+	// Plus : Langue, Mises à jour, Interface Sipeed, Réinitialiser, À propos ;
+	// cinq lignes de 40 px en paysage.
+	toucher(135, 38 + 2 * 40 + 20);
 	verifier(app_ecran() == Ecran::BASCULER, "ligne Interface Sipeed : confirmation");
 	toucher(70, 192 + 20);
 	verifier(app_ecran() == Ecran::PLUS && g_bascules == 0, "Annuler : retour, rien basculé");
-	toucher(135, 38 + 44 + 22);
+	toucher(135, 38 + 2 * 40 + 20);
 	toucher(200, 192 + 20);
 	verifier(app_ecran() == Ecran::BASCULER && g_bascules == 1, "Basculer : demande transmise au boîtier");
 	toucher(30, 18);
-	toucher(135, 38 + 2 * 44 + 22);
+	toucher(135, 38 + 3 * 40 + 20);
 	verifier(app_ecran() == Ecran::REINIT, "ligne Réinitialiser : confirmation");
 	toucher(70, 192 + 20);
 	verifier(app_ecran() == Ecran::PLUS && g_reinits == 0, "Annuler : retour, rien effacé");
-	toucher(135, 38 + 2 * 44 + 22);
+	toucher(135, 38 + 3 * 40 + 20);
 	toucher(200, 192 + 20);
 	verifier(app_ecran() == Ecran::REINIT && g_reinits == 1, "Réinitialiser : script lancé une seule fois");
 	toucher(200, 192 + 20);
@@ -727,12 +767,39 @@ void test_navigation(const std::string &dossier)
 	toucher(cran_x(3), 80);
 	verifier(app_ecran() == Ecran::ECRAN && reglages().luminosite == 100 && g_luminosite_appliquee == 100,
 		 "cran 100 %");
-	// Orientation : la rangée (y 214 à 266) dépasse l'écran en paysage ; on
-	// fait défiler la page d'un glissement vertical, puis on touche 90°.
-	glisser(135, 200, 135, 100);
-	verifier(app_ecran() == Ecran::ECRAN && defilement_page() > 0, "glisser vers le haut : la page défile");
+	// Un texte de la page Écran, en faisant défiler par glissements de
+	// 100 px jusqu'à le voir entre l'en-tête (32 px) et le bas de l'affichage
+	// du test, qui garde 240 px de haut même en portrait.
+	auto chercher = [&](const char *t, int32_t &x, int32_t &y) {
+		for (int k = 0; k < 10; ++k) {
+			const bool trouve = centre_texte(lv_screen_active(), t, x, y);
+			if (trouve && y > 40 && y < 220)
+				return true;
+			// Au-dessus de la zone visible : on redescend la page ; sinon on la monte.
+			if (trouve && y <= 40)
+				glisser(135, 100, 135, 200);
+			else
+				glisser(135, 200, 135, 100);
+		}
+		return false;
+	};
+	// Économiseur et thème (01/12) : deux rangées de deux tuiles chacun.
 	int32_t ox = 0, oy = 0;
-	const bool vu90 = centre_texte(lv_screen_active(), "90\xC2\xB0", ox, oy) && oy < theme::H;
+	if (chercher(tr(T::ECO_RESEAU), ox, oy))
+		toucher(ox, oy);
+	verifier(app_ecran() == Ecran::ECRAN && defilement_page() > 0 && reglages().economiseur == 1,
+		 "économiseur Réseau : choisi, la page reste au même endroit");
+	if (chercher(tr(T::THEME_NEON), ox, oy))
+		toucher(ox, oy);
+	verifier(reglages().theme == 3 && theme::palette().accent == 0x00E5F0, "thème Néon : couleurs appliquées");
+	if (chercher(tr(T::THEME_SOMBRE), ox, oy))
+		toucher(ox, oy);
+	verifier(reglages().theme == 0 && theme::palette().fond == 0x000000, "thème Sombre : retour au noir");
+	if (chercher(tr(T::ECO_HORLOGE), ox, oy))
+		toucher(ox, oy);
+	verifier(reglages().economiseur == 0, "économiseur Horloge : retour");
+	// Orientation : sous l'économiseur et le thème ; on touche 90°.
+	const bool vu90 = chercher("90\xC2\xB0", ox, oy);
 	if (vu90)
 		toucher(ox, oy);
 	verifier(vu90 && reglages().orientation == 1 && g_orientation_appliquee == 1 && theme::portrait() &&
@@ -740,17 +807,15 @@ void test_navigation(const std::string &dossier)
 		 "tuile 90\xC2\xB0 : portrait appliqué et enregistré");
 	// Retour à 0° depuis le portrait : la page reconstruite repart en haut.
 	// L'affichage du test garde 240 px de haut : on fait défiler d'abord.
-	glisser(120, 200, 120, 100);
-	const bool vu0 = centre_texte(lv_screen_active(), "0\xC2\xB0", ox, oy) && oy < 240;
+	const bool vu0 = chercher("0\xC2\xB0", ox, oy);
 	if (vu0)
 		toucher(ox, oy);
 	verifier(vu0 && reglages().orientation == 0 && g_orientation_appliquee == 0 && !theme::portrait(),
 		 "tuile 0\xC2\xB0 : retour au paysage");
 	// Étalonnage : la ligne est sous l'orientation ; on fait défiler, on la
 	// touche, puis neuf croix x 3 appuis à leur centre exact : écarts nuls.
-	glisser(135, 200, 135, 80);
 	int32_t ex = 0, ey = 0;
-	bool vue = centre_texte(lv_screen_active(), tr(T::CALIB_TITRE), ex, ey) && ey < theme::H;
+	bool vue = chercher(tr(T::CALIB_TITRE), ex, ey);
 	if (vue)
 		toucher(ex, ey);
 	verifier(vue && app_ecran() == Ecran::CALIB && g_corrections[0] == 1, "ligne Étalonner : correction suspendue");
@@ -758,8 +823,7 @@ void test_navigation(const std::string &dossier)
 	// rétablie (action 3), puis on recommence pour de bon.
 	toucher(theme::W / 2, 220);
 	verifier(app_ecran() == Ecran::ECRAN && g_corrections[3] == 1, "Annuler : retour, correction rétablie");
-	glisser(135, 200, 135, 80); // la page Écran reconstruite repart en haut
-	vue = centre_texte(lv_screen_active(), tr(T::CALIB_TITRE), ex, ey) && ey < theme::H;
+	vue = chercher(tr(T::CALIB_TITRE), ex, ey); // la page Écran reconstruite repart en haut
 	if (vue)
 		toucher(ex, ey);
 	verifier(vue && app_ecran() == Ecran::CALIB && g_corrections[0] == 2, "rouvrir l'étalonnage");
@@ -939,6 +1003,12 @@ int main(int argc, char **argv)
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");
 			rendre(page_veille, d, "6_veille");
+			rendre(page_veille_reseau, d, "6_veille_reseau");
+			rendre(page_veille_systeme, d, "6_veille_systeme");
+			rendre(page_ecran_themes, d, "10_ecran_themes");
+			rendre(page_accueil_clair, d, "1_accueil_clair");
+			rendre(page_accueil_cyberpunk, d, "1_accueil_cyberpunk");
+			rendre(page_accueil_neon, d, "1_accueil_neon");
 			rendre(page_plus, d, "7_plus");
 			rendre(page_langue, d, "8_langue");
 			rendre(page_langue_milieu, d, "8_langue_milieu");

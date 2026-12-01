@@ -918,6 +918,7 @@ int main(int argc, char **argv)
 	if (correction_lire(g_chemin_tactile))
 		journal(Niveau::INFO, "toucher", "correction loaded from %s", g_chemin_tactile);
 	reglages_choisir(r);
+	theme::theme_choisir(r.theme);
 	orientation(r.orientation);
 
 	static materiel::Etat etat = materiel::lire();
@@ -932,6 +933,10 @@ int main(int argc, char **argv)
 		boitier_afficher(modele, systeme);
 		// Mesure du 01/12 : le préfixe de l'efuse d'un Go simple n'est pas
 		// encore connu ; on n'en écrit que 15 signes, la longueur de « NanoKVM-Go-Plus ».
+		// Mesure : capteur de température présent ou non (thermal_zone0).
+		const Systeme sy = materiel::etat_systeme_lire();
+		journal(Niveau::INFO, "systeme", "temperature %d C, memory %lld of %lld kB used, up %lld s", sy.temperature,
+			sy.memoire_utilisee_ko, sy.memoire_totale_ko, sy.allume_s);
 		// Mesure : valeurs brutes de la puce HDMI au démarrage.
 		journal(Niveau::INFO, "hdmi", "status \"%s\", %d x %d at %d fps: %s", etat.hdmi_statut.c_str(),
 			etat.hdmi.largeur, etat.hdmi.hauteur, etat.hdmi.ips, etat.hdmi.signal ? "signal" : "no signal");
@@ -999,6 +1004,9 @@ int main(int argc, char **argv)
 				maj_appliquer(etat);
 				app_donnees(materiel::donnees(etat));
 			}
+			// État du système pour l'économiseur « Système » : lu toutes les
+			// 5 s (charge du processeur mesurée sur cet intervalle).
+			app_systeme(materiel::etat_systeme_lire());
 		}
 		// Au plus 10 ms de sommeil : le tactile reste lu à 25 Hz ou plus.
 		usleep(1000u * (attente < 10 ? (attente ? attente : 1) : 10));

@@ -81,6 +81,10 @@ void reglages_lire(const char *chemin, Langue &langue, Reglages &r)
 			r.veille = std::clamp(std::atoi(val), 0, 2);
 		} else if (!std::strcmp(cle, "orientation")) {
 			r.orientation = std::clamp(std::atoi(val), 0, 3);
+		} else if (!std::strcmp(cle, "theme")) {
+			r.theme = std::clamp(std::atoi(val), 0, 3);
+		} else if (!std::strcmp(cle, "economiseur")) {
+			r.economiseur = std::clamp(std::atoi(val), 0, 3);
 		}
 	}
 	std::fclose(f);
@@ -95,8 +99,8 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r)
 	std::FILE *f = std::fopen(tmp.c_str(), "we");
 	if (!f)
 		return false;
-	std::fprintf(f, "langue=%s\nluminosite=%d\nveille=%d\norientation=%d\n", CODES[static_cast<int>(langue)],
-		     r.luminosite, r.veille, r.orientation);
+	std::fprintf(f, "langue=%s\nluminosite=%d\nveille=%d\norientation=%d\ntheme=%d\neconomiseur=%d\n",
+		     CODES[static_cast<int>(langue)], r.luminosite, r.veille, r.orientation, r.theme, r.economiseur);
 	if (std::fflush(f) != 0) {
 		std::fclose(f);
 		return false;
@@ -312,6 +316,67 @@ Hdmi hdmi_lire(const char *dossier, std::string &statut)
 	if (!h.signal)
 		h = Hdmi {};
 	return h;
+}
+
+int charge_processeur(const std::string &avant, const std::string &apres)
+{
+	auto lire = [](const std::string &l, unsigned long long &total, unsigned long long &repos) {
+		unsigned long long v[8] = {};
+		if (std::sscanf(l.c_str(), "cpu %llu %llu %llu %llu %llu %llu %llu %llu", &v[0], &v[1], &v[2], &v[3], &v[4],
+				&v[5], &v[6], &v[7]) < 4)
+			return false;
+		total = 0;
+		for (unsigned long long x : v)
+			total += x;
+		repos = v[3] + v[4]; // idle + iowait
+		return true;
+	};
+	unsigned long long t0, r0, t1, r1;
+	if (!lire(avant, t0, r0) || !lire(apres, t1, r1) || t1 <= t0)
+		return -1;
+	const unsigned long long dt = t1 - t0, dr = r1 >= r0 ? r1 - r0 : 0;
+	return static_cast<int>((100 * (dt - std::min(dr, dt)) + dt / 2) / dt);
+}
+
+Systeme etat_systeme_lire()
+{
+	Systeme s;
+	auto premiere_ligne = [](const char *chemin) {
+		std::string l;
+		if (FILE *f = std::fopen(chemin, "r")) {
+			char b[256] = {};
+			if (std::fgets(b, sizeof b, f))
+				l = b;
+			std::fclose(f);
+		}
+		return l;
+	};
+	// Millidegrés Celsius (convention du noyau pour thermal_zone).
+	const std::string t = premiere_ligne("/sys/class/thermal/thermal_zone0/temp");
+	if (!t.empty())
+		s.temperature = static_cast<int>((std::atoll(t.c_str()) + 500) / 1000);
+	static std::string stat_avant;
+	const std::string stat = premiere_ligne("/proc/stat");
+	if (!stat_avant.empty())
+		s.processeur = charge_processeur(stat_avant, stat);
+	stat_avant = stat;
+	long long total = -1, dispo = -1;
+	if (FILE *f = std::fopen("/proc/meminfo", "r")) {
+		char l[128];
+		while (std::fgets(l, sizeof l, f)) {
+			std::sscanf(l, "MemTotal: %lld kB", &total);
+			std::sscanf(l, "MemAvailable: %lld kB", &dispo);
+		}
+		std::fclose(f);
+	}
+	if (total > 0 && dispo >= 0) {
+		s.memoire_totale_ko = total;
+		s.memoire_utilisee_ko = total - dispo;
+	}
+	const std::string u = premiere_ligne("/proc/uptime");
+	if (!u.empty())
+		s.allume_s = static_cast<long long>(std::atof(u.c_str()));
+	return s;
 }
 
 bool appareil_oublier(const char *dossier, const std::string &id)

@@ -19,7 +19,7 @@ ICONES = [
     ("shield-check", "shield_s", 14, 2.25), ("qr-code", "qr", 22, 2.0), ("keyboard", "keyboard_s", 14, 2.25),
     ("mouse-pointer-2", "mouse_s", 14, 2.25), ("check", "check", 18, 2.5), ("x", "x", 18, 2.5),
     ("power", "power", 22, 2.0), ("hand", "hand", 22, 2.0), ("signal", "signal_s", 14, 2.25),
-    ("download", "download", 18, 2.25), ("download", "download_s", 12, 2.5), ("languages", "languages_s", 16, 2.0), ("info", "info_s", 16, 2.0),
+    ("download", "download", 18, 2.25), ("download", "download_s", 12, 2.5), ("globe", "globe_s", 16, 2.0), ("monitor", "monitor_s", 16, 2.0), ("languages", "languages_s", 16, 2.0), ("info", "info_s", 16, 2.0),
     ("refresh-cw", "refresh_s", 16, 2.0), ("rotate-ccw", "reset_s", 16, 2.0), ("crosshair", "cible_s", 16, 2.0), ("layout-grid", "grid_s", 16, 2.0),
     # Page Appareils (30/11) : type d'appareil, ajout, oubli.
     ("smartphone", "phone_m", 16, 2.0), ("tablet", "tablet_s", 16, 2.0), ("laptop", "laptop_s", 16, 2.0),

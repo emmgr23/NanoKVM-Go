@@ -456,6 +456,26 @@ void executer(void *p)
 		afficher(Ecran::ECRAN, 0);
 		break;
 	}
+	case Action::ECONOMISEUR:
+	case Action::THEME: {
+		Reglages r = reglages();
+		if (d.a == Action::THEME) {
+			r.theme = d.arg & 3;
+			theme::theme_choisir(r.theme);
+			journal(Niveau::INFO, "reglages", "theme %d", r.theme);
+		} else {
+			r.economiseur = d.arg & 3;
+			journal(Niveau::INFO, "reglages", "screen saver %d", r.economiseur);
+		}
+		reglages_choisir(r);
+		enregistrer();
+		// La page se reconstruit (aux nouvelles couleurs) au même endroit de
+		// la zone qui défile : la rangée touchée reste sous le doigt.
+		const int32_t y = ecran_defilement();
+		afficher(Ecran::ECRAN, 0);
+		ecran_defiler(y);
+		break;
+	}
 	case Action::OUVRIR_BASCULER: ouvrir(Ecran::BASCULER); break;
 	case Action::BASCULER_SIPEED:
 		journal(Niveau::INFO, "reglages", "switch to Sipeed's interface requested");
@@ -579,7 +599,12 @@ void app_tic()
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
 	const bool montre_heure = g_ecran == Ecran::ACCUEIL ||
 				  g_ecran == Ecran::REGLAGES || g_ecran == Ecran::AGENT || g_ecran == Ecran::VEILLE;
-	if (montre_heure && std::strcmp(g_minute, heure_texte()) != 0 &&
+	// Économiseur à tour de rôle : une autre vue toutes les 10 s.
+	static int vue = -1;
+	const bool vue_changee = g_ecran == Ecran::VEILLE && veille_vue() != vue;
+	if (g_ecran == Ecran::VEILLE)
+		vue = veille_vue();
+	if (((montre_heure && std::strcmp(g_minute, heure_texte()) != 0) || vue_changee) &&
 	    lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);
 }
@@ -593,6 +618,13 @@ void app_donnees(const Donnees &d)
 		return;
 	if (lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);
+}
+
+void app_systeme(const Systeme &s)
+{
+	systeme_choisir(s);
+	if (g_ecran == Ecran::VEILLE && veille_vue() == 2 && lv_display_get_inactive_time(nullptr) > 1000)
+		afficher(Ecran::VEILLE, 0);
 }
 
 Ecran app_ecran() { return g_ecran; }

@@ -64,20 +64,53 @@ constexpr int32_t RAYON = 16;
 // Rayon des tuiles et boutons : 12 px.
 constexpr int32_t RAYON_PETIT = 12;
 
-// Couleurs. Fond noir pur : l'écran LCD n'a pas de noir profond, mais un
-// gris de fond dégrade le contraste des textes secondaires.
-inline lv_color_t fond() { return lv_color_hex(0x000000); }
-inline lv_color_t surface() { return lv_color_hex(0x121214); }
-inline lv_color_t surface2() { return lv_color_hex(0x1C1C1F); }
-inline lv_color_t filet() { return lv_color_hex(0x2A2A2E); }
-inline lv_color_t texte() { return lv_color_hex(0xF4F4F6); }
-inline lv_color_t texte2() { return lv_color_hex(0x9A9AA3); }
-inline lv_color_t texte3() { return lv_color_hex(0x5E5E66); }
+// Couleurs : quatre thèmes, les mêmes que la page web du boîtier (demande
+// d'Emm le 01/12). Sombre : fond noir pur, l'écran LCD n'a pas de noir
+// profond, mais un gris de fond dégrade le contraste des textes secondaires.
+// Cyberpunk et Néon gardent les couleurs de la page web (themes.css) :
+// jaune #F5FF3D et rose #FF2A6D, cyan #00E5F0 et jaune #F2E600.
+struct Palette {
+	uint32_t fond, surface, surface2, filet, texte, texte2, texte3, vert, ambre, rouge, accent, sur_accent;
+	// Titres (heure de la veille, nom de l'ordinateur, en-têtes) et choix
+	// sélectionné : la couleur qui reconnaît le thème d'un coup d'œil.
+	uint32_t titre, choisi, sur_choisi;
+};
+enum class Theme { SOMBRE, CLAIR, CYBERPUNK, NEON };
+constexpr int NB_THEMES = 4;
+inline constexpr Palette PALETTES[NB_THEMES] = {
+	// Sombre
+	{ 0x000000, 0x121214, 0x1C1C1F, 0x2A2A2E, 0xF4F4F6, 0x9A9AA3, 0x5E5E66, 0x3DD68C, 0xF2B544, 0xF2555A, 0x7C8CFF,
+	  0xFFFFFF, 0xF4F4F6, 0xF4F4F6, 0x000000 },
+	// Clair : texte secondaire #5C5C66 sur blanc, contraste 6,6:1 (WCAG AA à 4,5).
+	{ 0xF2F2F5, 0xFFFFFF, 0xE6E6EB, 0xD9D9DF, 0x141416, 0x5C5C66, 0x8E8E98, 0x1E9E5E, 0xB7791F, 0xD93B40, 0x4C5BDB,
+	  0xFFFFFF, 0x141416, 0x141416, 0xFFFFFF },
+	// Cyberpunk : accent jaune, texte noir dessus (le blanc sur jaune ne se lit pas).
+	{ 0x07070A, 0x13131A, 0x1D1D27, 0x2D2D3B, 0xF4F4F6, 0xA6A6B8, 0x62627A, 0x3DD68C, 0xF5FF3D, 0xFF2A6D, 0xF5FF3D,
+	  0x07070A, 0xF5FF3D, 0xF5FF3D, 0x07070A },
+	// Néon : accent cyan, texte noir dessus.
+	{ 0x04090C, 0x0D161B, 0x162228, 0x22323A, 0xEAFBFC, 0x8FB3BA, 0x4F6E75, 0x3DD68C, 0xF2E600, 0xFF4D6D, 0x00E5F0,
+	  0x04090C, 0x00E5F0, 0x00E5F0, 0x04090C },
+};
+inline Theme g_theme = Theme::SOMBRE;
+inline void theme_choisir(int t) { g_theme = static_cast<Theme>(t >= 0 && t < NB_THEMES ? t : 0); }
+inline const Palette &palette() { return PALETTES[static_cast<int>(g_theme)]; }
+
+inline lv_color_t fond() { return lv_color_hex(palette().fond); }
+inline lv_color_t surface() { return lv_color_hex(palette().surface); }
+inline lv_color_t surface2() { return lv_color_hex(palette().surface2); }
+inline lv_color_t filet() { return lv_color_hex(palette().filet); }
+inline lv_color_t texte() { return lv_color_hex(palette().texte); }
+inline lv_color_t texte2() { return lv_color_hex(palette().texte2); }
+inline lv_color_t texte3() { return lv_color_hex(palette().texte3); }
 // Une seule couleur d'état par sens : vert prêt, ambre attente, rouge alerte.
-inline lv_color_t vert() { return lv_color_hex(0x3DD68C); }
-inline lv_color_t ambre() { return lv_color_hex(0xF2B544); }
-inline lv_color_t rouge() { return lv_color_hex(0xF2555A); }
-// Accent de sélection, utilisé avec parcimonie.
-inline lv_color_t accent() { return lv_color_hex(0x7C8CFF); }
+inline lv_color_t vert() { return lv_color_hex(palette().vert); }
+inline lv_color_t ambre() { return lv_color_hex(palette().ambre); }
+inline lv_color_t rouge() { return lv_color_hex(palette().rouge); }
+// Accent de sélection, utilisé avec parcimonie ; sur_accent : texte posé dessus.
+inline lv_color_t accent() { return lv_color_hex(palette().accent); }
+inline lv_color_t sur_accent() { return lv_color_hex(palette().sur_accent); }
+inline lv_color_t titre() { return lv_color_hex(palette().titre); }
+inline lv_color_t choisi() { return lv_color_hex(palette().choisi); }
+inline lv_color_t sur_choisi() { return lv_color_hex(palette().sur_choisi); }
 
 } // namespace theme

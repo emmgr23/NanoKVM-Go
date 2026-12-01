@@ -67,4 +67,6 @@ void app_tic();
 // Nouvelles données (IP, réseau, machine) : la page affichée est reconstruite
 // si elles ont changé.
 void app_donnees(const Donnees &d);
+// État du système (économiseur « Système ») : redessine la veille si elle le montre.
+void app_systeme(const Systeme &s);
 Ecran app_ecran();
