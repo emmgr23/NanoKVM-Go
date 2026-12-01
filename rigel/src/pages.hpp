@@ -130,6 +130,9 @@ void maj_etat_choisir(MajEtat etat);
 const std::string &maj_version();
 // La notification de l'accueil a été vue (fermée, touchée ou expirée).
 void maj_annoncee();
+// Appareil tout juste associé par le QR (01/12, demande d'Emm) : carte
+// « iPhone est associé » sur l'accueil pendant 5 s.
+void annonce_associe(const std::string &nom);
 bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();

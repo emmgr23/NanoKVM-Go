@@ -168,6 +168,13 @@ void maj_disponible(const std::string &version)
 		g_maj_vue.clear();
 }
 const std::string &maj_version() { return g_maj; }
+std::string g_annonce;
+uint32_t g_annonce_debut = 0;
+void annonce_associe(const std::string &nom)
+{
+	g_annonce = nom;
+	g_annonce_debut = lv_tick_get();
+}
 void maj_annoncee()
 {
 	g_maj_vue = g_maj;
@@ -424,6 +431,35 @@ void notif_expiree(lv_timer_t *x)
 	lv_obj_remove_event_cb(carte, notif_supprimee);
 	lv_obj_delete(carte);
 }
+// Appareil associé : nom et instant, montré 5 s (assez pour le lire, sans
+// gêner la suite).
+constexpr uint32_t DUREE_ANNONCE_MS = 5000;
+bool annonce_active() { return !g_annonce.empty() && lv_tick_elaps(g_annonce_debut) < DUREE_ANNONCE_MS; }
+
+// Carte posée sur le haut de l'accueil, comme la notification de mise à jour,
+// avec une coche verte ; elle s'efface seule.
+void annonce_dessiner(lv_obj_t *s)
+{
+	const uint32_t reste = DUREE_ANNONCE_MS - LV_MIN(lv_tick_elaps(g_annonce_debut), DUREE_ANNONCE_MS - 1);
+	const int32_t w = W - 2 * MARGE;
+	lv_obj_t *voile = boite(s, 0, 32, W, H - 32, lv_color_hex(0x000000), 0);
+	lv_obj_set_style_bg_opa(voile, 140, 0); // 55 % de 255
+	lv_obj_remove_flag(voile, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(voile, EST_CALQUE);
+	lv_obj_t *n = boite(voile, MARGE, 2, w, 52, surface2(), RAYON);
+	lv_obj_set_style_border_width(n, 1, 0);
+	lv_obj_set_style_border_color(n, vert(), 0);
+	lv_obj_t *rond = boite(n, 12, 12, 28, 28, vert(), LV_RADIUS_CIRCLE);
+	icone(rond, &ic_check, fond(), 5, 5);
+	char b[96];
+	std::snprintf(b, sizeof b, tr(T::ASSOCIE_OK), g_annonce.c_str());
+	borner(texte_(n, b, F_600_13(), texte(), 50, 8), w - 50 - 12);
+	texte_(n, "KVM Remote", F_500_12(), texte2(), 50, 28);
+	lv_timer_t *tm = lv_timer_create(notif_expiree, reste, voile);
+	lv_timer_set_repeat_count(tm, 1);
+	lv_obj_add_event_cb(voile, notif_supprimee, LV_EVENT_DELETE, tm);
+}
+
 void notification_maj(lv_obj_t *s)
 {
 	if (g_maj_vue != g_maj) {
@@ -709,7 +745,9 @@ lv_obj_t *page_accueil()
 	// l'autre en glissant ; l'écran Agent apparaît par dessus quand une
 	// demande arrive.
 	pagination(s, 0, 2);
-	if (maj_a_annoncer())
+	if (annonce_active())
+		annonce_dessiner(s);
+	else if (maj_a_annoncer())
 		notification_maj(s);
 	// En veille, tout l'écran réveille, sans éclairage à l'appui : le premier
 	// toucher ne fait que réveiller, il n'ouvre rien par mégarde.

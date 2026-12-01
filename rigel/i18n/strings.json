@@ -1672,6 +1672,17 @@
    "ru": "Нужен вход",
    "uk": "Потрібен вхід",
    "ja": "ログインが必要"
+  },
+  "ASSOCIE_OK": {
+   "en": "%s paired",
+   "fr": "%s est associé",
+   "es": "%s vinculado",
+   "zh": "%s 已配对",
+   "pt": "%s associado",
+   "de": "%s gekoppelt",
+   "ru": "%s: связано",
+   "uk": "%s: пов’язано",
+   "ja": "%s を登録しました"
   }
  }
 }

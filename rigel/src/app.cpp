@@ -25,6 +25,9 @@ Ecran g_dernier_niveau1 = Ecran::ACCUEIL;
 bool g_en_veille = false;
 // Expiration du code d'appairage affiché (secondes Unix, 0 : aucun).
 long long g_appair_expire = 0;
+// Ouverture de la page KVM Remote : un appareil associé après cet instant
+// vient du QR affiché, la page se referme alors seule.
+long long g_appair_debut = 0;
 // Minute affichée (pour rafraîchir l'heure à chaque changement de minute).
 char g_minute[8] = "";
 
@@ -419,6 +422,7 @@ void executer(void *p)
 	case Action::OUVRIR_A_PROPOS: ouvrir(Ecran::A_PROPOS); break;
 	case Action::OUVRIR_ASSOCIER:
 		// Sous-page de l'accueil : retour par la flèche ou en glissant à droite.
+		g_appair_debut = static_cast<long long>(std::time(nullptr));
 		appairage_nouveau();
 		ouvrir(Ecran::ASSOCIER);
 		break;
@@ -603,6 +607,26 @@ void app_tic()
 	const bool calib = g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF;
 	// Code d'appairage expiré (3 s avant, pour ne jamais montrer un code mort
 	// qu'on n'aurait pas le temps d'envoyer) : un nouveau, sans glissement.
+	// Pendant que le QR est affiché, la liste des appareils est relue chaque
+	// seconde : dès qu'une fiche plus récente que l'ouverture de la page
+	// apparaît (scan réussi), retour à l'accueil avec l'annonce (demande
+	// d'Emm le 01/12 : le QR restait affiché après l'association). 2 s de
+	// marge : horloges du serveur et de l'écran lues à des instants différents.
+	static long long derniere_lecture = 0;
+	const long long maintenant = static_cast<long long>(std::time(nullptr));
+	if (g_ecran == Ecran::ASSOCIER && g_appair_debut && maintenant != derniere_lecture) {
+		derniere_lecture = maintenant;
+		appareils_relire();
+		for (const Appareil &a : appareils())
+			if (a.associe >= g_appair_debut - 2) {
+				journal(Niveau::INFO, "appairage", "paired %s (%s): back to home", a.id.c_str(), a.nom.c_str());
+				annonce_associe(a.nom);
+				g_appair_debut = 0;
+				g_profondeur = 0;
+				afficher(Ecran::ACCUEIL, 0);
+				return;
+			}
+	}
 	if (g_ecran == Ecran::ASSOCIER && g_appair_expire && std::time(nullptr) >= g_appair_expire - 3) {
 		appairage_nouveau();
 		afficher(Ecran::ASSOCIER, 0);

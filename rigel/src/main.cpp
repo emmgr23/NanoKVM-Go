@@ -16,7 +16,9 @@
 
 #include <sys/stat.h>
 
+#include <chrono>
 #include <cstdio>
+#include <thread>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -427,6 +429,14 @@ lv_obj_t *page_accueil_hdmi()
 	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
 	lv_obj_t *s = page_accueil();
 	hdmi_choisir(Hdmi {});
+	return s;
+}
+// Accueil juste après un scan réussi : l'annonce de l'appareil associé.
+lv_obj_t *page_accueil_associe()
+{
+	annonce_associe("iPhone");
+	lv_obj_t *s = page_accueil();
+	annonce_associe("");
 	return s;
 }
 // Accueil avec une mise à jour : la notification (première fois), puis la
@@ -901,6 +911,26 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::APPAREILS, "icône d'appareil en haut à droite : Appareils");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::ACCUEIL, "Appareils : la flèche revient à l'accueil");
+	// Scan réussi pendant que le QR est affiché : la page se referme seule et
+	// l'accueil annonce l'appareil. La liste est relue une fois par seconde
+	// (horloge réelle), d'où l'attente de 1,1 s.
+	{
+		const std::vector<Appareil> avant = appareils();
+		toucher(135, y_carte_bas);
+		toucher(135, y_premiere_ligne);
+		verifier(app_ecran() == Ecran::ASSOCIER, "Associer : QR affiché");
+		std::vector<Appareil> apres = avant;
+		apres.push_back(Appareil { "261966fc0575f42e", "iPhone", "iphone",
+					   static_cast<long long>(std::time(nullptr)), static_cast<long long>(std::time(nullptr)),
+					   true });
+		appareils_choisir(apres, static_cast<long long>(std::time(nullptr)));
+		std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+		app_tic();
+		attendre(200);
+		verifier(app_ecran() == Ecran::ACCUEIL, "appareil associé pendant le QR : retour seul à l'accueil");
+		appareils_choisir(avant, MAINTENANT_DEMO);
+		annonce_associe(""); // l'annonce de 5 s ne doit pas couvrir les étapes suivantes
+	}
 	// Mise à jour disponible : notification à la reconstruction de l'accueil,
 	// puis la pastille de la barre d'état.
 	maj_disponible("0.3.1");
@@ -924,14 +954,15 @@ void test_navigation(const std::string &dossier)
 	vers_associer();
 	toucher(30, 18);
 	toucher(30, 18);
-	verifier(app_ecran() == Ecran::ACCUEIL && g_appair_ouverts == 2 && g_appair_fermes == 2,
+	// 3 : l'ouverture de l'étape « appareil associé pendant le QR » compte aussi.
+	verifier(app_ecran() == Ecran::ACCUEIL && g_appair_ouverts == 3 && g_appair_fermes == 3,
 		 "Associer : un code par ouverture, effacé en sortant");
 	// Code expiré : la page en tire un autre d'elle même.
 	g_appair_duree = 2;
 	vers_associer();
 	app_tic();
 	attendre(50);
-	verifier(app_ecran() == Ecran::ASSOCIER && g_appair_ouverts == 4 && g_appair_fermes == 2,
+	verifier(app_ecran() == Ecran::ASSOCIER && g_appair_ouverts == 5 && g_appair_fermes == 3,
 		 "Associer : code expiré remplacé sans quitter la page");
 	g_appair_duree = 120;
 	toucher(30, 18);
@@ -1035,6 +1066,7 @@ int main(int argc, char **argv)
 			rendre(page_accueil_appareil_en_ligne, d, "1_accueil_en_ligne");
 			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");
 			rendre(page_accueil_maj_notif, d, "1_accueil_maj_notif");
+			rendre(page_accueil_associe, d, "1_accueil_associe");
 			rendre(page_accueil_hdmi, d, "1_accueil_hdmi");
 			rendre(page_accueil_maj_pastille, d, "1_accueil_maj_pastille");
 			rendre(page_appareils_liste, d, "18_appareils");
