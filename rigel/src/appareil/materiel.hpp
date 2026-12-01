@@ -33,6 +33,13 @@ struct Etat {
 	// premier en ligne (signal de moins de 150 s) ; vide si aucun.
 	std::vector<Appareil> appareils;
 	std::string appareil;
+	// Mises à jour (service/rigel/maj.go) : version installée, version publiée
+	// plus récente (vide sinon), taille du paquet, vérification impossible,
+	// installation demandée.
+	std::string maj_courante, maj_dispo;
+	long long maj_taille = 0;
+	bool maj_hors_ligne = false;
+	MajEtat maj_etat = MajEtat::AUCUN;
 	bool operator==(const Etat &) const = default;
 };
 Etat lire();
@@ -52,6 +59,14 @@ std::string version_image(const std::string &contenu);
 // Lectures sur le boîtier ; `efuse_brut` et `memoire_ko` sont rendus pour le journal.
 std::string modele_lire(std::string &efuse_brut, long long &memoire_ko);
 std::string systeme_lire();
+// « courante<TAB>disponible<TAB>taille » écrit par le serveur ; taille 0 avec
+// rien de disponible : la vérification a échoué. Faux si le fichier manque
+// (serveur pas encore passé, 2 min après le démarrage).
+bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, long long &taille, bool &hors_ligne);
+// « installing » ou « error » (serveur) ; AUCUN si absent.
+MajEtat maj_etat_fichier(const char *chemin);
+// Demande d'installation : fichier vide, traité en moins d'une seconde.
+bool maj_demander(const char *chemin);
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);

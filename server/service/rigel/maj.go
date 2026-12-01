@@ -1,0 +1,130 @@
+package rigel
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	log "github.com/sirupsen/logrus"
+)
+
+// Mises à jour de Rigel pour l'écran (01/12). Le serveur demande la dernière
+// version publiée (Releases du fork, voir application.StableURL) et écrit pour
+// l'écran « courante<TAB>disponible<TAB>taille » dans FichierMaj ; disponible
+// est vide quand rien de plus récent n'est publié. L'écran demande
+// l'installation en créant DemandeMaj ; l'état de l'installation va dans
+// EtatMaj (« installing » ou « error »).
+
+var (
+	FichierMaj = "/run/rigel/maj"
+	DemandeMaj = "/run/rigel/maj_installer"
+	EtatMaj    = "/run/rigel/maj_etat"
+)
+
+const (
+	// Premier regard 2 min après le démarrage : le Wi-Fi et l'heure ont eu le
+	// temps de s'établir (le fuseau automatique attend aussi le réseau).
+	premiereVerifMaj = 2 * time.Minute
+	// Puis toutes les 6 h : une release publiée le soir est vue avant le
+	// lendemain matin, et GitHub reçoit 4 requêtes par jour et par boîtier.
+	periodeVerifMaj = 6 * time.Hour
+	// Après un échec (pas de réseau), nouvel essai 15 min plus tard.
+	reessaiVerifMaj = 15 * time.Minute
+)
+
+type VeilleMaj struct {
+	Courante func() string
+	Derniere func() (string, int64, error)
+	// Installer lance l'installation en ligne (POST /api/application/update).
+	Installer func() error
+}
+
+// PlusRecente : b est-elle plus récente que a ? Versions « X.Y.Z » (un « v »
+// devant est accepté) ; une version illisible n'est jamais plus récente.
+func PlusRecente(a, b string) bool {
+	lire := func(v string) ([3]uint64, bool) {
+		var n [3]uint64
+		parts := strings.Split(strings.TrimPrefix(strings.TrimSpace(v), "v"), ".")
+		if len(parts) != 3 {
+			return n, false
+		}
+		for i, p := range parts {
+			x, err := strconv.ParseUint(p, 10, 64)
+			if err != nil {
+				return n, false
+			}
+			n[i] = x
+		}
+		return n, true
+	}
+	va, oka := lire(a)
+	vb, okb := lire(b)
+	if !okb {
+		return false
+	}
+	if !oka {
+		return true
+	}
+	for i := 0; i < 3; i++ {
+		if vb[i] != va[i] {
+			return vb[i] > va[i]
+		}
+	}
+	return false
+}
+
+// Verifier écrit FichierMaj ; rend le délai avant la prochaine vérification.
+func (v *VeilleMaj) Verifier() time.Duration {
+	courante := v.Courante()
+	derniere, taille, err := v.Derniere()
+	if err != nil {
+		log.Warnf("rigel update check failed: %v", err)
+		_ = ecrireAtomique(FichierMaj, []byte(courante+"\t\t0\n"))
+		return reessaiVerifMaj
+	}
+	disponible := ""
+	if PlusRecente(courante, derniere) {
+		disponible = derniere
+	}
+	log.Infof("rigel update check: installed %s, published %s", courante, derniere)
+	_ = ecrireAtomique(FichierMaj, []byte(fmt.Sprintf("%s\t%s\t%d\n", courante, disponible, taille)))
+	return periodeVerifMaj
+}
+
+// Lancer : vérifie au démarrage puis périodiquement, et surveille chaque
+// seconde la demande d'installation venue de l'écran.
+func (v *VeilleMaj) Lancer(ctx context.Context) {
+	_ = os.Remove(DemandeMaj)
+	_ = os.Remove(EtatMaj)
+	prochaine := time.Now().Add(premiereVerifMaj)
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case maintenant := <-t.C:
+			if !maintenant.Before(prochaine) {
+				prochaine = maintenant.Add(v.Verifier())
+			}
+			if _, err := os.Stat(DemandeMaj); err == nil {
+				_ = os.Remove(DemandeMaj)
+				v.installer()
+			}
+		}
+	}
+}
+
+func (v *VeilleMaj) installer() {
+	log.Infof("rigel update: installation requested from the screen")
+	// Écrit avant : Installer télécharge le paquet avant de rendre la main
+	// (application.Update), l'écran montre l'installation pendant ce temps.
+	_ = ecrireAtomique(EtatMaj, []byte("installing\n"))
+	if err := v.Installer(); err != nil {
+		log.Errorf("rigel update: cannot start installation: %v", err)
+		_ = ecrireAtomique(EtatMaj, []byte("error\n"))
+	}
+}

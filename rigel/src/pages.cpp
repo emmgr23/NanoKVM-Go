@@ -114,7 +114,10 @@ std::string g_modele, g_systeme;
 // pour la lire deux fois ; l'accueil peut se reconstruire entre-temps (heure,
 // réseau), elle reste alors jusqu'au bout de ses 8 s.
 constexpr uint32_t DUREE_NOTIF_MS = 8000;
-std::string g_maj, g_maj_vue;
+std::string g_maj, g_maj_vue, g_maj_courante;
+long long g_maj_taille = 0;
+bool g_maj_hors_ligne = false;
+MajEtat g_maj_etat = MajEtat::AUCUN;
 uint32_t g_maj_debut = 0;
 bool g_maj_fermee = false;
 void maj_disponible(const std::string &version)
@@ -130,6 +133,14 @@ void maj_annoncee()
 	g_maj_vue = g_maj;
 	g_maj_fermee = true;
 }
+void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat)
+{
+	g_maj_courante = courante;
+	g_maj_taille = taille;
+	g_maj_hors_ligne = hors_ligne;
+	g_maj_etat = etat;
+}
+void maj_etat_choisir(MajEtat etat) { g_maj_etat = etat; }
 bool maj_a_annoncer()
 {
 	if (g_maj.empty())
@@ -1153,53 +1164,52 @@ lv_obj_t *page_langue()
 lv_obj_t *page_langue_milieu() { return page_langue_defilee(2 * 40); }
 lv_obj_t *page_langue_fin() { return page_langue_defilee(LV_COORD_MAX); }
 
-// 9. MISES À JOUR : version installée, canal, version disponible, installation.
+// 9. MISES À JOUR : version installée, version publiée (Releases GitHub du
+// fork, vérifiées par le serveur toutes les 6 h), installation.
 lv_obj_t *page_maj()
 {
 	lv_obj_t *s = ecran_vide();
 	en_tete(s, tr(T::MISES_A_JOUR));
 	const int32_t w = W - 2 * MARGE;
 
-	// 60 px : légende sur la première ligne, version et sélecteur sur la seconde,
-	// pour que la légende la plus longue (« Versión instalada ») ne passe jamais dessous.
+	// 60 px : légende sur la première ligne, version sur la seconde.
 	lv_obj_t *c1 = boite(s, MARGE, 38, w, 60, surface(), RAYON);
 	texte_(c1, tr(T::VERSION_INSTALLEE), F_500_11(), texte3(), 14, 10);
-	texte_(c1, VERSION_RIGEL, F_600_18(), texte(), 14, 28);
-	// Sélecteur de canal : deux segments dans une pilule, Stable choisi.
-	// Chaque segment prend la largeur de son propre libellé plus 10 px de chaque
-	// côté. Le sélecteur doit laisser 10 px après le numéro de version ; sinon
-	// (« Стабильная », 92 px en 13 px) les libellés passent en 12 px.
-	const char *t1 = tr(T::CANAL_STABLE), *t2 = tr(T::CANAL_PREVIEW);
-	const int32_t version_fin = 14 + lv_text_get_width(VERSION_RIGEL, lv_strlen(VERSION_RIGEL), F_600_18(), 0) + 10;
-	const lv_font_t *fs = F_600_13();
-	int32_t s1 = 0, s2 = 0, sel = 0;
-	for (const lv_font_t *ff : { F_600_13(), F_500_12() }) {
-		fs = ff;
-		s1 = lv_text_get_width(t1, lv_strlen(t1), fs, 0) + 20;
-		s2 = lv_text_get_width(t2, lv_strlen(t2), fs, 0) + 20;
-		sel = s1 + s2 + 4;
-		if (w - 14 - sel >= version_fin)
-			break;
-	}
-	lv_obj_t *seg = boite(c1, w - 14 - sel, 26, sel, 28, surface2(), 14);
-	lv_obj_t *on = boite(seg, 2, 2, s1, 24, texte(), 12);
-	lv_obj_t *a = texte_(on, t1, fs, fond(), 0, 0);
-	lv_obj_center(a);
-	lv_obj_t *off = boite(seg, 2 + s1, 2, s2, 24, surface2(), 12);
-	lv_obj_t *b = texte_(off, t2, fs, texte2(), 0, 0);
-	lv_obj_center(b);
+	texte_(c1, g_maj_courante.empty() ? "-" : g_maj_courante.c_str(), F_600_18(), texte(), 14, 28);
 
+	// Carte du bas : la nouvelle version, ou « à jour », ou le défaut de réseau.
 	lv_obj_t *c2 = boite(s, MARGE, 106, w, 90, surface(), RAYON);
-	point(c2, accent(), 14, 14, 6);
-	texte_(c2, tr(T::NOUVELLE_VERSION), F_500_11(), texte2(), 26, 10);
-	texte_(c2, "0.3.0", F_700_22(), texte(), 14, 28);
-	lv_obj_t *t = texte_(c2, tr(T::TAILLE), F_500_12(), texte2(), 0, 36);
-	lv_obj_update_layout(t);
-	lv_obj_set_x(t, w - 14 - lv_obj_get_width(t));
-	icone(c2, &ic_shield_s, vert(), 14, 66);
-	texte_(c2, tr(T::MAJ_PIED), F_500_11(), texte3(), 34, 66);
+	if (!g_maj.empty()) {
+		point(c2, accent(), 14, 14, 6);
+		texte_(c2, tr(T::NOUVELLE_VERSION), F_500_11(), texte2(), 26, 10);
+		texte_(c2, g_maj.c_str(), F_700_22(), texte(), 14, 28);
+		if (g_maj_taille > 0) {
+			// Mégaoctets de 1 048 576 octets, arrondis au plus proche.
+			char b[32];
+			std::snprintf(b, sizeof b, "%lld %s", (g_maj_taille + 524288) / 1048576, tr(T::UNITE_MO));
+			lv_obj_t *t = texte_(c2, b, F_500_12(), texte2(), 0, 36);
+			lv_obj_update_layout(t);
+			lv_obj_set_x(t, w - 14 - lv_obj_get_width(t));
+		}
+		if (g_maj_etat == MajEtat::ECHEC) {
+			icone(c2, &ic_x, rouge(), 14, 64);
+			texte_(c2, tr(T::MAJ_ECHEC), F_500_12(), rouge(), 36, 64);
+		}
+	} else {
+		const bool hors_ligne = g_maj_hors_ligne;
+		icone(c2, hors_ligne ? &ic_x : &ic_check, hors_ligne ? texte3() : vert(), 14, 37);
+		lv_obj_t *t = texte_(c2, tr(hors_ligne ? T::MAJ_HORS_LIGNE : T::A_JOUR), F_600_13(), texte(), 40, 36);
+		lv_obj_set_width(t, w - 40 - 14);
+		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+	}
 
-	bouton(s, MARGE, 204, w, 32, texte(), fond(), &ic_download, tr(T::INSTALLER));
+	if (!g_maj.empty()) {
+		if (g_maj_etat == MajEtat::EN_COURS)
+			bouton(s, MARGE, 204, w, 32, surface2(), texte2(), &ic_refresh_s, tr(T::INSTALLATION));
+		else
+			cible(bouton(s, MARGE, 204, w, 32, texte(), fond(), &ic_download, tr(T::INSTALLER)), Action::INSTALLER_MAJ, 0,
+			      texte2());
+	}
 	return s;
 }
 
@@ -1450,7 +1460,7 @@ lv_obj_t *page_a_propos()
 	const struct {
 		const char *nom, *valeur;
 	} infos[3] = {
-		{ "Rigel", VERSION_RIGEL },
+		{ "Rigel", g_maj_courante.empty() ? VERSION_RIGEL : g_maj_courante.c_str() },
 		{ tr(T::MODELE), g_modele.empty() ? "-" : g_modele.c_str() },
 		{ tr(T::SYSTEME), g_systeme.empty() ? "-" : g_systeme.c_str() },
 	};

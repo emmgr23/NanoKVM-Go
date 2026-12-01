@@ -127,8 +127,9 @@ func TestServerFeatureManifestStaysOnLegacyRoot(t *testing.T) {
 	if want := "https://cdn.sipeed.com/nanokvm-go/config/cn/features.json"; got != want {
 		t.Fatalf("serverFeatureManifestURL(cn) = %q, want %q", got, want)
 	}
-	if !strings.HasPrefix(StableURL, LegacyBaseURL+"/v2") || !strings.HasPrefix(PreviewURL, StableURL+"/") {
-		t.Fatalf("update channels %q, %q must live under %q/v2", StableURL, PreviewURL, LegacyBaseURL)
+	// Rigel : les mises à jour viennent des Releases du fork, sans préversion.
+	if StableURL != "https://github.com/emmgr23/NanoKVM-Go/releases/latest/download" || PreviewURL != StableURL {
+		t.Fatalf("update channels %q, %q must be the Rigel releases", StableURL, PreviewURL)
 	}
 }
 

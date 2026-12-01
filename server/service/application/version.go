@@ -240,3 +240,13 @@ func fetchApplicationUpdateFile(url string) ([]byte, int, error) {
 	}
 	return body, resp.StatusCode, nil
 }
+
+// DerniereVersion : version publiée sur le serveur de mises à jour réglé
+// (latest.json) et taille du paquet, pour l'écran Rigel (service/rigel/maj.go).
+func DerniereVersion() (string, int64, error) {
+	latest, err := getLatest()
+	if err != nil {
+		return "", 0, err
+	}
+	return normalizeVersion(latest.Version), latest.Size, nil
+}

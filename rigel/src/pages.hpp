@@ -92,6 +92,11 @@ void boitier_afficher(const std::string &modele, const std::string &systeme);
 // pastille dans la barre d'état et, une fois par version, par une notification
 // en haut de l'accueil.
 void maj_disponible(const std::string &version);
+// Page Mises à jour : version installée, taille du paquet publié (octets),
+// vérification impossible (pas de réseau), état d'une installation demandée.
+enum class MajEtat { AUCUN, EN_COURS, ECHEC };
+void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat);
+void maj_etat_choisir(MajEtat etat);
 const std::string &maj_version();
 // La notification de l'accueil a été vue (fermée, touchée ou expirée).
 void maj_annoncee();
@@ -126,6 +131,7 @@ enum class Action : int {
 	OUVRIR_PLUS,
 	OUVRIR_LANGUE,
 	OUVRIR_MAJ,
+	INSTALLER_MAJ,
 	OUVRIR_A_PROPOS,
 	OUVRIR_ASSOCIER,
 	CHOISIR_LANGUE,

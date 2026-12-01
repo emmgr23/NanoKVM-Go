@@ -52,6 +52,31 @@ int main()
 	verifier(materiel::version_image("NanoKVM-Go-v1.0.10\n") == "v1.0.10", "version de l'image");
 	verifier(materiel::version_image("").empty(), "/boot/ver absent");
 
+	// Mises à jour : fichier écrit par service/rigel/maj.go.
+	const std::string fmaj = dossier + "/maj";
+	std::string cour, dispo;
+	long long taille = 0;
+	bool hl = false;
+	verifier(!materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl), "fichier de mise à jour absent");
+	f = std::fopen(fmaj.c_str(), "w");
+	std::fprintf(f, "0.3.0\t0.3.1\t52428800\n");
+	std::fclose(f);
+	verifier(materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl) && cour == "0.3.0" && dispo == "0.3.1" &&
+			 taille == 52428800 && !hl,
+		 "mise à jour disponible lue");
+	f = std::fopen(fmaj.c_str(), "w");
+	std::fprintf(f, "0.3.0\t\t0\n");
+	std::fclose(f);
+	verifier(materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl) && dispo.empty() && hl,
+		 "vérification impossible : hors ligne");
+	const std::string fetat = dossier + "/etat";
+	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::AUCUN, "pas d'installation");
+	verifier(materiel::maj_demander(fetat.c_str()), "fichier de demande créé");
+	f = std::fopen(fetat.c_str(), "w");
+	std::fprintf(f, "installing\n");
+	std::fclose(f);
+	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::EN_COURS, "installation en cours");
+
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)
 		std::printf("dossier temporaire non effacé : %s\n", dossier.c_str());
 	std::printf("%s\n", g_echecs ? "ÉCHECS" : "tout est bon");

@@ -1,0 +1,89 @@
+name: Rigel Release
+run-name: Rigel ${{ github.event.release.tag_name }}
+
+# Rigel (01/12) : publier une release avec un tag X.Y.Z sur la branche rigel
+# suffit. Ce workflow construit le paquet avec cette version (ci.yml) et
+# attache à la release le paquet de mise à jour et son latest.json. Les
+# boîtiers lisent releases/latest/download/latest.json (voir
+# server/service/application/service.go), donc la release la plus récente est
+# proposée sur leur écran dans les 6 h.
+#
+# Paquet NON SIGNÉ : les boîtiers doivent avoir coupé « Update signature
+# verification », comme pour installer Rigel la première fois.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rigel-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Tag X.Y.Z
+        id: tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Le tag « $TAG » doit être X.Y.Z, par exemple 0.3.1" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.event.release.tag_name }}
+      version: ${{ needs.check.outputs.version }}
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nanokvm-go-${{ needs.check.outputs.version }}-armv7-unsigned
+          path: paquet
+      - name: Contrôle du latest.json
+        run: |
+          ls -lR paquet
+          test -s "paquet/build/update/nanokvm-go_${VERSION}.tar.gz" || test -s "paquet/update/nanokvm-go_${VERSION}.tar.gz"
+          latest="$(find paquet -name latest.json | head -n 1)"
+          archive="$(find paquet -name "nanokvm-go_${VERSION}.tar.gz" | head -n 1)"
+          python3 - "$latest" "$archive" "$VERSION" <<'PY'
+          import base64, hashlib, json, os, sys
+          latest, archive, version = sys.argv[1:]
+          meta = json.load(open(latest))
+          assert meta["version"] == version, meta
+          assert meta["name"] == os.path.basename(archive), meta
+          assert meta["size"] == os.path.getsize(archive), meta
+          digest = base64.b64encode(hashlib.sha512(open(archive, "rb").read()).digest()).decode()
+          assert meta["sha512"] == digest, "SHA-512 différent"
+          print("latest.json conforme :", meta["version"], meta["name"], meta["size"])
+          PY
+          echo "LATEST=$latest" >> "$GITHUB_ENV"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Attacher à la release
+        run: gh release upload "$TAG" "$ARCHIVE" "$LATEST" --clobber --repo "$GITHUB_REPOSITORY"

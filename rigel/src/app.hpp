@@ -54,6 +54,8 @@ struct Hote {
 	// la fiche est effacée). nullptr en test : liste de démonstration.
 	bool (*appareils_lire)(std::vector<Appareil> &liste) = nullptr;
 	bool (*appareil_oublier)(const std::string &id) = nullptr;
+	// Demande au serveur d'installer la mise à jour publiée.
+	bool (*maj_installer)() = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };

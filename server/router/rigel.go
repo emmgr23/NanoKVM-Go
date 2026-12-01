@@ -2,9 +2,14 @@ package router
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 
 	"NanoKVM-Server/middleware"
+	"NanoKVM-Server/service/application"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/extensions/tailscale"
 	"NanoKVM-Server/service/rigel"
@@ -58,6 +63,31 @@ func rigelRouter(r *gin.Engine) {
 	}
 	service.Registre.Rafraichir()
 	go service.Registre.Surveiller(context.Background(), service.ApresOubli)
+	// Mises à jour pour l'écran : dernière release du fork, installation à la
+	// demande de l'écran par le même chemin que le bouton de la page web.
+	appli := application.NewService(tailscale.DefaultService())
+	veille := &rigel.VeilleMaj{
+		Courante: application.CurrentVersion,
+		Derniere: application.DerniereVersion,
+		Installer: func() error {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodPost, "/api/application/update", nil)
+			appli.Update(c)
+			var rep struct {
+				Code int    `json:"code"`
+				Msg  string `json:"msg"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &rep); err != nil {
+				return err
+			}
+			if rep.Code != 0 {
+				return fmt.Errorf("update refused: %d %s", rep.Code, rep.Msg)
+			}
+			return nil
+		},
+	}
+	go veille.Lancer(context.Background())
 	// Fuseau horaire automatique : tourne tant que le serveur tourne.
 	go service.Fuseau.Lancer(context.Background())
 }

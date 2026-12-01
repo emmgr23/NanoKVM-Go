@@ -1,0 +1,73 @@
+package rigel
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestPlusRecente(t *testing.T) {
+	cas := []struct {
+		a, b string
+		plus bool
+	}{
+		{"0.2.7", "0.3.0", true},
+		{"0.3.0", "0.3.0", false},
+		{"0.3.1", "0.3.0", false},
+		{"0.9.0", "0.10.0", true},
+		{"v0.3.0", "0.3.1", true},
+		{"", "0.3.0", true},
+		{"0.3.0", "abc", false},
+		{"0.3.0", "0.3", false},
+	}
+	for _, c := range cas {
+		if got := PlusRecente(c.a, c.b); got != c.plus {
+			t.Errorf("PlusRecente(%q, %q) = %v", c.a, c.b, got)
+		}
+	}
+}
+
+func TestVerifierMaj(t *testing.T) {
+	d := t.TempDir()
+	ancien := FichierMaj
+	FichierMaj = filepath.Join(d, "maj")
+	t.Cleanup(func() { FichierMaj = ancien })
+	v := &VeilleMaj{Courante: func() string { return "0.2.7" },
+		Derniere: func() (string, int64, error) { return "0.3.0", 52428800, nil }}
+	if attente := v.Verifier(); attente != periodeVerifMaj {
+		t.Fatalf("attente %v", attente)
+	}
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.2.7\t0.3.0\t52428800\n" {
+		t.Fatalf("fichier : %q", b)
+	}
+	v.Courante = func() string { return "0.3.0" }
+	v.Verifier()
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.3.0\t\t52428800\n" {
+		t.Fatalf("à jour : %q", b)
+	}
+	v.Derniere = func() (string, int64, error) { return "", 0, errors.New("pas de réseau") }
+	if attente := v.Verifier(); attente != reessaiVerifMaj {
+		t.Fatalf("échec : %v", attente)
+	}
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.3.0\t\t0\n" {
+		t.Fatalf("échec : %q", b)
+	}
+}
+
+func TestInstallerMaj(t *testing.T) {
+	d := t.TempDir()
+	ancien := EtatMaj
+	EtatMaj = filepath.Join(d, "etat")
+	t.Cleanup(func() { EtatMaj = ancien })
+	v := &VeilleMaj{Installer: func() error { return nil }}
+	v.installer()
+	if b, _ := os.ReadFile(EtatMaj); string(b) != "installing\n" {
+		t.Fatalf("état : %q", b)
+	}
+	v.Installer = func() error { return errors.New("refusé") }
+	v.installer()
+	if b, _ := os.ReadFile(EtatMaj); string(b) != "error\n" {
+		t.Fatalf("état après échec : %q", b)
+	}
+}

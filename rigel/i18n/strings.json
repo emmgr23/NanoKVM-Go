@@ -430,28 +430,6 @@
    "uk": "Встановлена версія",
    "ja": "インストール済み"
   },
-  "CANAL_STABLE": {
-   "en": "Stable",
-   "fr": "Stable",
-   "es": "Estable",
-   "zh": "稳定版",
-   "pt": "Estável",
-   "de": "Stabil",
-   "ru": "Стабильная",
-   "uk": "Стабільна",
-   "ja": "安定版"
-  },
-  "CANAL_PREVIEW": {
-   "en": "Preview",
-   "fr": "Preview",
-   "es": "Preview",
-   "zh": "预览版",
-   "pt": "Prévia",
-   "de": "Vorschau",
-   "ru": "Бета",
-   "uk": "Бета",
-   "ja": "プレビュー"
-  },
   "NOUVELLE_VERSION": {
    "en": "New version",
    "fr": "Nouvelle version",
@@ -462,28 +440,6 @@
    "ru": "Новая версия",
    "uk": "Нова версія",
    "ja": "新バージョン"
-  },
-  "TAILLE": {
-   "en": "12 MB",
-   "fr": "12 Mo",
-   "es": "12 MB",
-   "zh": "12 MB",
-   "pt": "12 MB",
-   "de": "12 MB",
-   "ru": "12 МБ",
-   "uk": "12 МБ",
-   "ja": "12 MB"
-  },
-  "MAJ_PIED": {
-   "en": "Signed  ·  automatic rollback",
-   "fr": "Signée  ·  retour arrière auto",
-   "es": "Firmada  ·  reversión automática",
-   "zh": "已签名  ·  自动回滚",
-   "pt": "Assinada  ·  reversão automática",
-   "de": "Signiert  ·  Auto-Rollback",
-   "ru": "Подписано  ·  автооткат",
-   "uk": "Підписано  ·  автовідкат",
-   "ja": "署名済み  ·  自動ロールバック"
   },
   "INSTALLER": {
    "en": "Install",
@@ -1221,6 +1177,61 @@
    "ru": "Обновить",
    "uk": "Оновити",
    "ja": "更新"
+  },
+  "A_JOUR": {
+   "en": "Rigel is up to date",
+   "fr": "Rigel est à jour",
+   "es": "Rigel está actualizado",
+   "zh": "Rigel 已是最新版本",
+   "pt": "O Rigel está atualizado",
+   "de": "Rigel ist aktuell",
+   "ru": "Rigel обновлён",
+   "uk": "Rigel оновлено",
+   "ja": "Rigel は最新です"
+  },
+  "INSTALLATION": {
+   "en": "Installing…",
+   "fr": "Installation…",
+   "es": "Instalando…",
+   "zh": "正在安装…",
+   "pt": "Instalando…",
+   "de": "Wird installiert…",
+   "ru": "Установка…",
+   "uk": "Встановлення…",
+   "ja": "インストール中…"
+  },
+  "MAJ_ECHEC": {
+   "en": "Installation failed",
+   "fr": "L'installation a échoué",
+   "es": "La instalación falló",
+   "zh": "安装失败",
+   "pt": "A instalação falhou",
+   "de": "Installation fehlgeschlagen",
+   "ru": "Установка не удалась",
+   "uk": "Встановлення не вдалося",
+   "ja": "インストールに失敗しました"
+  },
+  "MAJ_HORS_LIGNE": {
+   "en": "No connection to GitHub",
+   "fr": "Pas de connexion à GitHub",
+   "es": "Sin conexión con GitHub",
+   "zh": "无法连接 GitHub",
+   "pt": "Sem conexão com o GitHub",
+   "de": "Keine Verbindung zu GitHub",
+   "ru": "Нет связи с GitHub",
+   "uk": "Немає зв’язку з GitHub",
+   "ja": "GitHub に接続できません"
+  },
+  "UNITE_MO": {
+   "en": "MB",
+   "fr": "Mo",
+   "es": "MB",
+   "zh": "MB",
+   "pt": "MB",
+   "de": "MB",
+   "ru": "МБ",
+   "uk": "МБ",
+   "ja": "MB"
   }
  }
 }

@@ -343,6 +343,22 @@ lv_obj_t *page_accueil_appareil_en_ligne()
 	appareils_choisir({}, MAINTENANT_DEMO);
 	return s;
 }
+// Page Mises à jour dans ses quatre états (paquet de 50 Mo, mesure à venir
+// sur la première release).
+lv_obj_t *page_maj_etat(const char *dispo, bool hors_ligne, MajEtat etat)
+{
+	maj_disponible(dispo);
+	maj_infos("0.3.0", *dispo ? 52428800 : 0, hors_ligne, etat);
+	lv_obj_t *s = page_maj();
+	maj_disponible("");
+	maj_infos("", 0, false, MajEtat::AUCUN);
+	return s;
+}
+lv_obj_t *page_maj_dispo() { return page_maj_etat("0.3.1", false, MajEtat::AUCUN); }
+lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
+lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
+lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
+lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
 // Accueil avec une mise à jour : la notification (première fois), puis la
 // pastille seule.
 lv_obj_t *page_accueil_maj_notif()
@@ -785,8 +801,13 @@ void test_navigation(const std::string &dossier)
 	verifier(!maj_a_annoncer(), "la notification ne revient pas pour la même version");
 	toucher(80, 16);
 	verifier(app_ecran() == Ecran::MAJ, "pastille « Mise à jour » de la barre d'état : Mises à jour");
+	toucher(135, 220);
+	verifier(app_ecran() == Ecran::MAJ, "Installer : on reste sur Mises à jour");
+	toucher(135, 220);
+	verifier(app_ecran() == Ecran::MAJ, "pendant l'installation, le bouton ne relance rien");
 	toucher(30, 18);
 	maj_disponible("");
+	maj_etat_choisir(MajEtat::AUCUN);
 	vers_associer();
 	toucher(30, 18);
 	toucher(30, 18);
@@ -913,7 +934,11 @@ int main(int argc, char **argv)
 			rendre(page_langue, d, "8_langue");
 			rendre(page_langue_milieu, d, "8_langue_milieu");
 			rendre(page_langue_fin, d, "8_langue_fin");
-			rendre(page_maj, d, "9_mises_a_jour");
+			rendre(page_maj_dispo, d, "9_mises_a_jour");
+			rendre(page_maj_a_jour, d, "9_mises_a_jour_a_jour");
+			rendre(page_maj_hors_ligne, d, "9_mises_a_jour_hors_ligne");
+			rendre(page_maj_en_cours, d, "9_mises_a_jour_en_cours");
+			rendre(page_maj_echec, d, "9_mises_a_jour_echec");
 			rendre(page_ecran, d, "10_ecran");
 			rendre(page_a_propos_demo, d, "11_a_propos");
 			rendre(page_basculer, d, "12_basculer");

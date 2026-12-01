@@ -18,8 +18,14 @@ const (
 	// them is signed by a key that only v2-aware releases pin, so releases that
 	// predate the move keep polling the frozen legacy channel below and reach
 	// v2 by installing the root-signed bridge release published there.
-	StableURL  = "https://cdn.sipeed.com/nanokvm-go/v2"
-	PreviewURL = "https://cdn.sipeed.com/nanokvm-go/v2/preview"
+	// Rigel (01/12) : les mises à jour viennent des Releases du fork
+	// emmgr23/NanoKVM-Go. GitHub sert le latest.json et le paquet de la
+	// dernière release publiée sous releases/latest/download ; le client suit
+	// la redirection vers le fichier. Pas de canal de préversion : les deux
+	// adresses sont les mêmes (Sipeed : cdn.sipeed.com/nanokvm-go/v2 et
+	// v2/preview).
+	StableURL  = "https://github.com/emmgr23/NanoKVM-Go/releases/latest/download"
+	PreviewURL = StableURL
 	// LegacyBaseURL is the pre-v2 channel root. Its update manifests are frozen
 	// on the bridge release; it still hosts the server feature manifest, which
 	// devices on both sides of the move share.

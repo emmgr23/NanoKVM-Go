@@ -539,6 +539,15 @@ bool appareils_lire(std::vector<Appareil> &liste)
 
 bool appareil_oublier(const std::string &id) { return materiel::appareil_oublier("/run/rigel/oublier", id); }
 
+bool maj_installer() { return materiel::maj_demander("/run/rigel/maj_installer"); }
+
+// Mises à jour lues dans l'état du boîtier, pour l'accueil et la page.
+void maj_appliquer(const materiel::Etat &e)
+{
+	maj_disponible(e.maj_dispo);
+	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat);
+}
+
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer
 // sur Sipeed, puis on sort ; le garde-fou se remplace par Sipeed (même PID),
 // sans redémarrer kvmcomm, donc sans couper la vidéo.
@@ -926,6 +935,7 @@ int main(int argc, char **argv)
 			modele.empty() ? "unknown" : modele.c_str(), efuse.c_str(), memoire_ko,
 			systeme.empty() ? "unknown" : systeme.c_str());
 		appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
+		maj_appliquer(etat);
 		donnees_choisir(materiel::donnees(etat));
 	}
 
@@ -944,6 +954,7 @@ int main(int argc, char **argv)
 	h.appairage_fermer = demo ? nullptr : appairage_fermer;
 	h.appareils_lire = demo ? nullptr : appareils_lire;
 	h.appareil_oublier = demo ? nullptr : appareil_oublier;
+	h.maj_installer = demo ? nullptr : maj_installer;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.animations = true;
 	if (calibration)
@@ -969,6 +980,10 @@ int main(int argc, char **argv)
 					dn.ssid && *dn.ssid ? dn.ssid : "none");
 				// Liste d'abord : l'accueil reconstruit lit les deux.
 				appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
+				if (!etat.maj_dispo.empty() && maj_version() != etat.maj_dispo)
+					journal(Niveau::INFO, "maj", "update available: %s (installed %s)", etat.maj_dispo.c_str(),
+						etat.maj_courante.c_str());
+				maj_appliquer(etat);
 				app_donnees(materiel::donnees(etat));
 			}
 		}

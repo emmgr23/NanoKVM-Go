@@ -236,6 +236,57 @@ std::string systeme_lire()
 	return version_image(contenu);
 }
 
+bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, long long &taille, bool &hors_ligne)
+{
+	courante.clear();
+	dispo.clear();
+	taille = 0;
+	hors_ligne = false;
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return false;
+	char ligne[128] = {};
+	const bool lu = std::fgets(ligne, sizeof ligne, f) != nullptr;
+	std::fclose(f);
+	if (!lu)
+		return false;
+	char *t1 = std::strchr(ligne, '\t');
+	char *t2 = t1 ? std::strchr(t1 + 1, '\t') : nullptr;
+	if (!t1 || !t2)
+		return false;
+	*t1 = 0;
+	*t2 = 0;
+	courante = ligne;
+	dispo = t1 + 1;
+	taille = std::atoll(t2 + 1);
+	hors_ligne = dispo.empty() && taille <= 0;
+	return true;
+}
+
+MajEtat maj_etat_fichier(const char *chemin)
+{
+	char b[32] = {};
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return MajEtat::AUCUN;
+	const bool lu = std::fgets(b, sizeof b, f) != nullptr;
+	std::fclose(f);
+	if (lu && !std::strncmp(b, "installing", 10))
+		return MajEtat::EN_COURS;
+	if (lu && !std::strncmp(b, "error", 5))
+		return MajEtat::ECHEC;
+	return MajEtat::AUCUN;
+}
+
+bool maj_demander(const char *chemin)
+{
+	FILE *f = std::fopen(chemin, "w");
+	if (!f)
+		return false;
+	std::fclose(f);
+	return true;
+}
+
 bool appareil_oublier(const char *dossier, const std::string &id)
 {
 	// Id du serveur : 16 chiffres hexadécimaux (8 octets). Rien d'autre ne
@@ -282,6 +333,8 @@ Etat lire()
 	if (e.ssid.empty())
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
 	appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), e.appareils);
+	maj_fichier("/run/rigel/maj", e.maj_courante, e.maj_dispo, e.maj_taille, e.maj_hors_ligne);
+	e.maj_etat = maj_etat_fichier("/run/rigel/maj_etat");
 	for (const Appareil &a : e.appareils)
 		if (a.en_ligne) {
 			e.appareil = a.nom;

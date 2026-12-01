@@ -23,6 +23,13 @@ on:
         required: false
         type: string
         default: ''
+      version:
+        description: >-
+          Rigel : version X.Y.Z à donner au paquet (release publiée), écrite en
+          tête des changelogs dans l'espace de travail seulement.
+        required: false
+        type: string
+        default: ''
     outputs:
       version:
         description: Package version from debian/changelog.
@@ -80,6 +87,11 @@ jobs:
           test "$shell_syntax_result" -eq 0
       - run: bash ci/scripts/tests/run_with_retry_test.sh
       - run: bash debhelper/packages/kvmcomm/tests/wifi_band_policy_test.sh
+      - name: Rigel release version
+        if: inputs.version != ''
+        env:
+          RIGEL_VERSION: ${{ inputs.version }}
+        run: python3 ci/scripts/rigel_set_version.py "$RIGEL_VERSION"
       - name: Package version
         id: version
         run: |
@@ -267,6 +279,11 @@ jobs:
           # The kvmcomm package ships the apps submodule.
           submodules: recursive
           persist-credentials: false
+      - name: Rigel release version
+        if: inputs.version != ''
+        env:
+          RIGEL_VERSION: ${{ inputs.version }}
+        run: python3 ci/scripts/rigel_set_version.py "$RIGEL_VERSION"
       - uses: actions/download-artifact@v8
         with:
           name: web

@@ -49,6 +49,7 @@ func applicationUpdateBaseURL(server string, preview bool) (string, error) {
 		}
 		return StableURL, nil
 	}
+	// Serveur réglé à la main : sa préversion reste dans /preview.
 	if preview {
 		baseURL += "/preview"
 	}

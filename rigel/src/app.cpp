@@ -392,6 +392,15 @@ void executer(void *p)
 		}
 		break;
 	case Action::OUVRIR_LANGUE: ouvrir(Ecran::LANGUE); break;
+	case Action::INSTALLER_MAJ: {
+		const bool ok = g_hote.maj_installer ? g_hote.maj_installer() : true;
+		journal(ok ? Niveau::INFO : Niveau::ERREUR, "maj", "install %s requested: %s", maj_version().c_str(),
+			ok ? "sent" : "failed");
+		if (!g_hote.maj_installer) // Test : pas de serveur, l'état passe ici.
+			maj_etat_choisir(MajEtat::EN_COURS);
+		afficher(Ecran::MAJ, 0);
+		break;
+	}
 	case Action::OUVRIR_MAJ:
 		maj_annoncee();
 		ouvrir(Ecran::MAJ);
