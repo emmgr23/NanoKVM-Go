@@ -1232,6 +1232,17 @@
    "ru": "МБ",
    "uk": "МБ",
    "ja": "MB"
+  },
+  "ORDINATEUR": {
+   "en": "Computer",
+   "fr": "Ordinateur",
+   "es": "Ordenador",
+   "zh": "电脑",
+   "pt": "Computador",
+   "de": "Computer",
+   "ru": "Компьютер",
+   "uk": "Комп’ютер",
+   "ja": "コンピューター"
   }
  }
 }

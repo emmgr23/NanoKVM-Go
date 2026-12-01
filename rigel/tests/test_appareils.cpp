@@ -78,6 +78,28 @@ int main()
 	std::fclose(f);
 	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::EN_COURS, "installation en cours");
 
+	// HDMI : fichiers de /proc/lt7911_info.
+	const std::string lt = dossier + "/lt7911";
+	mkdir(lt.c_str(), 0700);
+	auto poser = [&](const char *nom, const char *v) {
+		FILE *g = std::fopen((lt + "/" + nom).c_str(), "w");
+		std::fputs(v, g);
+		std::fclose(g);
+	};
+	std::string st;
+	verifier(!materiel::hdmi_lire(lt.c_str(), st).signal, "puce absente : pas de signal");
+	poser("status", "stable\n");
+	poser("width", "3456\n");
+	poser("height", "2234\n");
+	poser("fps", "60\n");
+	Hdmi hd = materiel::hdmi_lire(lt.c_str(), st);
+	verifier(hd.signal && hd.largeur == 3456 && hd.hauteur == 2234 && hd.ips == 60 && st == "stable", "signal 3456 x 2234 à 60");
+	poser("status", "disappear\n");
+	verifier(!materiel::hdmi_lire(lt.c_str(), st).signal, "« disappear » : plus de signal");
+	poser("status", "stable\n");
+	poser("fps", "0\n");
+	verifier(!materiel::hdmi_lire(lt.c_str(), st).signal, "cadence nulle : pas de signal");
+
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)
 		std::printf("dossier temporaire non effacé : %s\n", dossier.c_str());
 	std::printf("%s\n", g_echecs ? "ÉCHECS" : "tout est bon");

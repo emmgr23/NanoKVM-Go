@@ -289,6 +289,31 @@ bool maj_demander(const char *chemin)
 	return true;
 }
 
+Hdmi hdmi_lire(const char *dossier, std::string &statut)
+{
+	auto lire = [&](const char *nom) {
+		std::string v;
+		if (FILE *f = std::fopen((std::string(dossier) + "/" + nom).c_str(), "r")) {
+			char b[64] = {};
+			if (std::fgets(b, sizeof b, f))
+				v = b;
+			std::fclose(f);
+		}
+		while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' '))
+			v.pop_back();
+		return v;
+	};
+	Hdmi h;
+	statut = lire("status");
+	h.largeur = std::atoi(lire("width").c_str());
+	h.hauteur = std::atoi(lire("height").c_str());
+	h.ips = std::atoi(lire("fps").c_str());
+	h.signal = h.largeur > 0 && h.hauteur > 0 && h.ips > 0 && statut != "disappear";
+	if (!h.signal)
+		h = Hdmi {};
+	return h;
+}
+
 bool appareil_oublier(const char *dossier, const std::string &id)
 {
 	// Id du serveur : 16 chiffres hexadécimaux (8 octets). Rien d'autre ne
@@ -335,6 +360,7 @@ Etat lire()
 	if (e.ssid.empty())
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
 	appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), e.appareils);
+	e.hdmi = hdmi_lire("/proc/lt7911_info", e.hdmi_statut);
 	maj_fichier("/run/rigel/maj", e.maj_courante, e.maj_dispo, e.maj_taille, e.maj_hors_ligne);
 	e.maj_etat = maj_etat_fichier("/run/rigel/maj_etat");
 	for (const Appareil &a : e.appareils)

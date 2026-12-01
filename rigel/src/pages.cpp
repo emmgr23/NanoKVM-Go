@@ -109,6 +109,8 @@ void ecran_defiler_bas()
 }
 
 std::string g_modele, g_systeme;
+Hdmi g_hdmi;
+void hdmi_choisir(const Hdmi &h) { g_hdmi = h; }
 // Notification de mise à jour : version annoncée, instant du premier
 // affichage, fermée (touchée ou page Mises à jour ouverte). Montrée 8 s, assez
 // pour la lire deux fois ; l'accueil peut se reconstruire entre-temps (heure,
@@ -443,7 +445,7 @@ lv_obj_t *page_accueil()
 	barre_etat(s, un_en_ligne);
 
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
-	if (vide(g_d.machine)) {
+	if (vide(g_d.machine) && !g_hdmi.signal) {
 		// Aucun ordinateur connu : on le dit, et comment en brancher un. La
 		// carte ne mène nulle part (l'association est dans la page Appareils,
 		// par la ligne du bas ou l'icône en haut à droite).
@@ -464,16 +466,26 @@ lv_obj_t *page_accueil()
 	} else {
 		icone(c, &ic_monitor, texte2(), 14, 14);
 		// Carte de 246 px, 14 de marge de chaque côté : 218 px pour le nom.
-		borner(texte_(c, g_d.systeme, F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 14);
-		borner(texte_(c, g_d.machine, F_700_22(), texte(), 14, 38), W - 2 * MARGE - 28);
+		// Sans nom de machine (le boîtier ne le connaît pas) : « HDMI » et
+		// « Ordinateur », avec la définition reçue.
+		const bool nom = !vide(g_d.machine);
+		borner(texte_(c, nom ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 14);
+		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), texte(), 14, 38), W - 2 * MARGE - 28);
 		char ligne[64];
 		// En portrait (188 px de texte), un seul espace autour des points.
 		const char *sep = portrait() ? " \xC2\xB7 " : "  \xC2\xB7  ";
-		std::snprintf(ligne, sizeof ligne, "3456 x 2234%s60 %s%sH.265", sep, tr(T::IPS), sep);
+		if (g_hdmi.signal)
+			std::snprintf(ligne, sizeof ligne, "%d x %d%s%d %s", g_hdmi.largeur, g_hdmi.hauteur, sep, g_hdmi.ips,
+				      tr(T::IPS));
+		else
+			std::snprintf(ligne, sizeof ligne, "3456 x 2234%s60 %s%sH.265", sep, tr(T::IPS), sep);
 		texte_(c, ligne, F_500_12(), texte2(), 14, 66);
-		lv_obj_t *t = pastille(c, tr(T::CANAL_TEXTE), true, 14, 88);
-		lv_obj_update_layout(t);
-		pastille(c, tr(T::CANAL_VISION), false, 14 + lv_obj_get_width(t) + 6, 88);
+		// Canaux de l'IA : dessinés, pas encore branchés ; rendus seulement.
+		if (g_d.demo) {
+			lv_obj_t *t = pastille(c, tr(T::CANAL_TEXTE), true, 14, 88);
+			lv_obj_update_layout(t);
+			pastille(c, tr(T::CANAL_VISION), false, 14 + lv_obj_get_width(t) + 6, 88);
+		}
 	}
 
 	// Une carte, deux lignes de 29 px (légende à gauche, valeur à droite),

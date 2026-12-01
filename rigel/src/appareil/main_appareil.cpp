@@ -544,6 +544,7 @@ bool maj_installer() { return materiel::maj_demander("/run/rigel/maj_installer")
 // Mises à jour lues dans l'état du boîtier, pour l'accueil et la page.
 void maj_appliquer(const materiel::Etat &e)
 {
+	hdmi_choisir(e.hdmi);
 	maj_disponible(e.maj_dispo);
 	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat);
 }
@@ -931,6 +932,9 @@ int main(int argc, char **argv)
 		boitier_afficher(modele, systeme);
 		// Mesure du 01/12 : le préfixe de l'efuse d'un Go simple n'est pas
 		// encore connu ; on n'en écrit que 15 signes, la longueur de « NanoKVM-Go-Plus ».
+		// Mesure : valeurs brutes de la puce HDMI au démarrage.
+		journal(Niveau::INFO, "hdmi", "status \"%s\", %d x %d at %d fps: %s", etat.hdmi_statut.c_str(),
+			etat.hdmi.largeur, etat.hdmi.hauteur, etat.hdmi.ips, etat.hdmi.signal ? "signal" : "no signal");
 		journal(Niveau::INFO, "boitier", "model %s (efuse prefix \"%.15s\", MemTotal %lld kB), image %s",
 			modele.empty() ? "unknown" : modele.c_str(), efuse.c_str(), memoire_ko,
 			systeme.empty() ? "unknown" : systeme.c_str());
@@ -974,15 +978,24 @@ int main(int argc, char **argv)
 			dernier_reseau = millisecondes();
 			materiel::Etat nouveau = materiel::lire();
 			if (!(nouveau == etat)) {
+				const bool reseau = nouveau.ip != etat.ip || nouveau.ssid != etat.ssid;
+				const bool hdmi = !(nouveau.hdmi == etat.hdmi) || nouveau.hdmi_statut != etat.hdmi_statut;
 				etat = nouveau;
 				const Donnees dn = materiel::donnees(etat);
-				journal(Niveau::INFO, "reseau", "address %s, Wi-Fi %s", dn.ip && *dn.ip ? dn.ip : "none",
-					dn.ssid && *dn.ssid ? dn.ssid : "none");
+				// Une ligne par vrai changement : le signal d'un appareil (toutes les
+				// 60 s) changeait l'état et répétait la ligne réseau.
+				if (reseau)
+					journal(Niveau::INFO, "reseau", "address %s, Wi-Fi %s", dn.ip && *dn.ip ? dn.ip : "none",
+						dn.ssid && *dn.ssid ? dn.ssid : "none");
 				// Liste d'abord : l'accueil reconstruit lit les deux.
 				appareils_choisir(etat.appareils, static_cast<long long>(std::time(nullptr)));
 				if (!etat.maj_dispo.empty() && maj_version() != etat.maj_dispo)
 					journal(Niveau::INFO, "maj", "update available: %s (installed %s)", etat.maj_dispo.c_str(),
 						etat.maj_courante.c_str());
+				if (hdmi)
+					journal(Niveau::INFO, "hdmi", "status \"%s\", %d x %d at %d fps: %s",
+						etat.hdmi_statut.c_str(), etat.hdmi.largeur, etat.hdmi.hauteur, etat.hdmi.ips,
+						etat.hdmi.signal ? "signal" : "no signal");
 				maj_appliquer(etat);
 				app_donnees(materiel::donnees(etat));
 			}

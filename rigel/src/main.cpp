@@ -359,6 +359,14 @@ lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
 lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
 lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
 lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
+// Accueil comme sur le boîtier : pas de nom de machine, une entrée HDMI.
+lv_obj_t *page_accueil_hdmi()
+{
+	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
+	lv_obj_t *s = page_accueil();
+	hdmi_choisir(Hdmi {});
+	return s;
+}
 // Accueil avec une mise à jour : la notification (première fois), puis la
 // pastille seule.
 lv_obj_t *page_accueil_maj_notif()
@@ -921,6 +929,7 @@ int main(int argc, char **argv)
 			rendre(page_accueil_appareil_en_ligne, d, "1_accueil_en_ligne");
 			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");
 			rendre(page_accueil_maj_notif, d, "1_accueil_maj_notif");
+			rendre(page_accueil_hdmi, d, "1_accueil_hdmi");
 			rendre(page_accueil_maj_pastille, d, "1_accueil_maj_pastille");
 			rendre(page_appareils_liste, d, "18_appareils");
 			rendre(page_appareils_vide, d, "18_appareils_vide");

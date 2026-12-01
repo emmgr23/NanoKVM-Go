@@ -61,6 +61,15 @@ struct Donnees {
 	bool demo = true;
 };
 void donnees_choisir(const Donnees &d);
+// Entrée HDMI (puce LT7911 du boîtier) : un signal et sa définition. Avec un
+// signal mais sans nom de machine, l'accueil montre « Ordinateur » et la
+// définition au lieu de « Aucun ordinateur ».
+struct Hdmi {
+	bool signal = false;
+	int largeur = 0, hauteur = 0, ips = 0;
+	bool operator==(const Hdmi &) const = default;
+};
+void hdmi_choisir(const Hdmi &h);
 // Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
 void applis_choisir(const std::vector<Appli> &a);
 

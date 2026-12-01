@@ -40,6 +40,9 @@ struct Etat {
 	long long maj_taille = 0;
 	bool maj_hors_ligne = false;
 	MajEtat maj_etat = MajEtat::AUCUN;
+	// Entrée HDMI et l'état brut de la puce (pour le journal).
+	Hdmi hdmi;
+	std::string hdmi_statut;
 	bool operator==(const Etat &) const = default;
 };
 Etat lire();
@@ -68,6 +71,11 @@ bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, 
 MajEtat maj_etat_fichier(const char *chemin);
 // Demande d'installation : fichier vide, traité en moins d'une seconde.
 bool maj_demander(const char *chemin);
+// Entrée HDMI lue dans `dossier` (/proc/lt7911_info, puce LT7911 que lit
+// kvm_vin) : fichiers status, width, height, fps. Signal : définition et
+// cadence non nulles, et statut différent de « disappear » (états de
+// kvm_vin/source/lt7911_monitor.cpp). `statut` rend la valeur brute.
+Hdmi hdmi_lire(const char *dossier, std::string &statut);
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);
