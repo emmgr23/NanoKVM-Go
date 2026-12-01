@@ -13,7 +13,6 @@ lv_obj_t *page_agent();
 lv_obj_t *page_associer();
 lv_obj_t *page_reglages();
 lv_obj_t *page_wifi();
-lv_obj_t *page_veille();
 lv_obj_t *page_plus();
 lv_obj_t *page_applis();
 lv_obj_t *page_appareils();
@@ -126,13 +125,13 @@ struct Reglages {
 	// 2 ou 3, soit 0°, 90°, 180° et 270°. 1 et 3 : portrait 240 x 270.
 	int orientation = 0;
 	// Thème (theme::Theme : 0 sombre, 1 clair, 2 cyberpunk, 3 néon) et
-	// économiseur d'écran (0 horloge, 1 réseau, 2 système, 3 les trois à tour
-	// de rôle), demande d'Emm le 01/12.
+	// disposition de l'accueil (0 complet, 1 horloge, 2 tableau de bord,
+	// 3 auto), demandes d'Emm le 01/12. La clé garde son nom d'origine.
 	int theme = 0;
 	int economiseur = 0;
 };
 void reglages_choisir(const Reglages &r);
-// État du boîtier pour l'économiseur « Système » ; -1 : illisible.
+// État du boîtier pour l'accueil « Tableau de bord » ; -1 : illisible.
 struct Systeme {
 	int temperature = -1; // degrés Celsius
 	int processeur = -1;  // pour cent, sur les 5 dernières secondes
@@ -141,9 +140,11 @@ struct Systeme {
 	bool operator==(const Systeme &) const = default;
 };
 void systeme_choisir(const Systeme &s);
-// Vue montrée par la veille maintenant (0 horloge, 1 réseau, 2 système) :
-// le réglage, ou une vue toutes les 10 s en mode « à tour de rôle ».
-int veille_vue();
+// Disposition de l'accueil montrée maintenant (0 complet, 1 horloge, 2 tableau
+// de bord) : le réglage, ou en Auto une toutes les 10 s après 30 s sans toucher.
+int accueil_vue();
+// Veille : l'accueil reste affiché, éclairage baissé ; un toucher réveille.
+void veille_active(bool v);
 // État de la page Réinitialiser : confirmation, script lancé, ou échec.
 enum class EtatReinit { AUCUN, EN_COURS, ECHEC };
 void reinit_etat(EtatReinit e);
@@ -166,7 +167,7 @@ enum class Action : int {
 	CHOISIR_LANGUE,
 	LUMINOSITE,
 	VEILLE,
-	ECONOMISEUR,      // arg = mode (0 à 3)
+	ECONOMISEUR,      // arg = disposition de l'accueil (0 à 3)
 	THEME,            // arg = thème (0 à 3)
 	REFUSER,
 	AUTORISER,

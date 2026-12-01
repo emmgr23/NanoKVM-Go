@@ -11,7 +11,6 @@ enum class Ecran {
 	AGENT,                       // par dessus, quand une demande arrive
 	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, APPAREILS,
 	APPAREIL, // sous-pages
-	VEILLE,
 };
 const char *nom_ecran(Ecran e);
 

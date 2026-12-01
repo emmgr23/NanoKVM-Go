@@ -58,7 +58,6 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::LANGUE: return page_langue();
 	case Ecran::MAJ: return page_maj();
 	case Ecran::A_PROPOS: return page_a_propos();
-	case Ecran::VEILLE: return page_veille();
 	case Ecran::BASCULER: return page_basculer();
 	case Ecran::REINIT: return page_reinitialiser();
 	case Ecran::CALIB: return page_calibrer();
@@ -260,7 +259,10 @@ void veille()
 	g_en_veille = true;
 	journal(Niveau::INFO, "ecran", "standby after %u s idle", lv_display_get_inactive_time(nullptr) / 1000u);
 	g_profondeur = 0;
-	afficher(Ecran::VEILLE, 0);
+	// Plus d'économiseur séparé (01/12) : l'accueil reste, avec une zone qui
+	// réveille au premier toucher.
+	veille_active(true);
+	afficher(Ecran::ACCUEIL, 0);
 	// En veille, le rétroéclairage descend au minimum permis par kvm_ui (20 %).
 	if (g_hote.luminosite)
 		g_hote.luminosite(20);
@@ -269,13 +271,14 @@ void veille()
 void reveil()
 {
 	g_en_veille = false;
+	veille_active(false);
 	// Le réveil revient sur une page de premier niveau : la pile des
 	// sous-pages repart de zéro (sinon elle grossissait à chaque veille prise
 	// sur une sous-page, et ouvrir() cessait d'empiler après 8).
 	g_profondeur = 0;
 	if (g_hote.luminosite)
 		g_hote.luminosite(reglages().luminosite);
-	afficher(g_dernier_niveau1, 0);
+	afficher(Ecran::ACCUEIL, 0);
 }
 
 // Action différée : la page qui a reçu le toucher est détruite par le
@@ -513,7 +516,7 @@ void geste_differe(void *p)
 	// Pendant l'étalonnage, un appui qui glisse un peu n'est pas un geste.
 	if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
 		return;
-	if (g_ecran == Ecran::VEILLE) {
+	if (g_en_veille) {
 		reveil();
 		return;
 	}
@@ -558,7 +561,6 @@ const char *nom_ecran(Ecran e)
 	case Ecran::LANGUE: return "langue";
 	case Ecran::MAJ: return "maj";
 	case Ecran::A_PROPOS: return "a_propos";
-	case Ecran::VEILLE: return "veille";
 	case Ecran::BASCULER: return "basculer";
 	case Ecran::REINIT: return "reinit";
 	case Ecran::CALIB: return "calib";
@@ -598,12 +600,13 @@ void app_tic()
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
 	const bool montre_heure = g_ecran == Ecran::ACCUEIL ||
-				  g_ecran == Ecran::REGLAGES || g_ecran == Ecran::AGENT || g_ecran == Ecran::VEILLE;
-	// Économiseur à tour de rôle : une autre vue toutes les 10 s.
+				  g_ecran == Ecran::REGLAGES || g_ecran == Ecran::AGENT;
+	// Accueil en Auto (ou après 30 s sans toucher) : une autre disposition
+	// toutes les 10 s, et retour à « Complet » au premier toucher.
 	static int vue = -1;
-	const bool vue_changee = g_ecran == Ecran::VEILLE && veille_vue() != vue;
-	if (g_ecran == Ecran::VEILLE)
-		vue = veille_vue();
+	const bool vue_changee = g_ecran == Ecran::ACCUEIL && accueil_vue() != vue;
+	if (g_ecran == Ecran::ACCUEIL)
+		vue = accueil_vue();
 	if (((montre_heure && std::strcmp(g_minute, heure_texte()) != 0) || vue_changee) &&
 	    lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);
@@ -623,8 +626,8 @@ void app_donnees(const Donnees &d)
 void app_systeme(const Systeme &s)
 {
 	systeme_choisir(s);
-	if (g_ecran == Ecran::VEILLE && veille_vue() == 2 && lv_display_get_inactive_time(nullptr) > 1000)
-		afficher(Ecran::VEILLE, 0);
+	if (g_ecran == Ecran::ACCUEIL && accueil_vue() == 2 && lv_display_get_inactive_time(nullptr) > 1000)
+		afficher(Ecran::ACCUEIL, 0);
 }
 
 Ecran app_ecran() { return g_ecran; }

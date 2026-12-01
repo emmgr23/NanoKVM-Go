@@ -359,9 +359,10 @@ lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
 lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
 lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
 lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
-// Économiseurs : réseau et système, avec des valeurs comme sur le Go+ d'Emm
-// (mémoire mesurée le 01/12 : 349 436 ko ; le reste est un exemple).
-lv_obj_t *page_veille_vue(int mode)
+// Dispositions de l'accueil Horloge et Tableau de bord, avec des valeurs
+// comme sur le Go+ d'Emm (mémoire mesurée le 01/12 : 349 436 ko ; le reste
+// est un exemple).
+lv_obj_t *page_accueil_vue(int mode)
 {
 	Reglages r = reglages();
 	const int avant = r.economiseur;
@@ -370,15 +371,15 @@ lv_obj_t *page_veille_vue(int mode)
 	appareils_choisir(appareils_demo(true), MAINTENANT_DEMO);
 	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
 	systeme_choisir(Systeme { 52, 7, 182000, 349436, 3 * 86400 + 4 * 3600 });
-	lv_obj_t *s = page_veille();
+	lv_obj_t *s = page_accueil();
 	r.economiseur = avant;
 	reglages_choisir(r);
 	appareils_choisir({}, MAINTENANT_DEMO);
 	hdmi_choisir(Hdmi {});
 	return s;
 }
-lv_obj_t *page_veille_reseau() { return page_veille_vue(1); }
-lv_obj_t *page_veille_systeme() { return page_veille_vue(2); }
+lv_obj_t *page_accueil_horloge() { return page_accueil_vue(1); }
+lv_obj_t *page_accueil_tableau() { return page_accueil_vue(2); }
 // Page Écran au niveau de l'économiseur et du thème (y 200 : 168 px de défilement).
 lv_obj_t *page_ecran_themes()
 {
@@ -785,19 +786,19 @@ void test_navigation(const std::string &dossier)
 	};
 	// Économiseur et thème (01/12) : deux rangées de deux tuiles chacun.
 	int32_t ox = 0, oy = 0;
-	if (chercher(tr(T::ECO_RESEAU), ox, oy))
+	if (chercher(tr(T::ECO_HORLOGE), ox, oy))
 		toucher(ox, oy);
 	verifier(app_ecran() == Ecran::ECRAN && defilement_page() > 0 && reglages().economiseur == 1,
-		 "économiseur Réseau : choisi, la page reste au même endroit");
+		 "accueil Horloge : choisi, la page reste au même endroit");
 	if (chercher(tr(T::THEME_NEON), ox, oy))
 		toucher(ox, oy);
 	verifier(reglages().theme == 3 && theme::palette().accent == 0x00E5F0, "thème Néon : couleurs appliquées");
 	if (chercher(tr(T::THEME_SOMBRE), ox, oy))
 		toucher(ox, oy);
 	verifier(reglages().theme == 0 && theme::palette().fond == 0x000000, "thème Sombre : retour au noir");
-	if (chercher(tr(T::ECO_HORLOGE), ox, oy))
+	if (chercher(tr(T::DISPO_COMPLET), ox, oy))
 		toucher(ox, oy);
-	verifier(reglages().economiseur == 0, "économiseur Horloge : retour");
+	verifier(reglages().economiseur == 0, "accueil Complet : retour");
 	// Orientation : sous l'économiseur et le thème ; on touche 90°.
 	const bool vu90 = chercher("90\xC2\xB0", ox, oy);
 	if (vu90)
@@ -910,7 +911,8 @@ void test_navigation(const std::string &dossier)
 	lv_tick_inc(61000);
 	app_tic();
 	attendre(100);
-	verifier(app_ecran() == Ecran::VEILLE && g_luminosite_appliquee == 20, "61 s sans toucher : veille à 20 %");
+	verifier(app_ecran() == Ecran::ACCUEIL && g_luminosite_appliquee == 20,
+		 "61 s sans toucher : veille à 20 %, l'accueil reste affiché");
 	toucher(135, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL && g_luminosite_appliquee == reglages().luminosite,
 		 "toucher : réveil sur l'accueil, luminosité rétablie");
@@ -1002,9 +1004,8 @@ int main(int argc, char **argv)
 			rendre(page_associer, d, "3_associer");
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");
-			rendre(page_veille, d, "6_veille");
-			rendre(page_veille_reseau, d, "6_veille_reseau");
-			rendre(page_veille_systeme, d, "6_veille_systeme");
+			rendre(page_accueil_horloge, d, "1_accueil_horloge");
+			rendre(page_accueil_tableau, d, "1_accueil_tableau");
 			rendre(page_ecran_themes, d, "10_ecran_themes");
 			rendre(page_accueil_clair, d, "1_accueil_clair");
 			rendre(page_accueil_cyberpunk, d, "1_accueil_cyberpunk");

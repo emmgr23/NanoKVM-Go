@@ -1245,15 +1245,15 @@
    "ja": "コンピューター"
   },
   "ECONOMISEUR": {
-   "en": "Screen saver",
-   "fr": "Économiseur d’écran",
-   "es": "Salvapantallas",
-   "zh": "屏幕保护",
-   "pt": "Protetor de ecrã",
-   "de": "Bildschirmschoner",
-   "ru": "Заставка",
-   "uk": "Заставка",
-   "ja": "スクリーンセーバー"
+   "en": "Home screen",
+   "fr": "Écran d’accueil",
+   "es": "Pantalla de inicio",
+   "zh": "主屏幕",
+   "pt": "Ecrã inicial",
+   "de": "Startbildschirm",
+   "ru": "Главный экран",
+   "uk": "Головний екран",
+   "ja": "ホーム画面"
   },
   "ECO_HORLOGE": {
    "en": "Clock",
@@ -1266,27 +1266,16 @@
    "uk": "Годинник",
    "ja": "時計"
   },
-  "ECO_RESEAU": {
-   "en": "Network",
-   "fr": "Réseau",
-   "es": "Red",
-   "zh": "网络",
-   "pt": "Rede",
-   "de": "Netzwerk",
-   "ru": "Сеть",
-   "uk": "Мережа",
-   "ja": "ネットワーク"
-  },
   "ECO_ALTERNER": {
-   "en": "Rotate",
-   "fr": "Alterner",
-   "es": "Alternar",
-   "zh": "轮换",
-   "pt": "Alternar",
-   "de": "Wechseln",
-   "ru": "По очереди",
-   "uk": "По черзі",
-   "ja": "切り替え"
+   "en": "Auto",
+   "fr": "Auto",
+   "es": "Auto",
+   "zh": "自动",
+   "pt": "Auto",
+   "de": "Auto",
+   "ru": "Авто",
+   "uk": "Авто",
+   "ja": "自動"
   },
   "THEME": {
    "en": "Theme",
@@ -1408,6 +1397,39 @@
    "ru": "Нет",
    "uk": "Немає",
    "ja": "なし"
+  },
+  "DISPO_COMPLET": {
+   "en": "Full",
+   "fr": "Complet",
+   "es": "Completo",
+   "zh": "完整",
+   "pt": "Completo",
+   "de": "Vollständig",
+   "ru": "Полный",
+   "uk": "Повний",
+   "ja": "すべて"
+  },
+  "DISPO_TABLEAU": {
+   "en": "Dashboard",
+   "fr": "Tableau de bord",
+   "es": "Panel",
+   "zh": "仪表板",
+   "pt": "Painel",
+   "de": "Übersicht",
+   "ru": "Панель",
+   "uk": "Панель",
+   "ja": "ダッシュボード"
+  },
+  "HORS_RESEAU": {
+   "en": "Offline",
+   "fr": "Hors réseau",
+   "es": "Sin red",
+   "zh": "未联网",
+   "pt": "Sem rede",
+   "de": "Offline",
+   "ru": "Нет сети",
+   "uk": "Немає мережі",
+   "ja": "オフライン"
   }
  }
 }
