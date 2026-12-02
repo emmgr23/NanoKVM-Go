@@ -8,9 +8,329 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="theme-color" content="#000000" />
-    <title>NanoKVM</title>
+    <title>KVM Rigel</title>
+    <!-- Écran de démarrage (02/12) : affiché dès les premiers octets, avant le
+         chargement de l'interface, aux couleurs du thème choisi (splash.js).
+         Marque KVM Rigel avec un courant électrique et quelques parasites. Les
+         contours viennent de components/kvm-wordmark.tsx. main.tsx le retire
+         une fois l'interface affichée. -->
+    <script src="/splash.js"></script>
+    <style>
+      html[data-splash='dark'] {
+        --splash-fond: #000;
+        --splash-face: #f5f5f5;
+        --splash-ombre: #1677ff;
+      }
+      html[data-splash='light'] {
+        --splash-fond: #f4f4f5;
+        --splash-face: #171717;
+        --splash-ombre: #1677ff;
+      }
+      html[data-splash='cyberpunk'] {
+        --splash-fond: #02020a;
+        --splash-face: #f5ff3d;
+        --splash-ombre: #ff2a6d;
+      }
+      html[data-splash='neon'] {
+        --splash-fond: #020507;
+        --splash-face: #00e5f0;
+        --splash-ombre: #f2e600;
+      }
+      html[data-splash] {
+        background: var(--splash-fond);
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: var(--splash-fond, #02020a);
+        animation: splash-entree 0.25s ease-out both;
+        transition: opacity 0.35s ease;
+      }
+      #splash.splash-fin {
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* 420 px au plus, 70 % de la largeur sur un téléphone. */
+      .splash-mot {
+        position: relative;
+        width: min(70vw, 420px);
+        height: auto;
+        overflow: visible;
+      }
+      /* Courant électrique : la face vacille brièvement deux fois par cycle de 2,6 s. */
+      .splash-face {
+        animation: splash-courant 2.6s steps(1) infinite;
+      }
+      .splash-ombre {
+        animation: splash-saut 2.6s steps(1) infinite;
+      }
+      .splash-ta {
+        animation: splash-tranche 2.3s steps(1) infinite;
+      }
+      .splash-tb {
+        animation: splash-tranche 3.1s steps(1) infinite reverse;
+      }
+      .splash-tc {
+        animation: splash-tranche 1.9s steps(1) 0.6s infinite;
+      }
+      /* Cinq parasites en fond, pas plus : de fins traits qui apparaissent un
+         instant à des moments différents. */
+      .splash-bruit {
+        position: absolute;
+        height: 2px;
+        opacity: 0;
+        animation: splash-parasite 4s steps(1) infinite;
+      }
+      .splash-bruit:nth-child(1) {
+        top: 22%;
+        left: 8%;
+        width: 28%;
+        background: var(--splash-face);
+        animation-delay: 0.4s;
+      }
+      .splash-bruit:nth-child(2) {
+        top: 31%;
+        right: 12%;
+        width: 18%;
+        height: 6px;
+        background: var(--splash-ombre);
+        animation-duration: 5.2s;
+        animation-delay: 1.3s;
+      }
+      .splash-bruit:nth-child(3) {
+        top: 68%;
+        left: 18%;
+        width: 40%;
+        background: var(--splash-ombre);
+        animation-duration: 3.4s;
+        animation-delay: 2.1s;
+      }
+      .splash-bruit:nth-child(4) {
+        top: 76%;
+        right: 6%;
+        width: 22%;
+        height: 3px;
+        background: var(--splash-face);
+        animation-duration: 4.6s;
+        animation-delay: 0.9s;
+      }
+      .splash-bruit:nth-child(5) {
+        top: 52%;
+        left: 3%;
+        width: 10%;
+        height: 12px;
+        background: var(--splash-ombre);
+        animation-duration: 6s;
+        animation-delay: 2.8s;
+      }
+      @keyframes splash-entree {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes splash-courant {
+        0%,
+        36%,
+        39%,
+        70%,
+        73%,
+        100% {
+          opacity: 1;
+        }
+        37% {
+          opacity: 0.35;
+        }
+        38% {
+          opacity: 0.85;
+        }
+        71% {
+          opacity: 0.55;
+        }
+        72% {
+          opacity: 0.9;
+        }
+      }
+      @keyframes splash-saut {
+        0%,
+        36%,
+        39%,
+        70%,
+        73%,
+        100% {
+          transform: translate(0, 0);
+        }
+        37% {
+          transform: translate(4px, -1px);
+        }
+        71% {
+          transform: translate(-3px, 1px);
+        }
+      }
+      @keyframes splash-tranche {
+        0%,
+        54%,
+        60%,
+        100% {
+          transform: translateX(0);
+        }
+        55% {
+          transform: translateX(9px);
+        }
+        57% {
+          transform: translateX(-6px);
+        }
+        59% {
+          transform: translateX(3px);
+        }
+      }
+      @keyframes splash-parasite {
+        0%,
+        6%,
+        100% {
+          opacity: 0;
+          transform: translateX(0);
+        }
+        2% {
+          opacity: 0.8;
+          transform: translateX(14px);
+        }
+        4% {
+          opacity: 0.4;
+          transform: translateX(-10px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash,
+        .splash-face,
+        .splash-ombre,
+        .splash-tranche,
+        .splash-bruit {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" role="presentation">
+      <span class="splash-bruit"></span><span class="splash-bruit"></span
+      ><span class="splash-bruit"></span><span class="splash-bruit"></span
+      ><span class="splash-bruit"></span>
+      <svg class="splash-mot" viewBox="-14 -8 284 148" aria-hidden="true">
+        <defs>
+          <clipPath id="splash-a"><rect x="-30" y="18" width="340" height="10" /></clipPath>
+          <clipPath id="splash-b"><rect x="-30" y="54" width="340" height="7" /></clipPath>
+          <clipPath id="splash-c"><rect x="-30" y="100" width="340" height="9" /></clipPath>
+        </defs>
+        <g transform="skewX(-12) translate(22 0)">
+          <g class="splash-ombre" opacity="0.85">
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-ombre)"
+              transform="translate(6 4) scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-ombre)"
+              fill-rule="evenodd"
+              transform="translate(114 95) scale(0.9)"
+            />
+          </g>
+          <g class="splash-face">
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-face)"
+              transform="scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-face)"
+              fill-rule="evenodd"
+              transform="translate(109 92) scale(0.9)"
+            />
+          </g>
+          <g class="splash-tranche splash-ta" clip-path="url(#splash-a)">
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-ombre)"
+              transform="translate(6 4) scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-ombre)"
+              fill-rule="evenodd"
+              transform="translate(114 95) scale(0.9)"
+            />
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-face)"
+              transform="scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-face)"
+              fill-rule="evenodd"
+              transform="translate(109 92) scale(0.9)"
+            />
+          </g>
+          <g class="splash-tranche splash-tb" clip-path="url(#splash-b)">
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-ombre)"
+              transform="translate(6 4) scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-ombre)"
+              fill-rule="evenodd"
+              transform="translate(114 95) scale(0.9)"
+            />
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-face)"
+              transform="scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-face)"
+              fill-rule="evenodd"
+              transform="translate(109 92) scale(0.9)"
+            />
+          </g>
+          <g class="splash-tranche splash-tc" clip-path="url(#splash-c)">
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-ombre)"
+              transform="translate(6 4) scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-ombre)"
+              fill-rule="evenodd"
+              transform="translate(114 95) scale(0.9)"
+            />
+            <path
+              d="M0 0H10V15L22 0H34L19 19L35 40H23L10 23V40H0ZM37 0H48L56 25L64 0H75L61 40H51ZM78 0H90L98 17L106 0H118V40H108V17L101 31H95L88 17V40H78Z"
+              fill="var(--splash-face)"
+              transform="scale(2)"
+            />
+            <path
+              d="M0 0H25L33 8V18L27 23L33 40H21L16 25H10V40H0Z M10 9V16H21L22 15V10L21 9ZM36 0H46V40H36ZM57 0H81V10H61L59 12V28L61 30H71V25H66V17H81V40H57L49 32V8ZM84 0H112V9H94V16H108V24H94V31H112V40H84ZM115 0H125V31H141V40H115Z"
+              fill="var(--splash-face)"
+              fill-rule="evenodd"
+              transform="translate(109 92) scale(0.9)"
+            />
+          </g>
+        </g>
+      </svg>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

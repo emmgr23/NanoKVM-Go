@@ -7,6 +7,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { App } from './app.tsx';
 import { MainError } from './components/main-error.tsx';
 import { isMockedDevelopment } from './lib/runtime-mode.ts';
+import { hideSplash } from './lib/splash.ts';
 
 import './i18n';
 import './assets/styles/index.css';
@@ -48,11 +49,13 @@ async function bootstrap() {
     } catch (error) {
       console.error('[mocked] Failed to start the frontend mock runtime', error);
       renderBootstrapError();
+      hideSplash(true);
       return;
     }
   }
 
   renderApp();
+  hideSplash();
 }
 
 void bootstrap();
