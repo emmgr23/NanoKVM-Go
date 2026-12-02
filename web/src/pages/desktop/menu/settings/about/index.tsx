@@ -13,9 +13,24 @@ import { Information, type Info } from './information.tsx';
 // À propos refait (01/12) : la marque et la version en tête, les
 // informations en cartes à icône, puis les liens de Rigel. Une seule
 // lecture de /api/vm/info pour l'en-tête et les cartes.
+// Numéro du build et commit écrits par la CI (ci.yml, « Rigel build number »)
+// à côté de l'interface. Absent en développement : rien n'est affiché.
+type Build = { build: number; commit: string };
+
 export const About = () => {
   const { t } = useTranslation();
   const [information, setInformation] = useState<Info>();
+  const [build, setBuild] = useState<Build | null>(null);
+
+  useEffect(() => {
+    fetch('/rigel-build.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => {
+        if (b && typeof b.build === 'number')
+          setBuild({ build: b.build, commit: String(b.commit ?? '') });
+      })
+      .catch(() => setBuild(null));
+  }, []);
 
   useEffect(() => {
     api.getInfo().then((rsp: any) => {
@@ -38,6 +53,12 @@ export const About = () => {
           <div className="mt-0.5 font-mono text-[15px] font-medium text-neutral-100">
             {information ? normalizeVersion(information.application) : '-'}
           </div>
+          {build && (
+            <div className="mt-0.5 font-mono text-[11.5px] text-neutral-500">
+              build {build.build}
+              {build.commit ? ` · ${build.commit}` : ''}
+            </div>
+          )}
         </div>
       </Card>
 

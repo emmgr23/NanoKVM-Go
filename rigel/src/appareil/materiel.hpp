@@ -67,6 +67,10 @@ std::string version_image(const std::string &contenu);
 // Lectures sur le boîtier ; `efuse_brut` et `memoire_ko` sont rendus pour le journal.
 std::string modele_lire(std::string &efuse_brut, long long &memoire_ko);
 std::string systeme_lire();
+// Numéro du build écrit par la CI dans le paquet (rigel-build.json,
+// {"build":24,"commit":"a1b2c3d",…}) : « 24 · a1b2c3d » ; vide si absent.
+std::string build_depuis(const std::string &contenu);
+std::string build_lire(const char *chemin = "/kvmapp/server/web/rigel-build.json");
 // « courante<TAB>disponible<TAB>taille » écrit par le serveur ; taille 0 avec
 // rien de disponible : la vérification a échoué. Faux si le fichier manque
 // (serveur pas encore passé, 2 min après le démarrage).

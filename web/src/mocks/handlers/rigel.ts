@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 
 import { ok } from '../response.ts';
 
@@ -110,6 +110,15 @@ export function createRigelHandlers(origin: string) {
         devices: appareils(now).filter((d) => !oublies.has(d.id))
       });
     }),
+    // Numéro du build (écrit par la CI dans le paquet) : valeur d'exemple.
+    http.get(`${origin}/rigel-build.json`, () =>
+      HttpResponse.json({
+        build: 24,
+        commit: 'a1b2c3d',
+        version: '0.2.7',
+        date: '2026-12-02T10:30Z'
+      })
+    ),
     // Autorité du boîtier : un vrai certificat créé par service/rigel/certificat.go.
     http.get(`${origin}/api/rigel/certificate`, () =>
       ok({

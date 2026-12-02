@@ -127,6 +127,19 @@ int main()
 	ecrire(ts, "\t\t\n");
 	verifier(materiel::distance_lire(ts.c_str()).etat.empty(), "Tailscale absent : état vide");
 
+	// Numéro du build écrit par la CI (02/12).
+	verifier(materiel::build_depuis("{\"build\":24,\"commit\":\"a1b2c3d\",\"version\":\"0.2.7\"}\n") == "24 · a1b2c3d",
+		 "build : numéro et commit");
+	verifier(materiel::build_depuis("{\"build\": 7}") == "7", "build sans commit");
+	verifier(materiel::build_depuis("{\"commit\":\"a1b2c3d\"}").empty(), "sans numéro : vide");
+	verifier(materiel::build_depuis("{\"build\":3,\"commit\":\"<script>\"}") == "3", "commit douteux ignoré");
+	verifier(materiel::build_lire((dossier + "/absent.json").c_str()).empty(), "fichier absent : vide");
+	{
+		const std::string bj = dossier + "/rigel-build.json";
+		ecrire(bj, "{\"build\":23,\"commit\":\"9e6edfc0123\",\"date\":\"2026-12-02T09:19Z\"}\n");
+		verifier(materiel::build_lire(bj.c_str()) == "23 · 9e6edfc", "fichier lu, commit sur 7 signes");
+	}
+
 	// Thème par défaut (02/12) : cyberpunk quand le fichier de réglages n'a
 	// pas de ligne « theme » (boîtiers d'avant le choix du thème) ; une ligne
 	// présente l'emporte toujours.

@@ -118,7 +118,7 @@ void ecran_defiler_bas()
 		lv_obj_scroll_to_y(g_zone_ecran, LV_COORD_MAX, LV_ANIM_OFF);
 }
 
-std::string g_modele, g_systeme;
+std::string g_modele, g_systeme, g_build;
 Systeme g_sys;
 void systeme_choisir(const Systeme &s) { g_sys = s; }
 // Auto : 10 s par disposition, assez pour lire une vue (à 3 ou 4 s, on n'a
@@ -199,6 +199,7 @@ void boitier_afficher(const std::string &modele, const std::string &systeme)
 	g_modele = modele;
 	g_systeme = systeme;
 }
+void build_afficher(const std::string &build) { g_build = build; }
 void fuseau_afficher(bool automatique, const std::string &zone)
 {
 	g_fuseau_auto = automatique;
@@ -1798,27 +1799,35 @@ lv_obj_t *page_a_propos()
 	lv_obj_set_scrollbar_mode(z, LV_SCROLLBAR_MODE_ACTIVE);
 	lv_obj_set_style_pad_bottom(z, 12, 0);
 
-	// Trois lignes de 36 px : libellé à gauche, valeur à droite, filet entre
-	// elles. 13 px centrés : décalage (36 - 16) / 2 = 10.
+	// Lignes de 36 px : libellé à gauche, valeur à droite, filet entre elles.
+	// 13 px centrés : décalage (36 - 16) / 2 = 10. La quatrième, le numéro du
+	// build (demande d'Emm le 02/12), n'apparaît que si le paquet le porte.
 	const struct {
 		const char *nom, *valeur;
-	} infos[3] = {
+	} infos[4] = {
 		{ "Rigel", g_maj_courante.empty() ? VERSION_RIGEL : g_maj_courante.c_str() },
+		{ tr(T::BUILD), g_build.c_str() },
 		{ tr(T::MODELE), g_modele.empty() ? "-" : g_modele.c_str() },
 		{ tr(T::SYSTEME), g_systeme.empty() ? "-" : g_systeme.c_str() },
 	};
-	lv_obj_t *ci = boite(z, MARGE, 38 - y0, w, 3 * 36 + 8, surface(), RAYON);
-	for (int i = 0; i < 3; ++i) {
-		const int32_t y = 4 + i * 36;
+	int n = 0;
+	int ordre[4];
+	for (int i = 0; i < 4; ++i)
+		if (i != 1 || !g_build.empty())
+			ordre[n++] = i;
+	lv_obj_t *ci = boite(z, MARGE, 38 - y0, w, n * 36 + 8, surface(), RAYON);
+	for (int k = 0; k < n; ++k) {
+		const int i = ordre[k];
+		const int32_t y = 4 + k * 36;
 		texte_(ci, infos[i].nom, F_500_12(), texte2(), 14, y + 10);
 		lv_obj_t *v = texte_(ci, infos[i].valeur, F_600_13(), texte(), 0, y + 9);
 		lv_obj_update_layout(v);
 		lv_obj_set_x(v, w - 14 - lv_obj_get_width(v));
-		if (i < 2)
+		if (k < n - 1)
 			boite(ci, 14, y + 35, w - 28, 1, filet(), 0);
 	}
 
-	lv_obj_t *c = boite(z, MARGE, 38 - y0 + 3 * 36 + 8 + 8, w, 170, surface(), RAYON);
+	lv_obj_t *c = boite(z, MARGE, 38 - y0 + n * 36 + 8 + 8, w, 170, surface(), RAYON);
 	// Même QR que la page Associer : 104 px dans un carré blanc de 120.
 	lv_obj_t *fondqr = boite(c, 12, 12, 120, 120, lv_color_hex(0xFFFFFF), 12);
 	lv_obj_t *qr = lv_qrcode_create(fondqr);

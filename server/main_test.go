@@ -523,3 +523,56 @@ func TestRedirectTargetFallsBackForUntrustedPublicIPv6Host(t *testing.T) {
 		t.Fatalf("unexpected redirect target: %s", target)
 	}
 }
+
+// Rigel (02/12) : en HTTP, l'interface est servie directement, sans renvoi
+// vers HTTPS ; le portail du point d'accès Wi-Fi garde son renvoi.
+func TestDirectHTTPHandlerServesInterface(t *testing.T) {
+	app := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	})
+	request := httptest.NewRequest(http.MethodGet, "http://192.168.8.114/", nil)
+	request = request.WithContext(context.WithValue(request.Context(), http.LocalAddrContextKey, &net.TCPAddr{
+		IP:   net.ParseIP("192.168.8.114"),
+		Port: 80,
+	}))
+	recorder := httptest.NewRecorder()
+	directHTTPHandler(":443", app).ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusTeapot {
+		t.Fatalf("status = %d, want the interface (%d), not a redirect", recorder.Code, http.StatusTeapot)
+	}
+	if loc := recorder.Header().Get("Location"); loc != "" {
+		t.Fatalf("Location = %q, want none", loc)
+	}
+}
+
+func TestDirectHTTPHandlerKeepsAPPortal(t *testing.T) {
+	oldPath := apPortalPasswordFile
+	apPortalPasswordFile = filepath.Join(t.TempDir(), "ap.pass")
+	if err := os.WriteFile(apPortalPasswordFile, []byte("secret\n"), 0o600); err != nil {
+		t.Fatalf("write password fixture: %v", err)
+	}
+	t.Cleanup(func() { apPortalPasswordFile = oldPath })
+
+	app := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	request := apPortalRequest(http.MethodGet, "http://connectivitycheck.example/generate_204", "connectivitycheck.example")
+	recorder := httptest.NewRecorder()
+	directHTTPHandler(":443", app).ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusFound {
+		t.Fatalf("status = %d, want the AP portal redirect (%d)", recorder.Code, http.StatusFound)
+	}
+}
+
+func TestHTTPDirectFlagFile(t *testing.T) {
+	old := fichierHTTPSSeul
+	fichierHTTPSSeul = filepath.Join(t.TempDir(), "rigel_https_only")
+	t.Cleanup(func() { fichierHTTPSSeul = old })
+	if !httpDirect() {
+		t.Fatal("without the flag file, HTTP must serve the interface")
+	}
+	if err := os.WriteFile(fichierHTTPSSeul, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if httpDirect() {
+		t.Fatal("with the flag file, HTTP must redirect to HTTPS")
+	}
+}

@@ -316,6 +316,27 @@ type getVersionResponse struct {
 	Data *proto.GetVersionRsp `json:"data"`
 }
 
+// Aucune Release publiée (404 sur latest.json) : réponse normale, à jour.
+func TestGetVersionWithoutPublishedReleaseIsUpToDate(t *testing.T) {
+	setupGetVersionTest(t, "0.2.7", func() (*Latest, error) {
+		return nil, ErrNoRelease
+	})
+	rsp := getVersion(t)
+	if rsp.Code != 0 || rsp.Data == nil || rsp.Data.Current != "0.2.7" || rsp.Data.Latest != "0.2.7" {
+		t.Fatalf("response = %+v, want code 0 and latest = current", rsp)
+	}
+}
+
+func TestGetLatestFromBaseURLNotFoundIsNoRelease(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	if _, err := getLatestFromBaseURL(server.URL); !errors.Is(err, ErrNoRelease) {
+		t.Fatalf("err = %v, want ErrNoRelease", err)
+	}
+}
+
 func TestGetVersionReturnsLatestVersion(t *testing.T) {
 	setupGetVersionTest(t, "1.2.3", func() (*Latest, error) {
 		return &Latest{Version: "v1.2.4"}, nil

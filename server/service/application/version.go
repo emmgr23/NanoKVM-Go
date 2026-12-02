@@ -5,6 +5,7 @@ import (
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,6 +33,12 @@ type Latest struct {
 	Url     string `json:"-"`
 }
 
+// ErrNoRelease : le serveur des mises à jour répond 404 pour latest.json.
+// Sur les Releases GitHub de Rigel, c'est le cas tant qu'aucune version n'est
+// publiée (mesuré le 01/12 : « failed to get latest version » sur le boîtier).
+// Ce n'est pas une panne : il n'y a simplement rien de plus récent.
+var ErrNoRelease = errors.New("no release published")
+
 var currentVersionForVersion = CurrentVersion
 var getLatestForVersion = getLatest
 var applicationHTTPClient = http.DefaultClient
@@ -41,6 +48,12 @@ func (s *Service) GetVersion(c *gin.Context) {
 
 	currentVersion := currentVersionForVersion()
 	latest, err := getLatestForVersion()
+	if errors.Is(err, ErrNoRelease) {
+		// Aucune version publiée : rien de plus récent que l'installée. La page
+		// des mises à jour affiche « à jour » au lieu d'une erreur rouge.
+		rsp.OkRspWithData(c, &proto.GetVersionRsp{Current: currentVersion, Latest: currentVersion})
+		return
+	}
 	if err != nil {
 		rsp.ErrRsp(c, -1, "failed to get latest version")
 		return
@@ -148,6 +161,10 @@ func getLatestFromBaseURL(baseURL string) (*Latest, error) {
 	if err != nil {
 		log.Errorf("failed to get latest version: %v", err)
 		return nil, err
+	}
+	if status == http.StatusNotFound {
+		log.Infof("no release published yet at %s", baseURL)
+		return nil, ErrNoRelease
 	}
 	if status != http.StatusOK {
 		log.Errorf("server responded with status code: %d", status)

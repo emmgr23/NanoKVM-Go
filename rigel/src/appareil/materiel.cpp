@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -196,6 +197,54 @@ std::string modele_depuis(const std::string &efuse, long long memoire_ko)
 	if (memoire_ko <= 0)
 		return "";
 	return memoire_ko > SEUIL_GO_PLUS_KO ? "NanoKVM Go+" : "NanoKVM Go";
+}
+
+// Valeur d'une clé dans le petit JSON de la CI, sans bibliothèque : nombre
+// ou chaîne entre guillemets, vide si la clé manque.
+static std::string valeur_json(const std::string &c, const char *cle)
+{
+	const std::string motif = std::string("\"") + cle + "\"";
+	size_t p = c.find(motif);
+	if (p == std::string::npos)
+		return {};
+	p = c.find(':', p + motif.size());
+	if (p == std::string::npos)
+		return {};
+	++p;
+	while (p < c.size() && (c[p] == ' ' || c[p] == '\t'))
+		++p;
+	if (p < c.size() && c[p] == '"') {
+		const size_t fin = c.find('"', p + 1);
+		return fin == std::string::npos ? std::string() : c.substr(p + 1, fin - p - 1);
+	}
+	size_t fin = p;
+	while (fin < c.size() && c[fin] >= '0' && c[fin] <= '9')
+		++fin;
+	return c.substr(p, fin - p);
+}
+
+std::string build_depuis(const std::string &contenu)
+{
+	const std::string n = valeur_json(contenu, "build");
+	if (n.empty())
+		return {};
+	// Commit : 7 signes hexadécimaux au plus, comme `git log --oneline`.
+	std::string c = valeur_json(contenu, "commit").substr(0, 7);
+	for (char ch : c)
+		if (!std::isxdigit(static_cast<unsigned char>(ch)))
+			return n;
+	return c.empty() ? n : n + " · " + c;
+}
+
+std::string build_lire(const char *chemin)
+{
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return {};
+	char tampon[256] = {};
+	const size_t lu = std::fread(tampon, 1, sizeof tampon - 1, f);
+	std::fclose(f);
+	return build_depuis(std::string(tampon, lu));
 }
 
 std::string version_image(const std::string &contenu)

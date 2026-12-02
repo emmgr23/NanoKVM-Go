@@ -191,6 +191,18 @@ func run() error {
 		log.Printf("Starting HTTPS server on %s, %s\n", httpAddr, httpsAddr)
 
 		go func() {
+			// Rigel (02/12) : le port 80 sert l'interface directement, sans
+			// renvoi vers HTTPS ni avertissement de certificat ; HTTPS reste
+			// ouvert sur son port pour le micro, la vidéo directe et le collage
+			// (contexte sécurisé exigé par le navigateur). Le fichier
+			// /etc/kvm/rigel_https_only rétablit le renvoi de Sipeed.
+			if httpDirect() {
+				log.Printf("HTTP server on %s serves the interface directly\n", httpAddr)
+				if err := newPublicHTTPServer(httpAddr, directHTTPHandler(httpsAddr, r)).ListenAndServe(); err != nil {
+					log.Printf("HTTP server stopped: %v", err)
+				}
+				return
+			}
 			if err := runRedirect(httpAddr, httpsAddr, r); err != nil {
 				log.Printf("HTTP redirect server stopped: %v", err)
 			}
@@ -230,6 +242,28 @@ func newPublicHTTPServer(address string, handler http.Handler) *http.Server {
 		// owns long-lived SSE, WebSocket, and media streams. Finite handlers
 		// enforce their own body and operation limits.
 	}
+}
+
+// fichierHTTPSSeul : présent, le port 80 renvoie vers HTTPS comme chez Sipeed.
+var fichierHTTPSSeul = "/etc/kvm/rigel_https_only"
+
+func httpDirect() bool {
+	_, err := os.Stat(fichierHTTPSSeul)
+	return err != nil
+}
+
+// directHTTPHandler sert l'interface en HTTP. Le portail du point d'accès
+// Wi-Fi garde son comportement (redirectHandler) : il ne concerne que les
+// requêtes reçues sur l'adresse du point d'accès.
+func directHTTPHandler(httpsPort string, applicationHandler http.Handler) http.Handler {
+	portail := redirectHandler(httpsPort, applicationHandler)
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if isAPPortalLocalRequest(req) {
+			portail.ServeHTTP(w, req)
+			return
+		}
+		applicationHandler.ServeHTTP(w, req)
+	})
 }
 
 func runRedirect(httpPort string, httpsPort string, applicationHandler http.Handler) error {

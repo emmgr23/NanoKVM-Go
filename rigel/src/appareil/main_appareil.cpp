@@ -934,6 +934,9 @@ int main(int argc, char **argv)
 		const std::string modele = materiel::modele_lire(efuse, memoire_ko);
 		const std::string systeme = materiel::systeme_lire();
 		boitier_afficher(modele, systeme);
+		const std::string build = materiel::build_lire();
+		build_afficher(build);
+		journal(Niveau::INFO, "boitier", "build %s", build.empty() ? "absent" : build.c_str());
 		// Mesure du 01/12 : le préfixe de l'efuse d'un Go simple n'est pas
 		// encore connu ; on n'en écrit que 15 signes, la longueur de « NanoKVM-Go-Plus ».
 		// Mesure : capteur de température présent ou non (thermal_zone0).

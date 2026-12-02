@@ -288,6 +288,18 @@ jobs:
         with:
           name: web
           path: build/web
+      # Rigel (02/12) : numéro du build et commit, lus par la page À propos de
+      # l'interface web (/rigel-build.json) et par l'écran du boîtier
+      # (/kvmapp/server/web/rigel-build.json).
+      - name: Rigel build number
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          printf '{"build":%s,"commit":"%s","version":"%s","date":"%s"}\n' \
+            "$RUN_NUMBER" "${SHA:0:7}" "$RELEASE_VERSION" "$(date -u +%Y-%m-%dT%H:%MZ)" \
+            > build/web/rigel-build.json
+          cat build/web/rigel-build.json
       # Keep the ghcr login out of the runner user's shared ~/.docker;
       # RUNNER_TEMP is wiped after every job.
       - run: echo "DOCKER_CONFIG=${RUNNER_TEMP}/docker" >> "$GITHUB_ENV"
