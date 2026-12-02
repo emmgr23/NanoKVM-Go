@@ -9,6 +9,7 @@ import (
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
 
+	"NanoKVM-Server/service/authcookie"
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 )
@@ -233,12 +234,14 @@ func (s *Service) Logout(c *gin.Context) {
 
 func setAuthCookie(c *gin.Context, token string, maxAge int) {
 	c.SetSameSite(http.SameSiteStrictMode)
-	c.SetCookie(authCookieName, token, maxAge, "/", "", isSecureRequest(c), true)
+	// Rigel : nom selon le protocole (service/authcookie), sinon la connexion
+	// en http tourne en rond après une connexion en https.
+	c.SetCookie(authcookie.Nom(c.Request), token, maxAge, "/", "", isSecureRequest(c), true)
 }
 
 func clearAuthCookie(c *gin.Context) {
 	c.SetSameSite(http.SameSiteStrictMode)
-	c.SetCookie(authCookieName, "", -1, "/", "", isSecureRequest(c), true)
+	c.SetCookie(authcookie.Nom(c.Request), "", -1, "/", "", isSecureRequest(c), true)
 }
 
 func isSecureRequest(c *gin.Context) bool {

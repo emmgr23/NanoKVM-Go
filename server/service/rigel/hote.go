@@ -292,7 +292,13 @@ func Sonder() (Hote, string) {
 	if h.IP == "" {
 		return h, strings.Join(append(notes, "no host on "+iface), ", ")
 	}
-	nom, modele, err := demanderBonjour(h.IP)
+	// Groupe multicast d'abord (ce que macOS écoute), puis l'adresse directe.
+	nom, modele, err := demanderBonjourGroupe(iface, h.IP)
+	if err != nil || modele == "" {
+		if n2, m2, err2 := demanderBonjour(h.IP); err2 == nil && (m2 != "" || nom == "") {
+			nom, modele, err = n2, m2, nil
+		}
+	}
 	if err != nil {
 		notes = append(notes, "bonjour: "+err.Error())
 	}

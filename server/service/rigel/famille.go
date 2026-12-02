@@ -65,6 +65,12 @@ var motsDHCP = []struct{ mots, nom string }{
 	{"macbook", "MacBook"},
 }
 
+// Mots entiers du nom réseau abrégé par macOS.
+var abreviationsMac = map[string]string{
+	"mbp": "MacBook Pro", "mba": "MacBook Air", "macbookpro": "MacBook Pro", "macbookair": "MacBook Air",
+	"macmini": "Mac mini", "macstudio": "Mac Studio", "macpro": "Mac Pro",
+}
+
 // Noms donnés par Windows à l'installation : « DESKTOP- » ou « LAPTOP- » suivi
 // de 7 caractères (Windows 10 et 11), « WIN- » sur Windows Server.
 var reWindows = regexp.MustCompile(`(?i)^(desktop|laptop|win)-[a-z0-9]{6,}$`)
@@ -117,6 +123,13 @@ func AffichageHote(h Hote) (nom, systeme string) {
 	for _, m := range motsDHCP {
 		if strings.Contains(d, m.mots) {
 			return m.nom, "macOS"
+		}
+	}
+	// Abréviations : macOS raccourcit le nom réseau quand le nom de
+	// l'ordinateur est long ; mesuré le 02/12 sur le Mac d'Emm : « Emms-MBP ».
+	for _, mot := range strings.FieldsFunc(d, func(r rune) bool { return r == '-' || r == '.' || r == '_' || r == ' ' }) {
+		if n, ok := abreviationsMac[mot]; ok {
+			return n, "macOS"
 		}
 	}
 	return "", ""

@@ -8,6 +8,7 @@ import (
 
 	"NanoKVM-Server/proto"
 
+	"NanoKVM-Server/service/authcookie"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	log "github.com/sirupsen/logrus"
@@ -42,8 +43,8 @@ func authTokenFromRequest(c *gin.Context) string {
 	if strings.HasPrefix(authHeader, "Bearer ") {
 		return strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
 	}
-	if cookie, err := c.Cookie(authCookieName); err == nil {
-		return strings.TrimSpace(cookie)
+	if cookie := authcookie.Lire(c); cookie != "" {
+		return cookie
 	}
 	return ""
 }

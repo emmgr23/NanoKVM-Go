@@ -11,6 +11,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"NanoKVM-Server/config"
+	"NanoKVM-Server/service/authcookie"
 )
 
 var getConfig = config.GetInstance
@@ -33,7 +34,8 @@ func CheckToken() gin.HandlerFunc {
 		authHeader := c.GetHeader("Authorization")
 		if strings.HasPrefix(authHeader, "Bearer ") {
 			token = strings.TrimPrefix(authHeader, "Bearer ")
-		} else if cookie, err := c.Cookie("nano-kvm-token"); err == nil && cookie != "" {
+		} else if cookie := authcookie.Lire(c); cookie != "" {
+			// Rigel : un nom de cookie par protocole (service/authcookie).
 			token = cookie
 		}
 

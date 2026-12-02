@@ -1058,6 +1058,15 @@ int main(int argc, char **argv)
 		}
 		if (!demo && millisecondes() - dernier_reseau > PERIODE_RESEAU_MS) {
 			dernier_reseau = millisecondes();
+			// Numéro du build relu toutes les 5 s : mesuré le 02/12, l'écran
+			// redémarre pendant la mise à jour avant que le paquet web (qui
+			// porte rigel-build.json) soit écrit, et gardait l'ancien numéro.
+			static std::string build_affiche = materiel::build_lire();
+			if (const std::string b = materiel::build_lire(); b != build_affiche) {
+				build_affiche = b;
+				build_afficher(b);
+				journal(Niveau::INFO, "boitier", "build %s", b.empty() ? "unknown" : b.c_str());
+			}
 			materiel::Etat nouveau = materiel::lire();
 			if (!(nouveau == etat)) {
 				const bool reseau = nouveau.ip != etat.ip || nouveau.ssid != etat.ssid;

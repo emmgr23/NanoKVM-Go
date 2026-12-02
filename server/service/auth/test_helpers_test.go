@@ -198,7 +198,7 @@ func assertHasAuthCookie(t *testing.T, recorder *httptest.ResponseRecorder, want
 	t.Helper()
 	found := false
 	for _, cookie := range recorder.Result().Cookies() {
-		if cookie.Name == "nano-kvm-token" && cookie.Value != "" {
+		if (cookie.Name == "nano-kvm-token" || cookie.Name == "nano-kvm-token-http") && cookie.Value != "" {
 			found = true
 		}
 	}
@@ -210,7 +210,7 @@ func assertHasAuthCookie(t *testing.T, recorder *httptest.ResponseRecorder, want
 func assertClearsAuthCookie(t *testing.T, recorder *httptest.ResponseRecorder) {
 	t.Helper()
 	for _, cookie := range recorder.Result().Cookies() {
-		if cookie.Name == "nano-kvm-token" {
+		if cookie.Name == "nano-kvm-token" || cookie.Name == "nano-kvm-token-http" {
 			if cookie.Value == "" && cookie.MaxAge < 0 {
 				return
 			}

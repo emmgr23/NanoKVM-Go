@@ -7,6 +7,7 @@ import (
 
 	"NanoKVM-Server/config"
 
+	"NanoKVM-Server/service/authcookie"
 	"github.com/gin-gonic/gin"
 )
 
@@ -60,8 +61,7 @@ func hasBearerToken(c *gin.Context) bool {
 }
 
 func hasCookieToken(c *gin.Context) bool {
-	token, err := c.Cookie("nano-kvm-token")
-	return err == nil && strings.TrimSpace(token) != ""
+	return authcookie.Lire(c) != ""
 }
 
 func isSameOrigin(r *http.Request, policy csrfPolicy) bool {
