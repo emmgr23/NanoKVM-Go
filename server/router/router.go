@@ -41,8 +41,17 @@ func webCacheControl() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
 		switch {
-		case path == "/" || strings.HasSuffix(path, ".html"):
-			c.Header("Cache-Control", "no-cache, must-revalidate")
+		case path == "/" || strings.HasSuffix(path, ".html") || path == "/rigel-build.json" || path == "/manifest.webmanifest":
+			// Rigel (02/12) : tous les builds donnent aux fichiers web la même
+			// date (05/11/2026 10:16:51, build reproductible). Brave renvoyait
+			// If-Modified-Since, le boîtier répondait 304 et Brave gardait
+			// l'index.html du build 26, dont les morceaux /assets/ n'existent
+			// plus : page grise « Untitled » après l'installation du build 29
+			// (mesuré : 304 pour cette date). Ces petits fichiers (12 Ko pour
+			// index.html) sont donc toujours envoyés en entier et jamais gardés.
+			c.Request.Header.Del("If-Modified-Since")
+			c.Request.Header.Del("If-None-Match")
+			c.Header("Cache-Control", "no-store, must-revalidate")
 		case strings.HasPrefix(path, "/assets/"):
 			c.Header("Cache-Control", "public, max-age=31536000, immutable")
 		}
