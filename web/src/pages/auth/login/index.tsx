@@ -313,30 +313,13 @@ export const Login = () => {
           initialValues={initialValues}
           onFinish={submit}
         >
-          {/* Marque du firmware (demande d'Emm le 01/12) : « KVM Rigel » en
-              grand, comme dans la barre de menu, puis « by Sipeed » avec leur
-              logo, fabricant du boîtier et du firmware d'origine. Le logo
-              garde son tour sur lui même au clic, comme chez Sipeed. */}
+          {/* Marque du firmware : « KVM Rigel » en grand, comme dans la barre
+              de menu. Dessous, depuis le 02/12 (demande d'Emm) : « fork open
+              source du NanoKVM de Sipeed » au lieu de « by Sipeed » et de leur
+              logo, qui laissaient croire que Sipeed a fait ce firmware. */}
           <div className="flex flex-col items-center justify-center pb-6">
             <KvmWordmark height={40} />
-            <div className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
-              <span>by</span>
-              <img
-                id="logo"
-                src="/sipeed.ico"
-                alt=""
-                aria-hidden="true"
-                className="size-4 rounded-[3px]"
-                onClick={(evt) => {
-                  evt.preventDefault();
-                  (evt.target as HTMLImageElement).classList.add('animate-spin');
-                  setTimeout(() => {
-                    (evt.target as HTMLImageElement).classList.remove('animate-spin');
-                  }, 1000);
-                }}
-              />
-              <span className="font-medium text-neutral-400">Sipeed</span>
-            </div>
+            <div className="mt-3 text-xs text-neutral-500">{t('settings.rigelKvm.loginFork')}</div>
           </div>
 
           {isDirectLoginLoading ? (

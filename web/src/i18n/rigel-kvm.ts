@@ -56,7 +56,8 @@ export type RigelKvmMessages = Record<
   | 'trustAuto'
   | 'save'
   | 'macAuto'
-  | 'macAutoHint',
+  | 'macAutoHint'
+  | 'loginFork',
   string
 >;
 
@@ -118,7 +119,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Save',
     macAuto: 'Type it on the Mac for me',
     macAutoHint:
-      'The KVM opens Terminal with Spotlight and types this command. Remote Login must be on, and your user name saved.'
+      'The KVM opens Terminal with Spotlight and types this command. Remote Login must be on, and your user name saved.',
+    loginFork: "Open source fork of Sipeed's NanoKVM"
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -177,7 +179,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Enregistrer',
     macAuto: 'Le taper sur le Mac pour moi',
     macAutoHint:
-      "Le KVM ouvre le Terminal par Spotlight et tape cette commande. La Session à distance doit être activée et votre nom d'utilisateur enregistré."
+      "Le KVM ouvre le Terminal par Spotlight et tape cette commande. La Session à distance doit être activée et votre nom d'utilisateur enregistré.",
+    loginFork: 'Fork open source du NanoKVM de Sipeed'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -237,7 +240,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Guardar',
     macAuto: 'Escribirlo en el Mac por mí',
     macAutoHint:
-      'El KVM abre Terminal con Spotlight y escribe este comando. Sesión remota debe estar activada y tu nombre de usuario guardado.'
+      'El KVM abre Terminal con Spotlight y escribe este comando. Sesión remota debe estar activada y tu nombre de usuario guardado.',
+    loginFork: 'Fork de código abierto del NanoKVM de Sipeed'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -297,7 +301,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Speichern',
     macAuto: 'Für mich auf dem Mac tippen',
     macAutoHint:
-      'Der KVM öffnet das Terminal über Spotlight und tippt diesen Befehl. Entfernte Anmeldung muss aktiv und dein Benutzername gespeichert sein.'
+      'Der KVM öffnet das Terminal über Spotlight und tippt diesen Befehl. Entfernte Anmeldung muss aktiv und dein Benutzername gespeichert sein.',
+    loginFork: 'Open-Source-Fork des NanoKVM von Sipeed'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -357,7 +362,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Salva',
     macAuto: 'Digitalo sul Mac per me',
     macAutoHint:
-      'Il KVM apre il Terminale con Spotlight e digita questo comando. Login remoto deve essere attivo e il nome utente salvato.'
+      'Il KVM apre il Terminale con Spotlight e digita questo comando. Login remoto deve essere attivo e il nome utente salvato.',
+    loginFork: 'Fork open source del NanoKVM di Sipeed'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -417,7 +423,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Guardar',
     macAuto: 'Escrever no Mac por mim',
     macAutoHint:
-      'O KVM abre o Terminal pelo Spotlight e escreve este comando. O Início de sessão remoto tem de estar ativo e o nome de utilizador guardado.'
+      'O KVM abre o Terminal pelo Spotlight e escreve este comando. O Início de sessão remoto tem de estar ativo e o nome de utilizador guardado.',
+    loginFork: 'Fork de código aberto do NanoKVM da Sipeed'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -477,7 +484,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Bewaren',
     macAuto: 'Typ het voor mij op de Mac',
     macAutoHint:
-      'De KVM opent Terminal via Spotlight en typt deze opdracht. Inloggen op afstand moet aan staan en je gebruikersnaam bewaard zijn.'
+      'De KVM opent Terminal via Spotlight en typt deze opdracht. Inloggen op afstand moet aan staan en je gebruikersnaam bewaard zijn.',
+    loginFork: 'Open-source fork van de NanoKVM van Sipeed'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -536,7 +544,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Zapisz',
     macAuto: 'Wpisz to za mnie na Macu',
     macAutoHint:
-      'KVM otwiera Terminal przez Spotlight i wpisuje to polecenie. Logowanie zdalne musi być włączone, a nazwa użytkownika zapisana.'
+      'KVM otwiera Terminal przez Spotlight i wpisuje to polecenie. Logowanie zdalne musi być włączone, a nazwa użytkownika zapisana.',
+    loginFork: 'Otwartoźródłowy fork NanoKVM firmy Sipeed'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -595,7 +604,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Uložit',
     macAuto: 'Napsat to za mě na Macu',
     macAutoHint:
-      'KVM otevře Terminál přes Spotlight a napíše tento příkaz. Vzdálené přihlášení musí být zapnuté a uživatelské jméno uložené.'
+      'KVM otevře Terminál přes Spotlight a napíše tento příkaz. Vzdálené přihlášení musí být zapnuté a uživatelské jméno uložené.',
+    loginFork: 'Open source fork NanoKVM od Sipeed'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -654,7 +664,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Gem',
     macAuto: "Skriv det på Mac'en for mig",
     macAutoHint:
-      "KVM'en åbner Terminal via Spotlight og skriver denne kommando. Fjernlogin skal være slået til og dit brugernavn gemt."
+      "KVM'en åbner Terminal via Spotlight og skriver denne kommando. Fjernlogin skal være slået til og dit brugernavn gemt.",
+    loginFork: 'Open source-fork af Sipeeds NanoKVM'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -713,7 +724,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Mentés',
     macAuto: 'Írja be helyettem a Macen',
     macAutoHint:
-      'A KVM a Spotlighttal megnyitja a Terminált, és beírja ezt a parancsot. A Távoli bejelentkezésnek bekapcsolva, a felhasználónévnek mentve kell lennie.'
+      'A KVM a Spotlighttal megnyitja a Terminált, és beírja ezt a parancsot. A Távoli bejelentkezésnek bekapcsolva, a felhasználónévnek mentve kell lennie.',
+    loginFork: 'A Sipeed NanoKVM nyílt forráskódú forkja'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -772,7 +784,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Simpan',
     macAuto: 'Ketikkan di Mac untuk saya',
     macAutoHint:
-      'KVM membuka Terminal lewat Spotlight dan mengetik perintah ini. Login Jarak Jauh harus aktif dan nama pengguna Anda tersimpan.'
+      'KVM membuka Terminal lewat Spotlight dan mengetik perintah ini. Login Jarak Jauh harus aktif dan nama pengguna Anda tersimpan.',
+    loginFork: 'Fork sumber terbuka dari NanoKVM milik Sipeed'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -830,7 +843,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: '저장',
     macAuto: 'Mac에 대신 입력',
     macAutoHint:
-      'KVM이 Spotlight로 터미널을 열고 이 명령을 입력합니다. 원격 로그인이 켜져 있고 사용자 이름이 저장되어 있어야 합니다.'
+      'KVM이 Spotlight로 터미널을 열고 이 명령을 입력합니다. 원격 로그인이 켜져 있고 사용자 이름이 저장되어 있어야 합니다.',
+    loginFork: 'Sipeed NanoKVM의 오픈 소스 포크'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -889,7 +903,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Lagre',
     macAuto: 'Skriv det på Macen for meg',
     macAutoHint:
-      'KVM-en åpner Terminal med Spotlight og skriver denne kommandoen. Ekstern pålogging må være på og brukernavnet lagret.'
+      'KVM-en åpner Terminal med Spotlight og skriver denne kommandoen. Ekstern pålogging må være på og brukernavnet lagret.',
+    loginFork: 'Åpen kildekode-fork av Sipeeds NanoKVM'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -947,7 +962,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'บันทึก',
     macAuto: 'พิมพ์บน Mac ให้ฉัน',
     macAutoHint:
-      'KVM จะเปิด Terminal ด้วย Spotlight แล้วพิมพ์คำสั่งนี้ ต้องเปิดการเข้าสู่ระบบระยะไกลและบันทึกชื่อผู้ใช้ไว้ก่อน'
+      'KVM จะเปิด Terminal ด้วย Spotlight แล้วพิมพ์คำสั่งนี้ ต้องเปิดการเข้าสู่ระบบระยะไกลและบันทึกชื่อผู้ใช้ไว้ก่อน',
+    loginFork: 'ฟอร์กโอเพนซอร์สของ NanoKVM จาก Sipeed'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1006,7 +1022,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Lưu',
     macAuto: 'Gõ giúp tôi trên Mac',
     macAutoHint:
-      'KVM mở Terminal bằng Spotlight và gõ lệnh này. Đăng nhập từ xa phải được bật và tên người dùng đã được lưu.'
+      'KVM mở Terminal bằng Spotlight và gõ lệnh này. Đăng nhập từ xa phải được bật và tên người dùng đã được lưu.',
+    loginFork: 'Bản fork mã nguồn mở của NanoKVM từ Sipeed'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1063,7 +1080,8 @@ const locales: Record<string, RigelKvmMessages> = {
     trustAuto: '全部，无需询问',
     save: '保存',
     macAuto: '替我在 Mac 上输入',
-    macAutoHint: 'KVM 用 Spotlight 打开终端并输入此命令。须先打开远程登录并保存你的用户名。'
+    macAutoHint: 'KVM 用 Spotlight 打开终端并输入此命令。须先打开远程登录并保存你的用户名。',
+    loginFork: '基于 Sipeed NanoKVM 的开源分支'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1120,7 +1138,8 @@ const locales: Record<string, RigelKvmMessages> = {
     trustAuto: '全部，不需詢問',
     save: '儲存',
     macAuto: '替我在 Mac 上輸入',
-    macAutoHint: 'KVM 用 Spotlight 開啟終端機並輸入此指令。須先開啟遠端登入並儲存你的使用者名稱。'
+    macAutoHint: 'KVM 用 Spotlight 開啟終端機並輸入此指令。須先開啟遠端登入並儲存你的使用者名稱。',
+    loginFork: '基於 Sipeed NanoKVM 的開源分支'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1179,7 +1198,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Сохранить',
     macAuto: 'Напечатать на Mac за меня',
     macAutoHint:
-      'KVM откроет Терминал через Spotlight и напечатает эту команду. «Удалённый вход» должен быть включён, а имя пользователя сохранено.'
+      'KVM откроет Терминал через Spotlight и напечатает эту команду. «Удалённый вход» должен быть включён, а имя пользователя сохранено.',
+    loginFork: 'Открытый форк NanoKVM от Sipeed'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1238,7 +1258,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: 'Зберегти',
     macAuto: 'Надрукувати на Mac за мене',
     macAutoHint:
-      "KVM відкриє Термінал через Spotlight і надрукує цю команду. «Віддалений вхід» має бути ввімкнено, а ім'я користувача збережено."
+      "KVM відкриє Термінал через Spotlight і надрукує цю команду. «Віддалений вхід» має бути ввімкнено, а ім'я користувача збережено.",
+    loginFork: 'Відкритий форк NanoKVM від Sipeed'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1297,7 +1318,8 @@ const locales: Record<string, RigelKvmMessages> = {
     save: '保存',
     macAuto: 'Mac に代わりに入力',
     macAutoHint:
-      'KVM が Spotlight でターミナルを開き、このコマンドを入力します。リモートログインをオンにし、ユーザ名を保存しておく必要があります。'
+      'KVM が Spotlight でターミナルを開き、このコマンドを入力します。リモートログインをオンにし、ユーザ名を保存しておく必要があります。',
+    loginFork: 'Sipeed の NanoKVM のオープンソース フォーク'
   }
 };
 
