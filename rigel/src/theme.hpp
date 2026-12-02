@@ -94,7 +94,8 @@ inline constexpr Palette PALETTES[NB_THEMES] = {
 	{ 0x04090C, 0x0D161B, 0x162228, 0x22323A, 0xEAFBFC, 0x8FB3BA, 0x4F6E75, 0x3DD68C, 0xF2E600, 0xFF4D6D, 0x00E5F0,
 	  0x04090C, 0x00E5F0, 0x00E5F0, 0x04090C },
 };
-inline Theme g_theme = Theme::SOMBRE;
+// Cyberpunk par défaut, demande d'Emm le 02/12 (Reglages::theme = 2).
+inline Theme g_theme = Theme::CYBERPUNK;
 inline void theme_choisir(int t) { g_theme = static_cast<Theme>(t >= 0 && t < NB_THEMES ? t : 0); }
 inline const Palette &palette() { return PALETTES[static_cast<int>(g_theme)]; }
 

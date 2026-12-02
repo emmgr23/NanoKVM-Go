@@ -37,9 +37,9 @@ function themeChoisi(): Theme {
     const v = localStorage.getItem('nano-kvm-theme');
     if (v === 'light' || v === 'cyberpunk' || v === 'dark' || v === 'neon') return v;
   } catch {
-    // stockage indisponible : thème sombre
+    // stockage indisponible : cyberpunk, le thème par défaut
   }
-  return 'dark';
+  return 'cyberpunk';
 }
 function appliquer(theme: Theme) {
   const root = document.documentElement;

@@ -152,7 +152,8 @@ struct Reglages {
 	// Thème (theme::Theme : 0 sombre, 1 clair, 2 cyberpunk, 3 néon) et
 	// disposition de l'accueil (0 complet, 1 horloge, 2 tableau de bord,
 	// 3 auto), demandes d'Emm le 01/12. La clé garde son nom d'origine.
-	int theme = 0;
+	// Cyberpunk par défaut (2), demande d'Emm le 02/12, comme l'interface web.
+	int theme = 2;
 	int economiseur = 0;
 };
 void reglages_choisir(const Reglages &r);

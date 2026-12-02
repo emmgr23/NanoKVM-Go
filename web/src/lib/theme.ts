@@ -18,7 +18,9 @@ export function getTheme(): ThemeName {
   } catch {
     // stockage indisponible : thème par défaut
   }
-  return 'dark';
+  // Cyberpunk par défaut (titre jaune), demande d'Emm le 02/12, pour toute
+  // l'interface comme pour l'écran de démarrage (public/splash.js).
+  return 'cyberpunk';
 }
 
 export function setTheme(name: ThemeName) {

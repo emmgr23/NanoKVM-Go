@@ -127,6 +127,23 @@ int main()
 	ecrire(ts, "\t\t\n");
 	verifier(materiel::distance_lire(ts.c_str()).etat.empty(), "Tailscale absent : état vide");
 
+	// Thème par défaut (02/12) : cyberpunk quand le fichier de réglages n'a
+	// pas de ligne « theme » (boîtiers d'avant le choix du thème) ; une ligne
+	// présente l'emporte toujours.
+	{
+		const std::string reg = dossier + "/reglages";
+		Langue lg = Langue::FR;
+		Reglages r;
+		verifier(r.theme == 2, "réglages par défaut : thème cyberpunk (2)");
+		ecrire(reg, "langue=fr\nluminosite=80\n");
+		materiel::reglages_lire(reg.c_str(), lg, r);
+		verifier(r.theme == 2, "fichier sans ligne theme : cyberpunk");
+		Reglages r2;
+		ecrire(reg, "langue=fr\ntheme=0\n");
+		materiel::reglages_lire(reg.c_str(), lg, r2);
+		verifier(r2.theme == 0, "theme=0 dans le fichier : sombre gardé");
+	}
+
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)
 		std::printf("dossier temporaire non effacé : %s\n", dossier.c_str());
 	std::printf("%s\n", g_echecs ? "ÉCHECS" : "tout est bon");
