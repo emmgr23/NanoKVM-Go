@@ -11,6 +11,7 @@ enum class Ecran {
 	AGENT,                       // par dessus, quand une demande arrive
 	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, APPAREILS,
 	APPAREIL, ORDINATEUR, USB, SSH, DISTANCE, // sous-pages
+	PIN, // code du boîtier, avant toute page autre que l'accueil (Q8)
 };
 const char *nom_ecran(Ecran e);
 
@@ -58,6 +59,9 @@ struct Hote {
 	// Réponse à une demande d'accord d'une application (boîtier : fichier
 	// /run/rigel/accord/reponse lu par le serveur).
 	void (*accord_repondre)(const std::string &id, bool oui) = nullptr;
+	// Code du boîtier (Q8, réglé depuis la page web) : chaîne vide = aucun.
+	// Boîtier : /etc/kvm/rigel_pin.
+	std::string (*pin_lire)() = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };
@@ -77,3 +81,11 @@ void app_accord(const Accord &a);
 // Une application demande à s'ouvrir en plein écran (QR code) : lancée comme
 // depuis la page Apps, si elle est installée ; faux sinon.
 bool app_lancer(const std::string &dossier);
+// Réglages changés hors de l'écran (page web, /var/lib/rigel/rigel.conf) :
+// appliqués et la page reconstruite ; rien si rien n'a changé.
+void app_reglages_externes(Langue l, const Reglages &r);
+// Alerte levée par le serveur (/run/rigel/alerte) : l'écran se réveille et
+// l'accueil la montre 8 s.
+void app_alerte(const std::string &type, const std::string &detail);
+// Activité de l'IA (/run/rigel/ia_activite), relue toutes les 300 ms.
+void app_ia(const std::string &texte, long long instant);

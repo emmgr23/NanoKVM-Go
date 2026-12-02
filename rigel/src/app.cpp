@@ -69,6 +69,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::REINIT: return page_reinitialiser();
 	case Ecran::CALIB: return page_calibrer();
 	case Ecran::CALIB_VERIF: return page_calib_verif();
+	case Ecran::PIN: return page_pin();
 	}
 	return page_accueil();
 }
@@ -102,8 +103,46 @@ void appairage_nouveau()
 	}
 }
 
+// ---- Code du boîtier (Q8) ----
+// Déverrouillé jusqu'à la prochaine veille. 5 codes faux de suite : 30 s
+// d'attente, puis 5 nouveaux essais (un code de 4 chiffres demande alors
+// plus de 16 heures pour être trouvé au hasard : 10 000 / 5 x 30 s / 2).
+bool g_pin_ouvert = false;
+Ecran g_pin_cible = Ecran::ACCUEIL;
+std::string g_pin_saisie;
+int g_pin_echecs = 0;
+uint32_t g_pin_blocage = 0;
+constexpr int PIN_ESSAIS = 5;
+constexpr uint32_t PIN_ATTENTE_MS = 30000;
+
+std::string pin_attendu() { return g_hote.pin_lire ? g_hote.pin_lire() : std::string(); }
+bool pin_demande(Ecran e)
+{
+	if (g_pin_ouvert || e == Ecran::ACCUEIL || e == Ecran::AGENT || e == Ecran::PIN)
+		return false;
+	return !pin_attendu().empty();
+}
+int pin_attente_s()
+{
+	if (!g_pin_blocage)
+		return 0;
+	const uint32_t passe = lv_tick_elaps(g_pin_blocage);
+	return passe >= PIN_ATTENTE_MS ? 0 : static_cast<int>((PIN_ATTENTE_MS - passe + 999) / 1000);
+}
+void pin_montrer(int message)
+{
+	pin_etat(g_pin_saisie, static_cast<int>(pin_attendu().size()), message, pin_attente_s());
+}
+
 void afficher(Ecran e, int sens)
 {
+	if (pin_demande(e)) {
+		g_pin_cible = e;
+		g_pin_saisie.clear();
+		pin_montrer(pin_attente_s() ? 2 : 0);
+		journal(Niveau::INFO, "pin", "code asked before page %s", nom_ecran(e));
+		e = Ecran::PIN;
+	}
 	// Quitter la page KVM Remote efface le code : il ne vaut que tant qu'il
 	// est à l'écran.
 	if (g_ecran == Ecran::ASSOCIER && e != Ecran::ASSOCIER && g_appair_expire) {
@@ -264,6 +303,7 @@ void veille()
 	if (g_en_veille)
 		return;
 	g_en_veille = true;
+	g_pin_ouvert = false;
 	journal(Niveau::INFO, "ecran", "standby after %u s idle", lv_display_get_inactive_time(nullptr) / 1000u);
 	g_profondeur = 0;
 	// Plus d'économiseur séparé (01/12) : l'accueil reste, avec une zone qui
@@ -300,7 +340,52 @@ void executer(void *p)
 	const auto d = *static_cast<Demande *>(p);
 	lv_free(p);
 	switch (d.a) {
+	case Action::PIN_CHIFFRE:
+	case Action::PIN_EFFACER: {
+		const std::string attendu = pin_attendu();
+		if (pin_attente_s()) {
+			pin_montrer(2);
+			afficher(Ecran::PIN, 0);
+			break;
+		}
+		g_pin_blocage = 0;
+		if (d.a == Action::PIN_EFFACER) {
+			if (!g_pin_saisie.empty())
+				g_pin_saisie.pop_back();
+		} else if (g_pin_saisie.size() < attendu.size()) {
+			g_pin_saisie += static_cast<char>('0' + (d.arg % 10));
+		}
+		if (!attendu.empty() && g_pin_saisie.size() == attendu.size()) {
+			if (g_pin_saisie == attendu) {
+				journal(Niveau::INFO, "pin", "code accepted");
+				g_pin_ouvert = true;
+				g_pin_echecs = 0;
+				g_pin_saisie.clear();
+				g_profondeur = 0;
+				afficher(g_pin_cible, +1);
+				break;
+			}
+			journal(Niveau::AVERT, "pin", "wrong code (%d)", g_pin_echecs + 1);
+			g_pin_saisie.clear();
+			if (++g_pin_echecs >= PIN_ESSAIS) {
+				g_pin_echecs = 0;
+				g_pin_blocage = lv_tick_get();
+				pin_montrer(2);
+			} else {
+				pin_montrer(1);
+			}
+		} else {
+			pin_montrer(0);
+		}
+		afficher(Ecran::PIN, 0);
+		break;
+	}
 	case Action::RETOUR:
+		if (g_ecran == Ecran::PIN) {
+			g_profondeur = 0;
+			afficher(Ecran::ACCUEIL, -1);
+			break;
+		}
 		if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
 			calib_fin(3);
 		retour();
@@ -585,6 +670,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::REINIT: return "reinit";
 	case Ecran::CALIB: return "calib";
 	case Ecran::CALIB_VERIF: return "calib_verif";
+	case Ecran::PIN: return "pin";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -699,6 +785,59 @@ void app_accord(const Accord &a)
 	journal(Niveau::INFO, "accord", "%s asks: %s", a.appli.c_str(), a.question.c_str());
 	g_profondeur = 0;
 	afficher(Ecran::AGENT, 0);
+}
+
+void app_reglages_externes(Langue l, const Reglages &r)
+{
+	const Reglages avant = reglages();
+	const bool meme = l == langue_actuelle() && avant.luminosite == r.luminosite && avant.veille == r.veille &&
+			  avant.orientation == r.orientation && avant.theme == r.theme && avant.economiseur == r.economiseur;
+	if (meme)
+		return;
+	journal(Niveau::INFO, "reglages", "changed from the web page: brightness %d %%, standby %d, orientation %d, theme %d",
+		r.luminosite, r.veille, r.orientation, r.theme);
+	langue_choisir(l);
+	reglages_choisir(r);
+	theme::theme_choisir(r.theme);
+	if (r.orientation != avant.orientation) {
+		theme::format_choisir(r.orientation & 1);
+		if (g_hote.orientation)
+			g_hote.orientation(r.orientation);
+	}
+	if (g_hote.luminosite && !g_en_veille)
+		g_hote.luminosite(r.luminosite);
+	// Pas de demande d'accord ni d'application en cours : la page affichée se
+	// reconstruit aux nouveaux réglages, au même endroit.
+	afficher(g_ecran, 0);
+}
+
+void app_alerte(const std::string &type, const std::string &detail)
+{
+	journal(Niveau::INFO, "alerte", "%s %s: shown on the home screen", type.c_str(), detail.c_str());
+	if (g_en_veille) {
+		g_en_veille = false;
+		veille_active(false);
+		if (g_hote.luminosite)
+			g_hote.luminosite(reglages().luminosite);
+	}
+	annonce_alerte(type, detail);
+	// Sur l'accueil, la carte apparaît tout de suite ; ailleurs (réglages,
+	// demande d'accord), elle attend le retour à l'accueil, dans ses 8 s.
+	if (g_ecran == Ecran::ACCUEIL)
+		afficher(Ecran::ACCUEIL, 0);
+}
+
+void app_ia(const std::string &texte, long long instant)
+{
+	static bool montre = false;
+	ia_activite_choisir(texte, instant);
+	const bool actif = !texte.empty() && static_cast<long long>(std::time(nullptr)) - instant < 15;
+	// Redessin à l'apparition, à chaque nouveau geste et à la disparition.
+	static long long dernier = 0;
+	if (g_ecran == Ecran::ACCUEIL && !g_en_veille && (actif != montre || (actif && instant != dernier)))
+		afficher(Ecran::ACCUEIL, 0);
+	montre = actif;
+	dernier = instant;
 }
 
 bool app_lancer(const std::string &dossier)

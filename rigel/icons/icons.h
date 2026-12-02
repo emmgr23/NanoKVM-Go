@@ -44,6 +44,8 @@ extern const lv_image_dsc_t ic_tablet_s;
 extern const lv_image_dsc_t ic_laptop_s;
 extern const lv_image_dsc_t ic_plus_s;
 extern const lv_image_dsc_t ic_trash_s;
+extern const lv_image_dsc_t ic_alerte;
+extern const lv_image_dsc_t ic_effacer;
 #ifdef __cplusplus
 }
 #endif

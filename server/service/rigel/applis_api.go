@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"NanoKVM-Server/proto"
@@ -28,8 +29,10 @@ func DemarrerApplis(ctx context.Context, journal string) *ServiceApplis {
 	pont := NouveauPont(journal)
 	pont.Mac = mac
 	pont.Accords = NouveauxAccords(journal)
+	pont.Alertes = NouvellesAlertes(journal)
 	sup := NouveauSuperviseur(journal, pont)
-	s := &ServiceApplis{Racine: DossierApplis, Pont: pont, Superviseur: sup, Mac: mac, Journal: journal}
+	s := &ServiceApplis{Racine: DossierApplis, Pont: pont, Superviseur: sup, Mac: mac, Journal: journal,
+		IA: NouvelleIA(pont, journal)}
 	go func() {
 		pont.PreparerJetons()
 		if err := pont.Ecouter(ctx); err != nil {
@@ -37,6 +40,17 @@ func DemarrerApplis(ctx context.Context, journal string) *ServiceApplis {
 		}
 	}()
 	go sup.Boucle(ctx)
+	s.Surveillance = NouvelleSurveillance(mac, pont, pont.Alertes, journal)
+	go s.Surveillance.Boucle(ctx)
+	s.Planif = NouveauPlanificateur(mac, pont, pont.Alertes, journal)
+	s.Planif.AppelerOutil = func(ctx context.Context, nom string, args json.RawMessage) (string, error) {
+		if len(args) == 0 {
+			args = json.RawMessage("{}")
+		}
+		r, err := AppelerOutil(ctx, s.Racine, pont, nom, args)
+		return string(r), err
+	}
+	go s.Planif.Boucle(ctx)
 	return s
 }
 
@@ -46,6 +60,77 @@ type ServiceApplis struct {
 	Superviseur *Superviseur
 	Mac         *Mac
 	Journal     string
+	IA          *IA
+	// Surveillance du Mac (surveillance.go) ; ses alertes sont Pont.Alertes.
+	Surveillance *Surveillance
+	// Tâches planifiées (taches.go).
+	Planif *Planificateur
+}
+
+// Absence : GET /api/rigel/away -> {away} ; POST {away}.
+func (s *ServiceApplis) Absence(c *gin.Context) {
+	var rsp proto.Response
+	rsp.OkRspWithData(c, gin.H{"away": AbsenceActive()})
+}
+
+func (s *ServiceApplis) RegleAbsence(c *gin.Context) {
+	var rsp proto.Response
+	var req struct {
+		Absent bool `json:"away"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || ChoisirAbsence(req.Absent) != nil {
+		rsp.ErrRsp(c, -1, "cannot save")
+		return
+	}
+	etat := "off"
+	if req.Absent {
+		etat = "on"
+	}
+	NoterJournal(s.Journal, "surveillance", "info", "away mode "+etat)
+	rsp.OkRsp(c)
+}
+
+var reCapture = regexp.MustCompile(`^[a-z]+-\d{8}-\d{6}\.jpg$`)
+
+// Captures : GET /api/rigel/captures -> {captures: [nom…]} ; GET
+// /api/rigel/captures/:nom -> l'image.
+func (s *ServiceApplis) Captures(c *gin.Context) {
+	var rsp proto.Response
+	l, _ := filepath.Glob(filepath.Join(DossierCaptures, "*.jpg"))
+	noms := []string{}
+	for i := len(l) - 1; i >= 0; i-- {
+		noms = append(noms, filepath.Base(l[i]))
+	}
+	rsp.OkRspWithData(c, gin.H{"captures": noms})
+}
+
+func (s *ServiceApplis) Capture(c *gin.Context) {
+	nom := c.Param("nom")
+	if !reCapture.MatchString(nom) {
+		c.Status(404)
+		return
+	}
+	c.File(filepath.Join(DossierCaptures, nom))
+}
+
+// Confiance : GET /api/rigel/trust -> {level, levels}.
+func (s *ServiceApplis) Confiance(c *gin.Context) {
+	var rsp proto.Response
+	rsp.OkRspWithData(c, gin.H{"level": LireConfiance(), "levels": NiveauxConfiance})
+}
+
+// RegleConfiance : POST /api/rigel/trust {level}.
+func (s *ServiceApplis) RegleConfiance(c *gin.Context) {
+	var rsp proto.Response
+	var req struct {
+		Niveau string `json:"level"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || ChoisirConfiance(req.Niveau) != nil {
+		rsp.ErrRsp(c, -1, "unknown trust level")
+		return
+	}
+	NoterJournal(s.Journal, "ia", "info", "trust level set to "+req.Niveau+" from the web page")
+	rsp.OkRsp(c)
 }
 
 // AppliPublique : ce que montre la page Applications.

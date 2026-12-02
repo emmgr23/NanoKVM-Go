@@ -6,11 +6,13 @@ import {
   ArrowLeftIcon,
   BadgeInfoIcon,
   BotIcon,
+  CalendarClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CircleArrowUpIcon,
   LaptopIcon,
   MonitorIcon,
+  MonitorSmartphoneIcon,
   NetworkIcon,
   PackageIcon,
   PaletteIcon,
@@ -49,10 +51,12 @@ import { Apps } from './apps';
 import { Device } from './device';
 import { Devices } from './devices';
 import { Journal } from './journal';
+import { KvmScreen } from './kvm-screen';
 import { Mac } from './mac';
 import { RemoteNetwork } from './remote-network';
 import { Screen } from './screen';
 import { Update } from './update';
+import { Watch } from './watch';
 
 const mobileIconButtonClass =
   'flex size-9 items-center justify-center rounded bg-transparent text-neutral-300 transition-colors enabled:hover:bg-neutral-700 enabled:hover:text-white enabled:active:bg-neutral-600/70';
@@ -104,6 +108,11 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       component: <Appearance />
     },
     { id: 'screen', icon: <MonitorIcon size={22} strokeWidth={1.6} />, component: <Screen /> },
+    {
+      id: 'kvmScreen',
+      icon: <MonitorSmartphoneIcon size={22} strokeWidth={1.6} />,
+      component: <KvmScreen />
+    },
     { id: 'device', icon: <SmartphoneIcon size={22} strokeWidth={1.6} />, component: <Device /> },
     { id: 'ai', icon: <BotIcon size={22} strokeWidth={1.6} />, component: <AI /> },
     { id: 'apps', icon: <PackageIcon size={22} strokeWidth={1.6} />, component: <Apps /> },
@@ -123,6 +132,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       component: <Devices />
     },
     { id: 'mac', icon: <LaptopIcon size={22} strokeWidth={1.6} />, component: <Mac /> },
+    { id: 'watch', icon: <CalendarClockIcon size={22} strokeWidth={1.6} />, component: <Watch /> },
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
@@ -215,8 +225,8 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     id: 'general' | 'connection' | 'tools' | 'system';
     ids: SettingTab[];
   }> = [
-    { id: 'general', ids: ['about', 'appearance', 'screen', 'device'] },
-    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac'] },
+    { id: 'general', ids: ['about', 'appearance', 'screen', 'kvmScreen', 'device'] },
+    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch'] },
     { id: 'tools', ids: ['ai', 'apps'] },
     { id: 'system', ids: ['update', 'journal', 'account'] }
   ];

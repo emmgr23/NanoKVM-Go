@@ -4,6 +4,7 @@ import { initReactI18next } from 'react-i18next';
 
 import aboutRigelMessages from './about-rigel.ts';
 import rigelAppsMessages from './rigel-apps.ts';
+import rigelKvmMessages from './rigel-kvm.ts';
 import appMessages from './apps.ts';
 import devicesMessages from './devices.ts';
 import fullscreenMessages from './fullscreen.ts';
@@ -120,6 +121,9 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         aboutRigel: aboutRigelMessages(language),
         rigelApps: rigelAppsMessages(language),
         mac: { title: rigelAppsMessages(language).macTitle },
+        rigelKvm: rigelKvmMessages(language),
+        kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
+        watch: { title: rigelKvmMessages(language).watchTitle },
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)

@@ -68,7 +68,13 @@ const allowedSameAsEnglish = new Set([
   'settings.rigelApps.permNetwork',
   'settings.rigelApps.permBluetooth',
   // « US (QWERTY) » : sigle et nom de disposition, identiques en français et en allemand.
-  'settings.rigelApps.kbUs'
+  'settings.rigelApps.kbUs',
+  // Écran du KVM (02/12) : « 1 min », « 5 min » et les noms de thèmes
+  // s'écrivent ainsi dans beaucoup de langues.
+  'settings.rigelKvm.min1',
+  'settings.rigelKvm.min5',
+  'settings.rigelKvm.cyberpunk',
+  'settings.rigelKvm.neon'
 ]);
 
 const allowedSameAsEnglishByLanguage = {
@@ -88,6 +94,7 @@ const allowedSameAsEnglishByLanguage = {
     'storage.files.download'
   ]),
   de: new Set([
+    'settings.rigelKvm.taskName',
     'mouse.inputAdapter.touchpad',
     'storage.files.sort.name',
     'download.sha256',
@@ -99,6 +106,7 @@ const allowedSameAsEnglishByLanguage = {
     'settings.remoteNetwork.mode.experimental'
   ]),
   fr: new Set([
+    'settings.rigelKvm.orientation',
     'volume.title',
     'mouse.calibration.mode',
     'mouse.calibration.corner',
@@ -126,7 +134,7 @@ const allowedSameAsEnglishByLanguage = {
     'settings.account.title',
     'settings.account.password'
   ]),
-  nb: new Set(['settings.tailscale.run', 'storage.files.sort.type']),
+  nb: new Set(['settings.tailscale.run', 'storage.files.sort.type', 'settings.rigelKvm.homeFull']),
   nl: new Set([
     'onboarding.prompt.later',
     'volume.title',
@@ -302,6 +310,7 @@ function loadLocaleFiles() {
   const groupMessages = loadTsModule(path.join(i18nRoot, 'settings-groups.ts'));
   const aboutRigelMessages = loadTsModule(path.join(i18nRoot, 'about-rigel.ts'));
   const rigelAppsMessages = loadTsModule(path.join(i18nRoot, 'rigel-apps.ts'));
+  const rigelKvmMessages = loadTsModule(path.join(i18nRoot, 'rigel-kvm.ts'));
   const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
@@ -366,6 +375,9 @@ function loadLocaleFiles() {
             aboutRigel: aboutRigelMessages(language),
             rigelApps: rigelAppsMessages(language),
             mac: { title: rigelAppsMessages(language).macTitle },
+            rigelKvm: rigelKvmMessages(language),
+            kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
+            watch: { title: rigelKvmMessages(language).watchTitle },
             appearance: {
               ...withUpdate.settings.appearance,
               theme: themeMessages(language)

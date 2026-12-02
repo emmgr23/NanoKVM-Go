@@ -449,6 +449,52 @@ lv_obj_t *page_accueil_associe()
 	annonce_associe("");
 	return s;
 }
+// Accueil avec une alerte (batterie du Mac), puis le retour du Mac, puis
+// l'IA en train d'agir.
+lv_obj_t *page_accueil_alerte()
+{
+	annonce_alerte("batterie", "12%");
+	lv_obj_t *s = page_accueil();
+	annonce_alerte("", "");
+	return s;
+}
+lv_obj_t *page_accueil_alerte_revenu()
+{
+	annonce_alerte("mac_injoignable", "ok");
+	lv_obj_t *s = page_accueil();
+	annonce_alerte("", "");
+	return s;
+}
+lv_obj_t *page_accueil_alerte_app()
+{
+	annonce_alerte("app", "");
+	lv_obj_t *s = page_accueil();
+	annonce_alerte("", "");
+	return s;
+}
+// Code du boîtier : deux chiffres tapés, puis un code faux, puis l'attente.
+lv_obj_t *page_pin_saisie()
+{
+	pin_etat("12", 4, 0, 0);
+	return page_pin();
+}
+lv_obj_t *page_pin_faux()
+{
+	pin_etat("", 6, 1, 0);
+	return page_pin();
+}
+lv_obj_t *page_pin_attente()
+{
+	pin_etat("", 4, 2, 27);
+	return page_pin();
+}
+lv_obj_t *page_accueil_ia()
+{
+	ia_activite_choisir("mac_run: ls ~/Desktop", static_cast<long long>(std::time(nullptr)));
+	lv_obj_t *s = page_accueil();
+	ia_activite_choisir("", 0);
+	return s;
+}
 // Accueil avec une mise à jour : la notification (première fois), puis la
 // pastille seule.
 lv_obj_t *page_accueil_maj_notif()
@@ -582,6 +628,8 @@ void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 
 int g_enregistrements = 0;
 int g_bascules = 0;
+std::string g_pin_test;
+std::string pin_lire_test() { return g_pin_test; }
 int g_lancements = 0;
 // Appairage de test : codes numérotés, expiration réglable.
 int g_appair_ouverts = 0, g_appair_fermes = 0;
@@ -707,6 +755,7 @@ void test_navigation(const std::string &dossier)
 	h.lancer_appli = lancer_appli_test;
 	h.appairage_ouvrir = appairage_ouvrir_test;
 	h.appairage_fermer = appairage_fermer_test;
+	h.pin_lire = pin_lire_test;
 	h.animations = false;
 	app_demarrer(h);
 	attendre(100);
@@ -1000,6 +1049,25 @@ void test_navigation(const std::string &dossier)
 	toucher(135, y_carte_bas);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "après la veille, Appareils puis retour : pile propre");
+	// Code du boîtier (Q8) : Réglages demande le code ; un code faux reste
+	// sur la page, le bon ouvre Réglages.
+	g_pin_test = "1234";
+	glisser(220, 120, 60, 120);
+	verifier(app_ecran() == Ecran::PIN, "code réglé : glisser vers Réglages demande le code");
+	{
+		const int32_t w = theme::W - 2 * MARGE, wk = (w - 12) / 3, yk = theme::H - 8 - 146;
+		auto touche = [&](int chiffre) {
+			const int i = chiffre == 0 ? 10 : chiffre - 1;
+			toucher(MARGE + (i % 3) * (wk + 6) + wk / 2, yk + (i / 3) * 38 + 16);
+		};
+		for (int c : { 1, 1, 1, 1 })
+			touche(c);
+		verifier(app_ecran() == Ecran::PIN, "code faux : on reste sur le code");
+		for (int c : { 1, 2, 3, 4 })
+			touche(c);
+		verifier(app_ecran() == Ecran::REGLAGES, "bon code : Réglages s'ouvre");
+	}
+	g_pin_test.clear();
 	lv_indev_delete(in);
 }
 
@@ -1077,6 +1145,13 @@ int main(int argc, char **argv)
 			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");
 			rendre(page_accueil_maj_notif, d, "1_accueil_maj_notif");
 			rendre(page_accueil_associe, d, "1_accueil_associe");
+			rendre(page_accueil_alerte, d, "1_accueil_alerte");
+			rendre(page_accueil_alerte_revenu, d, "1_accueil_alerte_revenu");
+			rendre(page_accueil_alerte_app, d, "1_accueil_alerte_app");
+			rendre(page_accueil_ia, d, "1_accueil_ia");
+			rendre(page_pin_saisie, d, "24_pin");
+			rendre(page_pin_faux, d, "24_pin_faux");
+			rendre(page_pin_attente, d, "24_pin_attente");
 			rendre(page_accueil_hdmi, d, "1_accueil_hdmi");
 			rendre(page_accueil_maj_pastille, d, "1_accueil_maj_pastille");
 			rendre(page_appareils_liste, d, "18_appareils");

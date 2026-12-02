@@ -54,6 +54,10 @@ enum class T {
 	APPAREILS_AIDE, ASSOCIE_LE, DERNIERE_CONNEXION, OUBLIER_TITRE, OUBLIER_AIDE, OUBLIER,
 	// Numéro du build sur la page À propos (02/12)
 	BUILD,
+	// Alertes du boîtier sur l'accueil (02/12) et activité de l'IA
+	AL_INJOIGNABLE, AL_REVENU, AL_REDEMARRE, AL_BATTERIE, AL_DISQUE, AL_FIGE, AL_INTRUSION, AL_APP, AL_JOURNAL, IA_AGIT,
+	// Code du boîtier (Q8)
+	PIN_TITRE, PIN_FAUX, PIN_ATTENDRE,
 	NB_TEXTES
 };
 

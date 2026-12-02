@@ -142,6 +142,11 @@ export function testMacLink() {
   return http.post('/api/rigel/mac/test');
 }
 
+// Réglage automatique (C2) : le boîtier tape la commande dans le Terminal.
+export function autoSetupMac() {
+  return http.post('/api/rigel/mac/auto-setup');
+}
+
 export function forgetMacHostKey() {
   return http.post('/api/rigel/mac/forget-host');
 }
@@ -160,4 +165,103 @@ export function setKeyboardLayout(layout: string) {
 
 export function typeKeyboardTest() {
   return http.post('/api/rigel/keyboard-layout/test');
+}
+
+// Écran du boîtier (service/rigel/ecran.go) : réglages et code (Q8).
+export type KvmScreenSettings = {
+  language: string;
+  brightness: number; // 20 à 100
+  standby: number; // 0 : 1 min, 1 : 5 min, 2 : jamais
+  orientation: number; // quarts de tour, 0 à 3
+  theme: number; // 0 sombre, 1 clair, 2 cyberpunk, 3 néon
+  home: number; // 0 complet, 1 horloge, 2 tableau de bord, 3 à tour de rôle
+};
+
+export function getKvmScreen() {
+  return http.get('/api/rigel/screen');
+}
+
+export function setKvmScreen(settings: KvmScreenSettings) {
+  return http.post('/api/rigel/screen', settings);
+}
+
+export function setKvmScreenPin(pin: string) {
+  return http.post('/api/rigel/screen/pin', { pin });
+}
+
+export function switchToSipeed() {
+  return http.post('/api/rigel/screen/sipeed');
+}
+
+// Alertes, mode Absence, captures (alertes.go, surveillance.go).
+export type RigelAlert = {
+  id: string;
+  type: string;
+  level: 'info' | 'warn' | 'error';
+  message: string;
+  detail?: string;
+  source: string;
+  t: number;
+  read: boolean;
+};
+
+export function getAlerts() {
+  return http.get('/api/rigel/alerts');
+}
+
+export function markAlertsRead(id?: string) {
+  return http.post('/api/rigel/alerts/read', id ? { id } : {});
+}
+
+export function getAway() {
+  return http.get('/api/rigel/away');
+}
+
+export function setAway(away: boolean) {
+  return http.post('/api/rigel/away', { away });
+}
+
+export function getCaptures() {
+  return http.get('/api/rigel/captures');
+}
+
+// Tâches planifiées (taches.go) et réveil (Q9).
+export type RigelTaskAction = 'wake' | 'mac_run' | 'mac_restart' | 'app_call';
+export type RigelTask = {
+  id: string;
+  name: string;
+  time: string; // HH:MM, heure du boîtier
+  days: number[]; // 0 dimanche à 6 samedi ; vide : tous les jours
+  action: RigelTaskAction;
+  command?: string;
+  tool?: string;
+  enabled: boolean;
+};
+export type RigelTaskState = { last_run: number; last_result: string; ok: boolean };
+
+export function getTasks() {
+  return http.get('/api/rigel/tasks');
+}
+
+export function setTasks(tasks: RigelTask[]) {
+  return http.post('/api/rigel/tasks', { tasks });
+}
+
+export function runTask(id: string) {
+  return http.post('/api/rigel/tasks/run', { id });
+}
+
+export function wakeMac() {
+  return http.post('/api/rigel/wake');
+}
+
+// Niveau de confiance de l'IA sur le Mac (ia.go).
+export type TrustLevel = 'lecture' | 'approuve' | 'autonome';
+
+export function getTrust() {
+  return http.get('/api/rigel/trust');
+}
+
+export function setTrust(level: TrustLevel) {
+  return http.post('/api/rigel/trust', { level });
 }

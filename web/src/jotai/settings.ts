@@ -7,6 +7,7 @@ export const settingTabIDs = [
   'about',
   'appearance',
   'screen',
+  'kvmScreen',
   'device',
   'ai',
   'apps',
@@ -14,6 +15,7 @@ export const settingTabIDs = [
   'update',
   'devices',
   'mac',
+  'watch',
   'journal',
   'account'
 ] as const;

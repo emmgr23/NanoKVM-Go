@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -44,9 +45,12 @@ type Pont struct {
 	Capture func(ctx context.Context) ([]byte, error)
 	Taper   func(texte string) error
 	Touches func(touches []string) error
-	Mac     *Mac
+	// Souris relative, en points (réveil, taches.go).
+	Souris func(dx, dy int) error
+	Mac    *Mac
 	// Accord sur l'écran du boîtier (accord.go) ; nil = pas d'écran.
 	Accords  *Accords
+	Alertes  *Alertes
 	mu       sync.Mutex
 	jetons   map[string]string // jeton -> dossier de l'application
 	parAppli map[string]string
@@ -205,6 +209,29 @@ func (p *Pont) Handler() http.Handler {
 		w.Header().Set("Content-Type", "image/jpeg")
 		_, _ = w.Write(jpeg)
 	}))
+	// Vignette RGB565 (vignette.go) : ?w=&h= ; en-têtes X-Width et X-Height.
+	mux.HandleFunc("GET /v1/ecran/vignette", avec("ecran_mac", func(w http.ResponseWriter, r *http.Request, _ Appli) {
+		if p.Capture == nil {
+			erreurPont(w, 503, "capture not available")
+			return
+		}
+		l, _ := strconv.Atoi(r.URL.Query().Get("w"))
+		h, _ := strconv.Atoi(r.URL.Query().Get("h"))
+		jpg, err := p.Capture(r.Context())
+		if err != nil {
+			erreurPont(w, 502, err.Error())
+			return
+		}
+		px, err := Vignette(jpg, l, h)
+		if err != nil {
+			erreurPont(w, 400, err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("X-Width", strconv.Itoa(l))
+		w.Header().Set("X-Height", strconv.Itoa(h))
+		_, _ = w.Write(px)
+	}))
 	mux.HandleFunc("POST /v1/clavier/taper", avec("clavier_souris", func(w http.ResponseWriter, r *http.Request, _ Appli) {
 		var req struct {
 			Texte string `json:"text"`
@@ -264,6 +291,27 @@ func (p *Pont) Handler() http.Handler {
 			return
 		}
 		repondre(w, 200, map[string]bool{"granted": oui})
+	}))
+	mux.HandleFunc("POST /v1/alerte", avec("", func(w http.ResponseWriter, r *http.Request, a Appli) {
+		var req struct {
+			Niveau  string `json:"level"`
+			Message string `json:"message"`
+			Detail  string `json:"detail"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || strings.TrimSpace(req.Message) == "" {
+			erreurPont(w, 400, "message expected")
+			return
+		}
+		if p.Alertes == nil {
+			erreurPont(w, 503, "alerts not available")
+			return
+		}
+		nom := a.Manif.Name
+		if nom == "" {
+			nom = a.Dossier
+		}
+		al := p.Alertes.Lever("app", req.Niveau, nom+": "+req.Message, req.Detail, "app:"+a.Dossier)
+		repondre(w, 200, map[string]string{"id": al.ID})
 	}))
 	mux.HandleFunc("POST /v1/ecran/ouvrir", avec("", func(w http.ResponseWriter, _ *http.Request, a Appli) {
 		if !a.A("ecran") {

@@ -162,6 +162,100 @@ export function createRigelHandlers(origin: string) {
       return ok({});
     }),
     http.post(`${origin}/api/rigel/keyboard-layout/test`, () => ok({})),
+    // Écran du KVM, alertes, mode Absence, tâches (ecran.go, alertes.go, taches.go).
+    http.get(`${origin}/api/rigel/screen`, () =>
+      ok({
+        settings: { language: 'fr', brightness: 75, standby: 0, orientation: 0, theme: 2, home: 0 },
+        pin_set: true
+      })
+    ),
+    http.post(`${origin}/api/rigel/screen`, async ({ request }) =>
+      ok({ settings: await request.json() })
+    ),
+    http.post(`${origin}/api/rigel/screen/pin`, () => ok({})),
+    http.get(`${origin}/api/rigel/trust`, () =>
+      ok({ level: 'approuve', levels: ['lecture', 'approuve', 'autonome'] })
+    ),
+    http.post(`${origin}/api/rigel/trust`, () => ok({})),
+    http.get(`${origin}/api/rigel/away`, () => ok({ away: false })),
+    http.post(`${origin}/api/rigel/away`, () => ok({})),
+    http.get(`${origin}/api/rigel/captures`, () => ok({ captures: [] })),
+    http.get(`${origin}/api/rigel/alerts`, () => {
+      const t = Math.floor(Date.now() / 1000);
+      return ok({
+        unread: 2,
+        alerts: [
+          {
+            id: 'a3',
+            type: 'batterie',
+            level: 'warn',
+            message: 'Mac battery low: 12%',
+            detail: '12%',
+            source: 'surveillance',
+            t: t - 300,
+            read: false
+          },
+          {
+            id: 'a2',
+            type: 'mac_injoignable',
+            level: 'info',
+            message: 'Mac reachable again',
+            detail: 'ok',
+            source: 'surveillance',
+            t: t - 3600,
+            read: false
+          },
+          {
+            id: 'a1',
+            type: 'mac_redemarre',
+            level: 'warn',
+            message: 'Mac restarted at 2026-12-02 08:12',
+            detail: '08:12',
+            source: 'surveillance',
+            t: t - 22000,
+            read: true
+          }
+        ]
+      });
+    }),
+    http.post(`${origin}/api/rigel/alerts/read`, () => ok({})),
+    http.get(`${origin}/api/rigel/tasks`, () =>
+      ok({
+        now: '14:40',
+        tasks: [
+          {
+            id: 't1',
+            name: 'Réveil du matin',
+            time: '07:45',
+            days: [1, 2, 3, 4, 5],
+            action: 'wake',
+            enabled: true
+          },
+          {
+            id: 't2',
+            name: 'Nettoyer les téléchargements',
+            time: '03:30',
+            days: [],
+            action: 'mac_run',
+            command: 'find ~/Downloads -mtime +30 -delete',
+            enabled: true
+          }
+        ],
+        state: {
+          t1: {
+            last_run: Math.floor(Date.now() / 1000) - 25000,
+            last_result: 'usb remote wakeup sent; shift pressed; mouse moved',
+            ok: true
+          }
+        }
+      })
+    ),
+    http.post(`${origin}/api/rigel/tasks`, async ({ request }) =>
+      ok({ tasks: ((await request.json()) as { tasks: unknown[] }).tasks })
+    ),
+    http.post(`${origin}/api/rigel/wake`, () =>
+      ok({ done: ['usb remote wakeup sent', 'shift pressed', 'mouse moved'] })
+    ),
     // Ordinateur branché : le Mac d'exemple de la sonde (hote.go, famille.go).
     http.get(`${origin}/api/rigel/host`, () =>
       ok({ ip: '10.47.127.100', model: 'MacBookPro18,2', name: 'MacBook Pro', system: 'macOS' })

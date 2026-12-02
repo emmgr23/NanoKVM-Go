@@ -220,6 +220,23 @@ void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 }
 
 // ---- Hôte de la navigation ----
+// Code du boîtier (Q8), écrit par la page web : 4 à 8 chiffres, rien sinon.
+std::string pin_lire()
+{
+	std::string p;
+	if (FILE *f = std::fopen("/etc/kvm/rigel_pin", "r")) {
+		char b[16] = {};
+		if (std::fgets(b, sizeof b, f))
+			p = b;
+		std::fclose(f);
+	}
+	while (!p.empty() && (p.back() == '\n' || p.back() == '\r'))
+		p.pop_back();
+	if (p.size() < 4 || p.size() > 8 || p.find_first_not_of("0123456789") != std::string::npos)
+		return {};
+	return p;
+}
+
 const char *g_chemin_reglages = materiel::FICHIER_REGLAGES;
 // Journal lu par le serveur (interface web, app iOS) : aujourd'hui et 5 jours.
 const char *g_dossier_journal = "/var/lib/rigel/journal";
@@ -338,6 +355,62 @@ void demandes_serveur()
 			dernier_accord = a.id;
 			app_accord(a);
 		}
+	}
+	// Réglages écrits par la page web : relus quand rigel.conf change. Notre
+	// propre écriture (enregistrer) change aussi la date, mais la relecture
+	// donne alors les mêmes valeurs et app_reglages_externes ne fait rien.
+	// Date à la nanoseconde : deux écritures dans la même seconde restent
+	// distinctes.
+	static long long date_reglages = 0;
+	struct stat sr {};
+	const long long date = stat(g_chemin_reglages, &sr) == 0 ? sr.st_mtim.tv_sec * 1000000000LL + sr.st_mtim.tv_nsec : 0;
+	if (date != 0 && date != date_reglages) {
+		const bool premier = date_reglages == 0;
+		date_reglages = date;
+		if (!premier) {
+			Langue l = langue_actuelle();
+			Reglages r = reglages();
+			materiel::reglages_lire(g_chemin_reglages, l, r);
+			app_reglages_externes(l, r);
+		}
+	}
+	// Alerte : « id<TAB>type<TAB>détail ». Une alerte écrite il y a plus de
+	// 60 s (écran relancé) n'est pas remontrée.
+	static std::string derniere_alerte;
+	struct stat st {};
+	if (stat("/run/rigel/alerte", &st) == 0 && std::time(nullptr) - st.st_mtime < 60)
+		if (FILE *f = std::fopen("/run/rigel/alerte", "r")) {
+			char b[160] = {};
+			const bool lu = std::fgets(b, sizeof b, f) != nullptr;
+			std::fclose(f);
+			std::string l = lu ? b : "";
+			while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
+				l.pop_back();
+			const size_t t1 = l.find('\t'), t2 = t1 == std::string::npos ? t1 : l.find('\t', t1 + 1);
+			if (t2 != std::string::npos && l.substr(0, t1) != derniere_alerte) {
+				derniere_alerte = l.substr(0, t1);
+				app_alerte(l.substr(t1 + 1, t2 - t1 - 1), l.substr(t2 + 1));
+			}
+		}
+	// Activité de l'IA : « instant<TAB>texte » (service/rigel/ia.go).
+	{
+		std::string texte;
+		long long instant = 0;
+		if (FILE *f = std::fopen("/run/rigel/ia_activite", "r")) {
+			char b[200] = {};
+			if (std::fgets(b, sizeof b, f)) {
+				std::string l = b;
+				while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
+					l.pop_back();
+				const size_t t = l.find('\t');
+				if (t != std::string::npos) {
+					instant = std::atoll(l.substr(0, t).c_str());
+					texte = l.substr(t + 1);
+				}
+			}
+			std::fclose(f);
+		}
+		app_ia(texte, instant);
 	}
 	if (FILE *f = std::fopen("/run/rigel/lancer", "r")) {
 		char b[80] = {};
@@ -1036,6 +1109,7 @@ int main(int argc, char **argv)
 	h.maj_installer = demo ? nullptr : maj_installer;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.accord_repondre = demo ? nullptr : accord_repondre;
+	h.pin_lire = demo ? nullptr : pin_lire;
 	h.animations = true;
 	if (calibration)
 		calibrer();

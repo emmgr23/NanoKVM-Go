@@ -173,12 +173,31 @@ void maj_disponible(const std::string &version)
 		g_maj_vue.clear();
 }
 const std::string &maj_version() { return g_maj; }
-std::string g_annonce;
+// Annonce posée sur l'accueil : appareil associé (genre vide) ou alerte du
+// boîtier (genre = type d'alerte, service/rigel/alertes.go).
+std::string g_annonce, g_annonce_genre, g_annonce_detail;
 uint32_t g_annonce_debut = 0;
 void annonce_associe(const std::string &nom)
 {
 	g_annonce = nom;
+	g_annonce_genre.clear();
+	g_annonce_detail.clear();
 	g_annonce_debut = lv_tick_get();
+}
+void annonce_alerte(const std::string &type, const std::string &detail)
+{
+	g_annonce = type.empty() ? std::string() : "alerte";
+	g_annonce_genre = type;
+	g_annonce_detail = detail;
+	g_annonce_debut = lv_tick_get();
+}
+// Activité de l'IA (/run/rigel/ia_activite) : dernier geste et son instant.
+std::string g_ia_texte;
+long long g_ia_instant = 0;
+void ia_activite_choisir(const std::string &texte, long long instant)
+{
+	g_ia_texte = texte;
+	g_ia_instant = instant;
 }
 void maj_annoncee()
 {
@@ -440,30 +459,85 @@ void notif_expiree(lv_timer_t *x)
 // Appareil associé : nom et instant, montré 5 s (assez pour le lire, sans
 // gêner la suite).
 constexpr uint32_t DUREE_ANNONCE_MS = 5000;
-bool annonce_active() { return !g_annonce.empty() && lv_tick_elaps(g_annonce_debut) < DUREE_ANNONCE_MS; }
+// Alerte : 8 s, comme la notification de mise à jour (assez pour la lire
+// deux fois) ; le détail complet reste dans le journal.
+constexpr uint32_t DUREE_ALERTE_MS = 8000;
+uint32_t duree_annonce() { return g_annonce_genre.empty() ? DUREE_ANNONCE_MS : DUREE_ALERTE_MS; }
+bool annonce_active() { return !g_annonce.empty() && lv_tick_elaps(g_annonce_debut) < duree_annonce(); }
+
+// Titre traduit d'une alerte ; « mac_injoignable » avec le détail « ok »
+// annonce le retour du Mac.
+const char *titre_alerte(const std::string &type, const std::string &detail)
+{
+	if (type == "mac_injoignable")
+		return tr(detail == "ok" ? T::AL_REVENU : T::AL_INJOIGNABLE);
+	if (type == "mac_redemarre")
+		return tr(T::AL_REDEMARRE);
+	if (type == "batterie")
+		return tr(T::AL_BATTERIE);
+	if (type == "disque")
+		return tr(T::AL_DISQUE);
+	if (type == "ecran_fige")
+		return tr(T::AL_FIGE);
+	if (type == "intrusion")
+		return tr(T::AL_INTRUSION);
+	return tr(T::AL_APP);
+}
 
 // Carte posée sur le haut de l'accueil, comme la notification de mise à jour,
 // avec une coche verte ; elle s'efface seule.
 void annonce_dessiner(lv_obj_t *s)
 {
-	const uint32_t reste = DUREE_ANNONCE_MS - LV_MIN(lv_tick_elaps(g_annonce_debut), DUREE_ANNONCE_MS - 1);
+	const uint32_t duree = duree_annonce();
+	const uint32_t reste = duree - LV_MIN(lv_tick_elaps(g_annonce_debut), duree - 1);
 	const int32_t w = W - 2 * MARGE;
+	const bool alerte = !g_annonce_genre.empty();
+	const bool bonne = !alerte || (g_annonce_genre == "mac_injoignable" && g_annonce_detail == "ok");
 	lv_obj_t *voile = boite(s, 0, 32, W, H - 32, lv_color_hex(0x000000), 0);
 	lv_obj_set_style_bg_opa(voile, 140, 0); // 55 % de 255
 	lv_obj_remove_flag(voile, LV_OBJ_FLAG_CLICKABLE);
 	lv_obj_add_flag(voile, EST_CALQUE);
 	lv_obj_t *n = boite(voile, MARGE, 2, w, 52, surface2(), RAYON);
 	lv_obj_set_style_border_width(n, 1, 0);
-	lv_obj_set_style_border_color(n, vert(), 0);
-	lv_obj_t *rond = boite(n, 12, 12, 28, 28, vert(), LV_RADIUS_CIRCLE);
-	icone(rond, &ic_check, fond(), 5, 5);
+	lv_obj_set_style_border_color(n, bonne ? vert() : ambre(), 0);
+	lv_obj_t *rond = boite(n, 12, 12, 28, 28, bonne ? vert() : ambre(), LV_RADIUS_CIRCLE);
+	icone(rond, bonne ? &ic_check : &ic_alerte, fond(), 5, 5);
 	char b[96];
-	std::snprintf(b, sizeof b, tr(T::ASSOCIE_OK), g_annonce.c_str());
+	if (alerte)
+		std::snprintf(b, sizeof b, "%s", titre_alerte(g_annonce_genre, g_annonce_detail));
+	else
+		std::snprintf(b, sizeof b, tr(T::ASSOCIE_OK), g_annonce.c_str());
 	borner(texte_(n, b, F_600_13(), texte(), 50, 8), w - 50 - 12);
-	texte_(n, "KVM Remote", F_500_12(), texte2(), 50, 28);
+	// Sous-titre : le détail court de l'alerte (heure, pourcentage), sinon
+	// le renvoi au journal ; « KVM Remote » pour un appareil associé.
+	const std::string sous = !alerte ? std::string("KVM Remote")
+				 : (!g_annonce_detail.empty() && g_annonce_detail != "ok") ? g_annonce_detail
+											   : std::string(tr(T::AL_JOURNAL));
+	borner(texte_(n, sous.c_str(), F_500_12(), texte2(), 50, 28), w - 50 - 12);
 	lv_timer_t *tm = lv_timer_create(notif_expiree, reste, voile);
 	lv_timer_set_repeat_count(tm, 1);
 	lv_obj_add_event_cb(voile, notif_supprimee, LV_EVENT_DELETE, tm);
+}
+
+// Bandeau « Claude agit sur le Mac » en bas de l'accueil, tant que le dernier
+// geste de l'IA date de moins de 15 s (un appel act_and_wait dure jusqu'à
+// 10 s, la marge couvre l'écart entre deux gestes).
+constexpr long long DUREE_IA_S = 15;
+bool ia_active(long long maintenant) { return !g_ia_texte.empty() && maintenant - g_ia_instant < DUREE_IA_S; }
+void ia_dessiner(lv_obj_t *s)
+{
+	// Deux lignes comme l'annonce : le titre, puis le geste (tronqué au
+	// besoin, le texte entier est au journal sous la source « ia »).
+	const int32_t w = W - 2 * MARGE, h = 48;
+	lv_obj_t *n = boite(s, MARGE, H - h - 26, w, h, surface2(), RAYON);
+	lv_obj_set_style_border_width(n, 1, 0);
+	lv_obj_set_style_border_color(n, accent(), 0);
+	lv_obj_remove_flag(n, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(n, EST_CALQUE);
+	lv_obj_t *rond = boite(n, 10, 10, 28, 28, accent(), LV_RADIUS_CIRCLE);
+	icone(rond, &ic_sparkles_s, sur_accent(), 6, 6);
+	borner(texte_(n, tr(T::IA_AGIT), F_600_13(), texte(), 48, 6), w - 48 - 12);
+	borner(texte_(n, g_ia_texte.c_str(), F_500_12(), texte2(), 48, 25), w - 48 - 12);
 }
 
 void notification_maj(lv_obj_t *s)
@@ -755,6 +829,8 @@ lv_obj_t *page_accueil()
 		annonce_dessiner(s);
 	else if (maj_a_annoncer())
 		notification_maj(s);
+	if (ia_active(static_cast<long long>(std::time(nullptr))))
+		ia_dessiner(s);
 	// En veille, tout l'écran réveille, sans éclairage à l'appui : le premier
 	// toucher ne fait que réveiller, il n'ouvre rien par mégarde.
 	if (g_veille) {
@@ -1874,6 +1950,69 @@ lv_obj_t *page_a_propos()
 // Jusqu'au prochain redémarrage seulement : Rigel revient tout seul au
 // branchement suivant, sans terminal (l'interface de Sipeed, elle, ne sait
 // pas revenir à Rigel).
+// ---- Code du boîtier (Q8) ----
+namespace {
+std::string g_pin_saisie;
+int g_pin_longueur = 4, g_pin_message = 0, g_pin_attente = 0;
+} // namespace
+void pin_etat(const std::string &saisie, int longueur, int message, int attente_s)
+{
+	g_pin_saisie = saisie;
+	g_pin_longueur = longueur;
+	g_pin_message = message;
+	g_pin_attente = attente_s;
+}
+
+lv_obj_t *page_pin()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, tr(T::PIN_TITRE));
+	const int32_t w = W - 2 * MARGE;
+	// Clavier de 4 rangées de 32 px (hauteur minimale d'une cible) séparées
+	// de 6 px (146 px) posé à 8 px du bas ; au-dessus, les points du code et
+	// le message, sous l'en-tête.
+	const int32_t hk = 32, ek = 6, yk = H - 8 - (4 * hk + 3 * ek);
+	const int32_t wk = (w - 2 * ek) / 3;
+	// Points : 10 px, espacés de 18 px, centrés entre l'en-tête et le clavier.
+	const int32_t n = g_pin_longueur, larg = n * 10 + (n - 1) * 8;
+	// Points 10 px sous l'en-tête (38 px) ; message 6 px sous les points.
+	const int32_t yp = 38 + (yk - 38 - 10 - 22) / 2;
+	for (int i = 0; i < n; ++i) {
+		lv_obj_t *p = boite(s, (W - larg) / 2 + i * 18, yp, 10, 10,
+				    i < static_cast<int>(g_pin_saisie.size()) ? texte() : surface2(), LV_RADIUS_CIRCLE);
+		lv_obj_add_flag(p, EST_POINT);
+	}
+	if (g_pin_message) {
+		char b[96];
+		if (g_pin_message == 2)
+			std::snprintf(b, sizeof b, tr(T::PIN_ATTENDRE), g_pin_attente);
+		else
+			std::snprintf(b, sizeof b, "%s", tr(T::PIN_FAUX));
+		lv_obj_t *t = texte_(s, b, F_500_12(), rouge(), 0, yp + 16);
+		borner(t, W);
+		lv_obj_set_width(t, W);
+		lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+	}
+	static const char *TOUCHES[12] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
+	for (int i = 0; i < 12; ++i) {
+		const int32_t x = MARGE + (i % 3) * (wk + ek), y = yk + (i / 3) * (hk + ek);
+		if (i == 9)
+			continue; // case vide à gauche du zéro, comme sur un téléphone
+		if (i == 11) {
+			lv_obj_t *z = zone(s, x, y, wk, hk, RAYON, Action::PIN_EFFACER);
+			icone(z, &ic_effacer, texte2(), (wk - 18) / 2, (hk - 18) / 2);
+			continue;
+		}
+		lv_obj_t *z = zone(s, x, y, wk, hk, RAYON, Action::PIN_CHIFFRE, TOUCHES[i][0] - '0');
+		lv_obj_set_style_bg_color(z, surface(), 0);
+		lv_obj_set_style_bg_opa(z, LV_OPA_COVER, 0);
+		lv_obj_t *t = texte_(z, TOUCHES[i], F_600_15(), texte(), 0, (hk - lv_font_get_line_height(F_600_15())) / 2);
+		lv_obj_set_width(t, wk);
+		lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+	}
+	return s;
+}
+
 lv_obj_t *page_basculer()
 {
 	lv_obj_t *s = ecran_vide();

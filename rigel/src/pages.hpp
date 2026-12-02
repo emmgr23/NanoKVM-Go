@@ -144,6 +144,16 @@ void maj_annoncee();
 // Appareil tout juste associé par le QR (01/12, demande d'Emm) : carte
 // « iPhone est associé » sur l'accueil pendant 5 s.
 void annonce_associe(const std::string &nom);
+// Alerte du boîtier (02/12) : carte ambre de 8 s sur l'accueil ; type vide
+// pour l'effacer.
+void annonce_alerte(const std::string &type, const std::string &detail);
+// Dernier geste de l'IA sur le Mac et son instant (secondes Unix) : bandeau
+// en bas de l'accueil pendant 15 s.
+void ia_activite_choisir(const std::string &texte, long long instant);
+// Saisie du code du boîtier : chiffres tapés, longueur attendue (4 à 8), et
+// message (0 rien, 1 code faux, 2 trop d'essais : attendre).
+void pin_etat(const std::string &saisie, int longueur, int message, int attente_s);
+lv_obj_t *page_pin();
 bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
@@ -226,6 +236,8 @@ enum class Action : int {
 	OUVRIR_DISTANCE,
 	OUVRIR_APPAREIL,  // arg = rang dans la liste
 	OUBLIER_APPAREIL, // confirmé : effacer la fiche de l'appareil ouvert
+	PIN_CHIFFRE,      // arg = chiffre (0 à 9) du code du boîtier
+	PIN_EFFACER,      // efface le dernier chiffre
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);

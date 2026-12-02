@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -190,14 +192,68 @@ func rigelRouter(r *gin.Engine) {
 		rsp.OkRsp(c)
 	})
 	r.Group("/rigel-apps").Use(middleware.CheckToken()).GET("/:id/*chemin", applis.Web)
+	api.GET("/screen", applis.Ecran)
+	api.POST("/screen", applis.RegleEcran)   // réglages de l'écran (W1)
+	api.POST("/screen/pin", applis.ReglePin) // {pin} ; vide : retiré (Q8)
+	api.POST("/screen/sipeed", applis.BasculeSipeed)
+	api.GET("/tasks", applis.Taches)
+	api.POST("/tasks", applis.RegleTaches) // {tasks} (V5)
+	api.POST("/tasks/run", applis.LancerTache)
+	api.POST("/wake", applis.Reveil)            // Q9
+	api.POST("/mac/auto-setup", applis.AutoMac) // C2
+	api.GET("/alerts", applis.Pont.Alertes.Liste)
+	api.POST("/alerts/read", applis.Pont.Alertes.Lues) // {id?} ; sans id : toutes
+	api.GET("/away", applis.Absence)
+	api.POST("/away", applis.RegleAbsence) // {away}
+	api.GET("/captures", applis.Captures)
+	api.GET("/captures/:nom", applis.Capture)
+	// API v2 pour KVM Remote (W2) : ce que ce boîtier sait faire, pour que
+	// l'app n'ait plus à le deviner. Version 1 du contrat.
+	r.Group("/api/v2").Use(middleware.CheckToken()).GET("/capabilities", func(c *gin.Context) {
+		var rsp proto.Response
+		build := map[string]any{}
+		if exe, err := os.Executable(); err == nil {
+			if b, err := os.ReadFile(filepath.Join(filepath.Dir(exe), "web", "rigel-build.json")); err == nil {
+				_ = json.Unmarshal(b, &build)
+			}
+		}
+		rsp.OkRspWithData(c, gin.H{
+			"contract": 1,
+			"firmware": "rigel",
+			"version":  application.CurrentVersion(),
+			"build":    build,
+			"features": []string{"journal", "devices", "certificate", "host", "apps", "app_services",
+				"app_tools", "app_web", "mac_link", "keyboard_layout", "trust", "screen_approval",
+				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
+				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup"},
+			"endpoints": gin.H{
+				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
+				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
+				"trust": "/api/rigel/trust", "alerts": "/api/rigel/alerts", "away": "/api/rigel/away",
+				"captures": "/api/rigel/captures", "mcp": "/api/mcp",
+				"screen": "/api/rigel/screen", "tasks": "/api/rigel/tasks", "wake": "/api/rigel/wake",
+			},
+		})
+	})
+	api.GET("/trust", applis.Confiance)
+	api.POST("/trust", applis.RegleConfiance) // {level}
+	natifs := applis.IA.Outils()
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool
+		for _, o := range natifs {
+			out = append(out, ai.RigelAppTool{Name: o.Nom, Description: o.Description, InputSchema: o.Schema})
+		}
 		for _, o := range rigel.ListerOutils(applis.Racine) {
 			out = append(out, ai.RigelAppTool{Name: o.NomComplet, Description: o.Description, InputSchema: o.Schema})
 		}
 		return out
 	}
 	ai.RigelCallAppTool = func(ctx context.Context, name string, arguments json.RawMessage) (json.RawMessage, error) {
+		for _, o := range natifs {
+			if o.Nom == name {
+				return o.Appel(ctx, arguments)
+			}
+		}
 		rigel.NoterJournal(rigel.DefaultDir, "applis", "info", "AI called app tool "+name)
 		return rigel.AppelerOutil(ctx, applis.Racine, applis.Pont, name, arguments)
 	}
@@ -229,4 +285,5 @@ func branchePontApplis(p *rigel.Pont) {
 	p.Touches = func(touches []string) error {
 		return remote.PressKeys(touches, 50*time.Millisecond)
 	}
+	p.Souris = remote.MoveRelative
 }

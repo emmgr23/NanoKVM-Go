@@ -1716,6 +1716,149 @@
    "ru": "Только если просили вы",
    "uk": "Лише якщо просили ви",
    "ja": "自分で頼んだときだけ許可"
+  },
+  "AL_INJOIGNABLE": {
+   "en": "Mac unreachable",
+   "fr": "Mac injoignable",
+   "es": "Mac inaccesible",
+   "zh": "Mac 无法连接",
+   "pt": "Mac inacessível",
+   "de": "Mac nicht erreichbar",
+   "ru": "Mac недоступен",
+   "uk": "Mac недоступний",
+   "ja": "Mac に接続できません"
+  },
+  "AL_REVENU": {
+   "en": "Mac reachable again",
+   "fr": "Le Mac est de retour",
+   "es": "Mac accesible de nuevo",
+   "zh": "Mac 已恢复连接",
+   "pt": "Mac acessível de novo",
+   "de": "Mac wieder erreichbar",
+   "ru": "Mac снова доступен",
+   "uk": "Mac знову доступний",
+   "ja": "Mac に再接続しました"
+  },
+  "AL_REDEMARRE": {
+   "en": "Mac restarted",
+   "fr": "Le Mac a redémarré",
+   "es": "El Mac se reinició",
+   "zh": "Mac 已重启",
+   "pt": "O Mac reiniciou",
+   "de": "Mac neu gestartet",
+   "ru": "Mac перезапущен",
+   "uk": "Mac перезапущено",
+   "ja": "Mac が再起動しました"
+  },
+  "AL_BATTERIE": {
+   "en": "Mac battery low",
+   "fr": "Batterie du Mac faible",
+   "es": "Batería del Mac baja",
+   "zh": "Mac 电量低",
+   "pt": "Bateria do Mac fraca",
+   "de": "Mac-Akku schwach",
+   "ru": "Батарея Mac разряжена",
+   "uk": "Батарея Mac сідає",
+   "ja": "Mac の電池残量低下"
+  },
+  "AL_DISQUE": {
+   "en": "Mac disk almost full",
+   "fr": "Disque du Mac presque plein",
+   "es": "Disco del Mac casi lleno",
+   "zh": "Mac 磁盘快满了",
+   "pt": "Disco do Mac quase cheio",
+   "de": "Mac-Festplatte fast voll",
+   "ru": "Диск Mac почти заполнен",
+   "uk": "Диск Mac майже заповнений",
+   "ja": "Mac のディスクがほぼ満杯"
+  },
+  "AL_FIGE": {
+   "en": "Mac screen frozen",
+   "fr": "Écran du Mac figé",
+   "es": "Pantalla del Mac congelada",
+   "zh": "Mac 屏幕卡住了",
+   "pt": "Ecrã do Mac congelado",
+   "de": "Mac-Bildschirm eingefroren",
+   "ru": "Экран Mac завис",
+   "uk": "Екран Mac завис",
+   "ja": "Mac の画面が固まっています"
+  },
+  "AL_INTRUSION": {
+   "en": "Someone is using the Mac",
+   "fr": "Quelqu'un utilise le Mac",
+   "es": "Alguien usa el Mac",
+   "zh": "有人在使用 Mac",
+   "pt": "Alguém está a usar o Mac",
+   "de": "Jemand benutzt den Mac",
+   "ru": "Кто-то пользуется Mac",
+   "uk": "Хтось користується Mac",
+   "ja": "誰かが Mac を使っています"
+  },
+  "AL_APP": {
+   "en": "Alert from an app",
+   "fr": "Alerte d'une application",
+   "es": "Alerta de una app",
+   "zh": "来自应用的提醒",
+   "pt": "Alerta de uma app",
+   "de": "Hinweis einer App",
+   "ru": "Сигнал приложения",
+   "uk": "Сигнал застосунку",
+   "ja": "アプリからの通知"
+  },
+  "AL_JOURNAL": {
+   "en": "Details in the log",
+   "fr": "Détails dans le journal",
+   "es": "Detalles en el registro",
+   "zh": "详情见日志",
+   "pt": "Detalhes no registo",
+   "de": "Details im Protokoll",
+   "ru": "Подробности в журнале",
+   "uk": "Подробиці в журналі",
+   "ja": "詳細はログに"
+  },
+  "IA_AGIT": {
+   "en": "Claude is using the Mac",
+   "fr": "Claude agit sur le Mac",
+   "es": "Claude actúa en el Mac",
+   "zh": "Claude 正在操作 Mac",
+   "pt": "O Claude age no Mac",
+   "de": "Claude steuert den Mac",
+   "ru": "Claude управляет Mac",
+   "uk": "Claude керує Mac",
+   "ja": "Claude が Mac を操作中"
+  },
+  "PIN_TITRE": {
+   "en": "KVM code",
+   "fr": "Code du KVM",
+   "es": "Código del KVM",
+   "zh": "KVM 密码",
+   "pt": "Código do KVM",
+   "de": "KVM-Code",
+   "ru": "Код KVM",
+   "uk": "Код KVM",
+   "ja": "KVM のコード"
+  },
+  "PIN_FAUX": {
+   "en": "Wrong code",
+   "fr": "Code incorrect",
+   "es": "Código incorrecto",
+   "zh": "密码错误",
+   "pt": "Código errado",
+   "de": "Falscher Code",
+   "ru": "Неверный код",
+   "uk": "Неправильний код",
+   "ja": "コードが違います"
+  },
+  "PIN_ATTENDRE": {
+   "en": "Too many tries, wait %d s",
+   "fr": "Trop d'essais, attendez %d s",
+   "es": "Demasiados intentos, espera %d s",
+   "zh": "尝试过多，请等 %d 秒",
+   "pt": "Tentativas a mais, espere %d s",
+   "de": "Zu viele Versuche, %d s warten",
+   "ru": "Много попыток, ждите %d с",
+   "uk": "Забагато спроб, зачекайте %d с",
+   "ja": "試行回数超過、%d 秒待ってください"
   }
  }
 }

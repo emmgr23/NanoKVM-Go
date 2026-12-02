@@ -8,13 +8,14 @@ import {
   KeyRoundIcon,
   LaptopIcon,
   PlugZapIcon,
+  ShieldCheckIcon,
   TerminalIcon,
   UserRoundIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
-import type { KeyboardLayout, MacLink, MacTestResult } from '@/api/rigel.ts';
+import type { KeyboardLayout, MacLink, MacTestResult, TrustLevel } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
 import { Card, StatusDot } from '@/components/rigel/surfaces.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
@@ -64,6 +65,24 @@ export const Mac = () => {
   const [error, setError] = useState('');
   const [layout, setLayout] = useState<KeyboardLayout>();
   const [typed, setTyped] = useState(false);
+  const [trust, setTrustState] = useState<TrustLevel>();
+
+  useEffect(() => {
+    api
+      .getTrust()
+      .then((rsp) => rsp.code === 0 && setTrustState(rsp.data.level as TrustLevel))
+      .catch(() => {});
+  }, []);
+
+  const chooseTrust = async (value: TrustLevel) => {
+    const before = trust;
+    setTrustState(value);
+    const rsp = await api.setTrust(value);
+    if (rsp.code !== 0) {
+      setTrustState(before);
+      feedback.error(rsp.msg);
+    }
+  };
 
   useEffect(() => {
     api
@@ -153,6 +172,30 @@ export const Mac = () => {
     }
   };
 
+  // C2 : le boîtier tape la commande dans le Terminal du Mac (Spotlight),
+  // puis lance le même test. Le nom d'utilisateur est enregistré avant.
+  const autoSetup = async () => {
+    setTesting(true);
+    setError('');
+    setResult(undefined);
+    try {
+      if (user.trim() && user.trim() !== link?.user) {
+        const saved = await api.setMacUser(user.trim());
+        if (saved.code !== 0) {
+          setError(saved.msg);
+          return;
+        }
+      }
+      const rsp = await api.autoSetupMac();
+      if (rsp.code !== 0) setError(rsp.msg);
+      else if (rsp.data.test) setResult(rsp.data.test as MacTestResult);
+      else setError(rsp.data.error);
+      await load();
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const forget = async () => {
     await api.forgetMacHostKey();
     await load();
@@ -193,6 +236,19 @@ export const Mac = () => {
             {copied ? t('settings.rigelApps.macCopied') : t('settings.rigelApps.macCopy')}
           </ButtonBase>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <ButtonBase
+            className={buttonClass}
+            onClick={autoSetup}
+            disabled={testing || !(user.trim() || link?.user)}
+          >
+            <KeyboardIcon size={15} />
+            {t('settings.rigelKvm.macAuto')}
+          </ButtonBase>
+          <span className="min-w-0 flex-1 text-[12px] text-neutral-500">
+            {t('settings.rigelKvm.macAutoHint')}
+          </span>
+        </div>
       </Step>
 
       <Step n={3} icon={<UserRoundIcon size={16} />} text={t('settings.rigelApps.macStep3')}>
@@ -226,6 +282,27 @@ export const Mac = () => {
           ) : (
             <div className="text-[13px] text-red-400">{error}</div>
           )}
+        </Card>
+      )}
+
+      {trust && (
+        <Card className="mt-6 p-4">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-[14px] text-neutral-200">
+              <ShieldCheckIcon size={16} className="text-[var(--rigel-accent)]" />
+              {t('settings.rigelKvm.trust')}
+            </div>
+            <Segmented<TrustLevel>
+              block
+              value={trust}
+              onChange={chooseTrust}
+              options={[
+                { value: 'lecture', label: t('settings.rigelKvm.trustRead') },
+                { value: 'approuve', label: t('settings.rigelKvm.trustApprove') },
+                { value: 'autonome', label: t('settings.rigelKvm.trustAuto') }
+              ]}
+            />
+          </div>
         </Card>
       )}
 

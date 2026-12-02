@@ -24,6 +24,10 @@ ICONES = [
     # Page Appareils (30/11) : type d'appareil, ajout, oubli.
     ("smartphone", "phone_m", 16, 2.0), ("tablet", "tablet_s", 16, 2.0), ("laptop", "laptop_s", 16, 2.0),
     ("plus", "plus_s", 16, 2.25), ("trash-2", "trash_s", 16, 2.0),
+    # Alertes du boîtier (02/12) : même taille que la coche de l'annonce.
+    ("triangle-alert", "alerte", 18, 2.5),
+    # Effacement d'un chiffre du code du boîtier (Q8).
+    ("delete", "effacer", 18, 2.25),
 ]
 
 def rendu(nom, taille, trait):
