@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -97,6 +98,9 @@ func rigelRouter(r *gin.Engine) {
 	veille := &rigel.VeilleMaj{
 		Courante: application.CurrentVersion,
 		Derniere: application.DerniereVersion,
+		AucuneRelease: func(err error) bool {
+			return errors.Is(err, application.ErrNoRelease)
+		},
 		Installer: func() error {
 			w := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(w)
@@ -135,4 +139,8 @@ func rigelRouter(r *gin.Engine) {
 	})
 	// Fuseau horaire automatique : tourne tant que le serveur tourne.
 	go service.Fuseau.Lancer(context.Background())
+
+	// Sonde de l'ordinateur branché sur le lien USB (02/12, mesure) : ce
+	// qu'il dit de lui (bail DHCP, Bonjour) va dans le journal, source « hote ».
+	go rigel.SurveillerHote(context.Background(), rigel.DefaultDir)
 }

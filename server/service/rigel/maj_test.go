@@ -71,3 +71,34 @@ func TestInstallerMaj(t *testing.T) {
 		t.Fatalf("état après échec : %q", b)
 	}
 }
+
+// Aucune Release publiée (mesuré le 02/12 sur le boîtier) : information, pas
+// avertissement, et nouvelle vérification dans 6 h, pas 15 min.
+func TestVerifierMajSansRelease(t *testing.T) {
+	d := t.TempDir()
+	ancien := FichierMaj
+	FichierMaj = filepath.Join(d, "maj")
+	t.Cleanup(func() { FichierMaj = ancien })
+	aucune := errors.New("no release published")
+	var niveaux []string
+	v := &VeilleMaj{
+		Courante:      func() string { return "0.2.7" },
+		Derniere:      func() (string, int64, error) { return "", 0, aucune },
+		AucuneRelease: func(err error) bool { return errors.Is(err, aucune) },
+		Noter:         func(niveau, _ string) { niveaux = append(niveaux, niveau) },
+	}
+	if attente := v.Verifier(); attente != periodeVerifMaj {
+		t.Fatalf("attente %v, want %v", attente, periodeVerifMaj)
+	}
+	if len(niveaux) != 1 || niveaux[0] != "info" {
+		t.Fatalf("niveaux %v, want [info]", niveaux)
+	}
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.2.7\t\t0\n" {
+		t.Fatalf("fichier : %q", b)
+	}
+	// Une vraie panne reste un avertissement, avec nouvel essai dans 15 min.
+	v.Derniere = func() (string, int64, error) { return "", 0, errors.New("pas de réseau") }
+	if attente := v.Verifier(); attente != reessaiVerifMaj || niveaux[len(niveaux)-1] != "warn" {
+		t.Fatalf("panne : attente %v, niveaux %v", attente, niveaux)
+	}
+}

@@ -40,6 +40,10 @@ type VeilleMaj struct {
 	Derniere func() (string, int64, error)
 	// Installer lance l'installation en ligne (POST /api/application/update).
 	Installer func() error
+	// AucuneRelease reconnaît l'erreur « aucune version publiée » (404 sur
+	// latest.json, application.ErrNoRelease) : ce n'est pas une panne, la
+	// vérification suivante attend la période normale.
+	AucuneRelease func(error) bool
 	// Noter écrit dans le journal de Rigel (vue Live de l'app et de la page
 	// web) : le serveur de Sipeed ne garde que ses erreurs (niveau du
 	// journal par défaut, mesuré le 01/12 : aucune ligne Info ni Warn).
@@ -90,6 +94,15 @@ func PlusRecente(a, b string) bool {
 func (v *VeilleMaj) Verifier() time.Duration {
 	courante := v.Courante()
 	derniere, taille, err := v.Derniere()
+	if err != nil && v.AucuneRelease != nil && v.AucuneRelease(err) {
+		// Mesuré le 02/12 sur le boîtier : « no release published » était
+		// noté en avertissement et revérifié toutes les 15 min. Aucune
+		// version publiée n'est pas une erreur : information, et 6 h.
+		log.Infof("rigel update check: installed %s, no release published", courante)
+		v.noter("info", fmt.Sprintf("update check: installed %s, no release published yet", courante))
+		_ = ecrireAtomique(FichierMaj, []byte(courante+"\t\t0\n"))
+		return periodeVerifMaj
+	}
 	if err != nil {
 		log.Warnf("rigel update check failed: %v", err)
 		v.noter("warn", fmt.Sprintf("update check failed (installed %s): %v", courante, err))
