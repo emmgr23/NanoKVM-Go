@@ -60,6 +60,12 @@ func TestTraceHubAcceptsReplacementDebugClient(t *testing.T) {
 	readDebugRecord(t, second, "second")
 	_ = second.Close()
 
+	// Rigel (02/12) : le compteur « délivrés » peut avancer juste après que le
+	// client a lu l'enregistrement ; la CI du 02/12 a lu 1 au lieu de 2 (run
+	// 46917399019). On attend jusqu'à 1 s qu'il atteigne 2.
+	for deadline := time.Now().Add(time.Second); hub.DeliveredDebugRecords() < 2 && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond)
+	}
 	if hub.DeliveredDebugRecords() != 2 || hub.DroppedDebugRecords() != 0 {
 		t.Fatalf(
 			"debug counters delivered=%d dropped=%d unavailable=%d",

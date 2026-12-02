@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -55,15 +56,22 @@ func TestPlanificateurUneFoisParMinute(t *testing.T) {
 	if err := EcrireTaches([]Tache{{Nom: "Réveil", Heure: "07:30", Action: "wake", Active: true}}); err != nil {
 		t.Fatal(err)
 	}
-	var appuis, souris int
-	p := &Pont{Touches: func([]string) error { appuis++; return nil }, Souris: func(int, int) error { souris++; return nil }}
+	// Compteurs atomiques : Lancer tourne dans sa propre goroutine (test
+	// lancé avec -race dans la CI).
+	var appuis, souris atomic.Int32
+	p := &Pont{Touches: func([]string) error { appuis.Add(1); return nil }, Souris: func(int, int) error { souris.Add(1); return nil }}
 	pl := NouveauPlanificateur(nil, p, nil, d)
 	pl.maintenant = func() time.Time { return time.Date(2026, 12, 2, 7, 30, 0, 0, time.Local) }
 	pl.Tour(context.Background())
 	pl.Tour(context.Background())
-	time.Sleep(200 * time.Millisecond)
-	if appuis != 1 || souris != 2 {
-		t.Fatalf("appuis %d, souris %d", appuis, souris)
+	// L'état est écrit à la fin de Lancer : on l'attend jusqu'à 2 s.
+	for fin := time.Now().Add(2 * time.Second); time.Now().Before(fin); time.Sleep(10 * time.Millisecond) {
+		if b, _ := os.ReadFile(FichierEtatTaches); len(b) > 0 {
+			break
+		}
+	}
+	if appuis.Load() != 1 || souris.Load() != 2 {
+		t.Fatalf("appuis %d, souris %d", appuis.Load(), souris.Load())
 	}
 	b, _ := os.ReadFile(FichierEtatTaches)
 	if !strings.Contains(string(b), "usb remote wakeup sent; shift pressed; mouse moved") {
