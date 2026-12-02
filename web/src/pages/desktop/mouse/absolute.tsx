@@ -85,6 +85,13 @@ export const Absolute = () => {
   const isDraggingRef = useRef(false);
   const pressedButtonRef = useRef<MouseButton | null>(null);
   const touchStartPosRef = useRef({ x: 0, y: 0 });
+  // Rigel (02/12) : la souris ne pilote qu'après un clic dans l'image, et
+  // jusqu'à ce que le pointeur en sorte. Survoler la page ne fait plus bouger
+  // le vrai pointeur. Sans ça, une page ouverte sur l'ordinateur piloté
+  // renvoyait chaque mouvement, et le pointeur était repoussé hors de la
+  // fenêtre (constaté par Emm le 30/11 puis le 02/12). Si la boucle repart
+  // après un clic, le pointeur sort de l'image et le pilotage s'arrête seul.
+  const pilotageRef = useRef(false);
 
   mouseModeRef.current = mouseMode;
   sendPointerStateRef.current = sendPointerState;
@@ -130,7 +137,12 @@ export const Absolute = () => {
     if (isPreviewMode) return;
 
     const unsubscribe = subscribePointerEvents(handleInputEvent);
+    const lacher = () => {
+      pilotageRef.current = false;
+    };
+    window.addEventListener('blur', lacher);
     return () => {
+      window.removeEventListener('blur', lacher);
       unsubscribe();
       releaseAllMouseButtons();
       clearLongPressTimer();
@@ -145,6 +157,9 @@ export const Absolute = () => {
       }
 
       if (event.type === 'pointerleave') {
+        if (event.pointerType !== 'touch' && activePointerIdRef.current === null) {
+          pilotageRef.current = false;
+        }
         if (activePointerIdRef.current === null && event.pointerType !== 'touch') {
           releaseAbsolutePointer();
           inputRouter.sendPointerRelease(event.source, relinquishPointerRoutes());
@@ -155,6 +170,7 @@ export const Absolute = () => {
       if (event.type === 'pointerdown') {
         if (event.pointerType === 'touch' && activePointerIdRef.current !== null) return;
         activePointerIdRef.current = event.pointerId;
+        if (event.pointerType !== 'touch') pilotageRef.current = true;
         freezeScreenArea(event.target);
         updateLastPosition(event);
         if (event.pointerType === 'touch') {
@@ -171,6 +187,8 @@ export const Absolute = () => {
           moveTouchPointer(event);
           return;
         }
+        // Pas encore de clic dans l'image : le survol n'est pas envoyé.
+        if (!pilotageRef.current && event.buttons === 0) return;
         syncMouseButtonsFromEvent(event.buttons, event.source);
         const { x, y } = getCoordinate(event);
         handleMouseEvent({ type: 'move', x, y }, event.source);
