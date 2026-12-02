@@ -508,7 +508,15 @@ void executer(void *p)
 		break;
 	case Action::REFUSER:
 	case Action::AUTORISER:
-		// Pas encore de demandes réelles : on referme l'écran Agent.
+		// Demande d'accord d'une application : la réponse part au serveur.
+		if (accord().actif) {
+			const bool oui = d.a == Action::AUTORISER;
+			journal(Niveau::INFO, "accord", "%s %s: %s", oui ? "allowed" : "denied", accord().appli.c_str(),
+				accord().question.c_str());
+			if (g_hote.accord_repondre)
+				g_hote.accord_repondre(accord().id, oui);
+			accord_choisir(Accord {});
+		}
 		g_profondeur = 0;
 		afficher(g_dernier_niveau1, 0);
 		break;
@@ -631,7 +639,18 @@ void app_tic()
 		appairage_nouveau();
 		afficher(Ecran::ASSOCIER, 0);
 	}
-	if (!g_en_veille && !calib && delai && lv_display_get_inactive_time(nullptr) > delai)
+	// Demande d'accord sans réponse à l'échéance : refusée.
+	if (accord().actif && maintenant >= accord().expire) {
+		journal(Niveau::INFO, "accord", "no answer for %s: denied", accord().appli.c_str());
+		if (g_hote.accord_repondre)
+			g_hote.accord_repondre(accord().id, false);
+		accord_choisir(Accord {});
+		if (g_ecran == Ecran::AGENT) {
+			g_profondeur = 0;
+			afficher(g_dernier_niveau1, 0);
+		}
+	}
+	if (!g_en_veille && !calib && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
@@ -667,3 +686,40 @@ void app_systeme(const Systeme &s)
 }
 
 Ecran app_ecran() { return g_ecran; }
+
+void app_accord(const Accord &a)
+{
+	accord_choisir(a);
+	if (g_en_veille) {
+		g_en_veille = false;
+		veille_active(false);
+		if (g_hote.luminosite)
+			g_hote.luminosite(reglages().luminosite);
+	}
+	journal(Niveau::INFO, "accord", "%s asks: %s", a.appli.c_str(), a.question.c_str());
+	g_profondeur = 0;
+	afficher(Ecran::AGENT, 0);
+}
+
+bool app_lancer(const std::string &dossier)
+{
+	if (!g_hote.applis_racine || !g_hote.lancer_appli)
+		return false;
+	applis_choisir(applis_lister(g_hote.applis_racine));
+	for (const Appli &a : applis())
+		if (a.dossier == dossier) {
+			if (g_en_veille) {
+				g_en_veille = false;
+				veille_active(false);
+				if (g_hote.luminosite)
+					g_hote.luminosite(reglages().luminosite);
+			}
+			journal(Niveau::INFO, "applis", "launch %s on request", a.dossier.c_str());
+			g_hote.lancer_appli(a);
+			// L'application a écrit directement dans le framebuffer.
+			afficher(g_ecran, 0);
+			return true;
+		}
+	journal(Niveau::AVERT, "applis", "launch request for %s: not installed", dossier.c_str());
+	return false;
+}

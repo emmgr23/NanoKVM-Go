@@ -64,6 +64,15 @@ struct Donnees {
 	bool demo = true;
 };
 void donnees_choisir(const Donnees &d);
+// Demande d'accord d'une application (service/rigel/accord.go) : affichée par
+// l'écran Agent, réponse Autoriser ou Refuser. actif faux : aucune demande.
+struct Accord {
+	std::string id, appli, question;
+	long long expire = 0; // secondes Unix ; refus automatique ensuite
+	bool actif = false;
+};
+void accord_choisir(const Accord &a);
+const Accord &accord();
 // Entrée HDMI (puce LT7911 du boîtier) : un signal et sa définition. Avec un
 // signal mais sans nom de machine, l'accueil montre « Ordinateur » et la
 // définition au lieu de « Aucun ordinateur ».

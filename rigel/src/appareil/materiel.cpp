@@ -584,6 +584,27 @@ bool hote_depuis(const std::string &contenu, std::string &nom, std::string &syst
 	return true;
 }
 
+bool accord_depuis(const std::string &contenu, Accord &a)
+{
+	a = Accord {};
+	const std::string ligne = contenu.substr(0, contenu.find('\n'));
+	const size_t t1 = ligne.find('\t');
+	const size_t t2 = t1 == std::string::npos ? t1 : ligne.find('\t', t1 + 1);
+	const size_t t3 = t2 == std::string::npos ? t2 : ligne.find('\t', t2 + 1);
+	if (t3 == std::string::npos)
+		return false;
+	const std::string id = ligne.substr(0, t1);
+	if (id.empty() || id.size() > 32 || id.find_first_not_of("0123456789abcdef") != std::string::npos)
+		return false;
+	a.id = id;
+	// 48 octets de nom, 200 de question : ce que montre la carte.
+	a.appli = ligne.substr(t1 + 1, std::min<size_t>(t2 - t1 - 1, 48));
+	a.question = ligne.substr(t2 + 1, std::min<size_t>(t3 - t2 - 1, 200));
+	a.expire = std::atoll(ligne.c_str() + t3 + 1);
+	a.actif = !a.appli.empty() && !a.question.empty() && a.expire > 0;
+	return a.actif;
+}
+
 Donnees donnees(const Etat &e)
 {
 	Donnees d { "", "", e.ip.c_str(), "", e.ssid.c_str(), "", false };

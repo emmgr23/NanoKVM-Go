@@ -55,6 +55,9 @@ struct Hote {
 	bool (*appareil_oublier)(const std::string &id) = nullptr;
 	// Demande au serveur d'installer la mise à jour publiée.
 	bool (*maj_installer)() = nullptr;
+	// Réponse à une demande d'accord d'une application (boîtier : fichier
+	// /run/rigel/accord/reponse lu par le serveur).
+	void (*accord_repondre)(const std::string &id, bool oui) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };
@@ -69,3 +72,8 @@ void app_donnees(const Donnees &d);
 // État du système (économiseur « Système ») : redessine la veille si elle le montre.
 void app_systeme(const Systeme &s);
 Ecran app_ecran();
+// Demande d'accord arrivée : l'écran se réveille et la montre (écran Agent).
+void app_accord(const Accord &a);
+// Une application demande à s'ouvrir en plein écran (QR code) : lancée comme
+// depuis la page Apps, si elle est installée ; faux sinon.
+bool app_lancer(const std::string &dossier);

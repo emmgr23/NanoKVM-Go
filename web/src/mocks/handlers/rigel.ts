@@ -150,6 +150,18 @@ export function createRigelHandlers(origin: string) {
       ok({ output: 'macOS\n26.1\nEmms-MacBook-Pro.local\n', code: 0, ms: 182 })
     ),
     http.post(`${origin}/api/rigel/mac/forget-host`, () => ok({})),
+    http.get(`${origin}/api/rigel/keyboard-layout`, () =>
+      ok({
+        layout: dispositionSimulee,
+        layouts: ['us', 'fr-mac'],
+        test: 'azqwm AZQWM 0123456789 éèàçù êëî @#&$*%?!.,;:/=+-_()[]{}<>|\\ "\''
+      })
+    ),
+    http.post(`${origin}/api/rigel/keyboard-layout`, async ({ request }) => {
+      dispositionSimulee = ((await request.json()) as { layout?: string }).layout ?? 'us';
+      return ok({});
+    }),
+    http.post(`${origin}/api/rigel/keyboard-layout/test`, () => ok({})),
     // Ordinateur branché : le Mac d'exemple de la sonde (hote.go, famille.go).
     http.get(`${origin}/api/rigel/host`, () =>
       ok({ ip: '10.47.127.100', model: 'MacBookPro18,2', name: 'MacBook Pro', system: 'macOS' })
@@ -208,6 +220,7 @@ const MOCK_CA_PEM =
 const MOCK_MAC_KEY =
   'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBm3Xk7qTzR0VhJ4eYp2LcN8wA6uFgD1sH9oK5iMvE2t kvm-rigel';
 let macUser = 'emm';
+let dispositionSimulee = 'fr-mac';
 const servicesActifs: Record<string, boolean> = { gardien: true };
 
 const appsSimulees = [

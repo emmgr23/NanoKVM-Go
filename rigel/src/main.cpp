@@ -400,6 +400,15 @@ lv_obj_t *page_etat(lv_obj_t *(*f)())
 	etats_demo(false);
 	return s;
 }
+// Demande d'accord d'une application (trousseau du Mac), question longue
+// pour vérifier la coupure en deux lignes.
+lv_obj_t *page_agent_accord()
+{
+	accord_choisir(Accord { "a1b2c3d4", "Keychain", "Give the password of \"Maison-5G\" to the AI?", 1, true });
+	lv_obj_t *s = page_agent();
+	accord_choisir(Accord {});
+	return s;
+}
 lv_obj_t *page_ordinateur_demo() { return page_etat(page_ordinateur); }
 lv_obj_t *page_usb_demo() { return page_etat(page_usb); }
 lv_obj_t *page_ssh_demo() { return page_etat(page_ssh); }
@@ -1074,6 +1083,7 @@ int main(int argc, char **argv)
 			rendre(page_appareils_vide, d, "18_appareils_vide");
 			rendre(page_appareil_fiche, d, "19_appareil");
 			rendre(page_agent, d, "2_agent");
+			rendre(page_agent_accord, d, "2_agent_accord");
 			rendre(page_associer, d, "3_associer");
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");

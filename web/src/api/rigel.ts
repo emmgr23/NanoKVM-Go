@@ -145,3 +145,19 @@ export function testMacLink() {
 export function forgetMacHostKey() {
   return http.post('/api/rigel/mac/forget-host');
 }
+
+// Disposition du clavier de l'ordinateur (service/disposition) : le texte
+// tapé par le boîtier sort juste seulement si elle correspond à celle du Mac.
+export type KeyboardLayout = { layout: string; layouts: string[]; test: string };
+
+export function getKeyboardLayout() {
+  return http.get('/api/rigel/keyboard-layout');
+}
+
+export function setKeyboardLayout(layout: string) {
+  return http.post('/api/rigel/keyboard-layout', { layout });
+}
+
+export function typeKeyboardTest() {
+  return http.post('/api/rigel/keyboard-layout/test');
+}

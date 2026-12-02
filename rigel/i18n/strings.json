@@ -1694,6 +1694,28 @@
    "ru": "Сборка",
    "uk": "Збірка",
    "ja": "ビルド"
+  },
+  "ACCORD_ORIGINE": {
+   "en": "App on this KVM · answer here",
+   "fr": "Application de ce KVM · répondez ici",
+   "es": "App de este KVM · responde aquí",
+   "zh": "此 KVM 上的应用 · 请在此回答",
+   "pt": "App deste KVM · responda aqui",
+   "de": "App auf diesem KVM · hier antworten",
+   "ru": "Приложение KVM · ответьте здесь",
+   "uk": "Застосунок KVM · відповідайте тут",
+   "ja": "この KVM のアプリ · ここで回答"
+  },
+  "ACCORD_RISQUE": {
+   "en": "Allow only your own requests",
+   "fr": "Si vous l'avez demandé",
+   "es": "Solo si lo pediste tú",
+   "zh": "仅在你本人请求时允许",
+   "pt": "Só se foi você a pedir",
+   "de": "Nur auf eigene Anfrage",
+   "ru": "Только если просили вы",
+   "uk": "Лише якщо просили ви",
+   "ja": "自分で頼んだときだけ許可"
   }
  }
 }

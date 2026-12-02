@@ -66,7 +66,9 @@ const allowedSameAsEnglish = new Set([
   // espagnol et japonais (noms propres de technologies).
   'settings.aboutRigel.computer',
   'settings.rigelApps.permNetwork',
-  'settings.rigelApps.permBluetooth'
+  'settings.rigelApps.permBluetooth',
+  // « US (QWERTY) » : sigle et nom de disposition, identiques en français et en allemand.
+  'settings.rigelApps.kbUs'
 ]);
 
 const allowedSameAsEnglishByLanguage = {

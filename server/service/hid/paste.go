@@ -7,6 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"NanoKVM-Server/proto"
+	"NanoKVM-Server/service/disposition"
 )
 
 const (
@@ -54,34 +55,42 @@ func (s *Service) Paste(c *gin.Context) {
 
 	keyUp := []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
 
+	// Rigel : disposition du clavier de l'ordinateur (service/disposition) ;
+	// « us » garde la table de Sipeed ci-dessous.
+	layout := disposition.Courante()
 	for _, char := range req.Content {
-		key, ok := CharMap[char]
+		strokes, ok := disposition.Frappes(layout, char)
 		if !ok {
-			log.Debugf("unknown key '%c' (rune: %d)", char, char)
-			continue
-		}
-
-		keyDown := []byte{byte(key.Modifiers), 0x00, byte(key.Code), 0x00, 0x00, 0x00, 0x00, 0x00}
-		if routerInstalled {
-			if err := s.hid.RouteKeyboardInput(InternalInputSessionPaste, keyDown); err != nil {
-				rsp.ErrRsp(c, -3, "paste failed")
-				return
+			key, known := CharMap[char]
+			if !known {
+				log.Debugf("unknown key '%c' (rune: %d)", char, char)
+				continue
 			}
-			pasteSleep(pasteKeyDownHold)
-			if err := s.hid.RouteKeyboardInput(InternalInputSessionPaste, keyUp); err != nil {
-				rsp.ErrRsp(c, -3, "paste failed")
-				return
-			}
-			pasteSleep(pastePostReleaseDelay)
-			continue
+			strokes = []disposition.Frappe{{Mod: byte(key.Modifiers), Code: byte(key.Code)}}
 		}
+		for _, stroke := range strokes {
+			keyDown := []byte{stroke.Mod, 0x00, stroke.Code, 0x00, 0x00, 0x00, 0x00, 0x00}
+			if routerInstalled {
+				if err := s.hid.RouteKeyboardInput(InternalInputSessionPaste, keyDown); err != nil {
+					rsp.ErrRsp(c, -3, "paste failed")
+					return
+				}
+				pasteSleep(pasteKeyDownHold)
+				if err := s.hid.RouteKeyboardInput(InternalInputSessionPaste, keyUp); err != nil {
+					rsp.ErrRsp(c, -3, "paste failed")
+					return
+				}
+				pasteSleep(pastePostReleaseDelay)
+				continue
+			}
 
-		s.hid.withKeyboardLock(func() {
-			_ = s.hid.writeHid0NoLock(keyDown)
-			pasteSleep(pasteKeyDownHold)
-			_ = s.hid.writeHid0NoLock(keyUp)
-			pasteSleep(pastePostReleaseDelay)
-		})
+			s.hid.withKeyboardLock(func() {
+				_ = s.hid.writeHid0NoLock(keyDown)
+				pasteSleep(pasteKeyDownHold)
+				_ = s.hid.writeHid0NoLock(keyUp)
+				pasteSleep(pastePostReleaseDelay)
+			})
+		}
 	}
 
 	rsp.OkRsp(c)

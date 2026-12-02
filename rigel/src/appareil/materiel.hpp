@@ -109,6 +109,10 @@ bool appareil_oublier(const char *dossier, const std::string &id);
 // Rend le nom affiché et le système (5e et 6e champs) ; faux s'ils manquent
 // (ancien serveur à 4 champs, ou rien de sûr).
 bool hote_depuis(const std::string &contenu, std::string &nom, std::string &systeme);
+// Demande d'accord écrite par le serveur (service/rigel/accord.go) :
+// « id<TAB>application<TAB>question<TAB>échéance » (secondes Unix). Faux si la
+// ligne est mal formée (identifiant de 1 à 32 signes hexadécimaux).
+bool accord_depuis(const std::string &contenu, Accord &a);
 // Donnees de page correspondantes. Le nom de la machine n'est donné que si
 // le câble USB est reconnu (usb.hote) : le bail DHCP reste après débranchement.
 Donnees donnees(const Etat &e);

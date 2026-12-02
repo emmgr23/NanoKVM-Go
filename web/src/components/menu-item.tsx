@@ -20,10 +20,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery } from 'react-responsive';
 
-import {
-  LAYER_DESKTOP_MENU_POPOVER,
-  LAYER_MOBILE_MENU_POPOVER
-} from '@/lib/layers.ts';
+import { LAYER_DESKTOP_MENU_POPOVER, LAYER_MOBILE_MENU_POPOVER } from '@/lib/layers.ts';
 import { submenuOpenCountAtom } from '@/jotai/settings.ts';
 import { useSubmenuOpenCounter } from '@/hooks/useSubmenuOpenCounter.ts';
 
@@ -445,10 +442,10 @@ export const MenuItem = ({
       <div
         aria-disabled={disabled}
         className={clsx(
-          'flex h-[30px] w-[30px] items-center justify-center rounded text-neutral-300',
+          'flex h-[32px] w-[32px] items-center justify-center rounded-lg text-neutral-300 transition-colors duration-100',
           disabled
             ? 'cursor-not-allowed text-neutral-600 opacity-45'
-            : 'cursor-pointer hover:bg-neutral-700/80 hover:text-white',
+            : 'cursor-pointer hover:bg-neutral-700/60 hover:text-white',
           className
         )}
       >

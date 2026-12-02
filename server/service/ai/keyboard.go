@@ -1,6 +1,10 @@
 package ai
 
-import "fmt"
+import (
+	"fmt"
+
+	"NanoKVM-Server/service/disposition"
+)
 
 type typeChar struct {
 	modifiers int
@@ -122,7 +126,16 @@ func buildTypeReports(text string) ([][]byte, []rune) {
 	reports := make([][]byte, 0, len(text)*2)
 	skipped := make([]rune, 0)
 
+	// Rigel : disposition du clavier de l'ordinateur (service/disposition) ;
+	// « us » garde la table ci-dessous.
+	layout := disposition.Courante()
 	for _, char := range text {
+		if strokes, ok := disposition.Frappes(layout, char); ok {
+			for _, stroke := range strokes {
+				reports = append(reports, []byte{stroke.Mod, 0x00, stroke.Code, 0x00, 0x00, 0x00, 0x00, 0x00}, keyUpReport)
+			}
+			continue
+		}
 		key, ok := typeCharMap[char]
 		if !ok {
 			skipped = append(skipped, char)

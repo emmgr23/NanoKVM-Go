@@ -27,6 +27,7 @@ func DemarrerApplis(ctx context.Context, journal string) *ServiceApplis {
 	mac := NouveauMac()
 	pont := NouveauPont(journal)
 	pont.Mac = mac
+	pont.Accords = NouveauxAccords(journal)
 	sup := NouveauSuperviseur(journal, pont)
 	s := &ServiceApplis{Racine: DossierApplis, Pont: pont, Superviseur: sup, Mac: mac, Journal: journal}
 	go func() {

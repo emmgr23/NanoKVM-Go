@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Input } from 'antd';
+import { Input, Segmented } from 'antd';
 import {
   CableIcon,
   CheckIcon,
   CopyIcon,
+  KeyboardIcon,
   KeyRoundIcon,
   LaptopIcon,
   PlugZapIcon,
@@ -13,7 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
-import type { MacLink, MacTestResult } from '@/api/rigel.ts';
+import type { KeyboardLayout, MacLink, MacTestResult } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
 import { Card, StatusDot } from '@/components/rigel/surfaces.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
@@ -61,6 +62,31 @@ export const Mac = () => {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<MacTestResult>();
   const [error, setError] = useState('');
+  const [layout, setLayout] = useState<KeyboardLayout>();
+  const [typed, setTyped] = useState(false);
+
+  useEffect(() => {
+    api
+      .getKeyboardLayout()
+      .then((rsp) => rsp.code === 0 && setLayout(rsp.data as KeyboardLayout))
+      .catch(() => {});
+  }, []);
+
+  const chooseLayout = async (value: string) => {
+    const rsp = await api.setKeyboardLayout(value);
+    if (rsp.code === 0 && layout) setLayout({ ...layout, layout: value });
+    else feedback.error(rsp.msg);
+  };
+
+  const typeTest = async () => {
+    const rsp = await api.typeKeyboardTest();
+    if (rsp.code !== 0) {
+      feedback.error(rsp.msg);
+      return;
+    }
+    setTyped(true);
+    window.setTimeout(() => setTyped(false), 2000);
+  };
 
   const load = useCallback(async () => {
     const rsp = await api.getMacLink();
@@ -200,6 +226,37 @@ export const Mac = () => {
           ) : (
             <div className="text-[13px] text-red-400">{error}</div>
           )}
+        </Card>
+      )}
+
+      {layout && (
+        <Card className="mt-6 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[14px] text-neutral-200">
+              <KeyboardIcon size={16} className="text-[var(--rigel-accent)]" />
+              {t('settings.rigelApps.kbTitle')}
+            </div>
+            <Segmented
+              value={layout.layout}
+              onChange={(value) => void chooseLayout(String(value))}
+              options={[
+                { value: 'us', label: t('settings.rigelApps.kbUs') },
+                { value: 'fr-mac', label: t('settings.rigelApps.kbFr') }
+              ]}
+            />
+          </div>
+          <div className="mt-3 text-[12px] leading-5 text-neutral-500">
+            {t('settings.rigelApps.kbHint')}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <code className="box-border min-w-0 flex-1 break-all rounded-lg border border-neutral-700/50 bg-neutral-950/60 px-3 py-2 font-mono text-[12px] text-neutral-300">
+              {layout.test}
+            </code>
+            <ButtonBase className={buttonClass} onClick={typeTest}>
+              {typed ? <CheckIcon size={14} /> : <KeyboardIcon size={14} />}
+              {typed ? t('settings.rigelApps.kbSent') : t('settings.rigelApps.kbTest')}
+            </ButtonBase>
+          </div>
         </Card>
       )}
 

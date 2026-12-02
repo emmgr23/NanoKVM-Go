@@ -44,6 +44,11 @@ lv_obj_t *borner(lv_obj_t *l, int32_t w)
 } // namespace
 
 void donnees_choisir(const Donnees &d) { g_d = d; }
+namespace {
+Accord g_accord;
+}
+void accord_choisir(const Accord &a) { g_accord = a; }
+const Accord &accord() { return g_accord; }
 
 namespace {
 std::vector<Appli> g_applis;
@@ -767,11 +772,16 @@ lv_obj_t *page_agent()
 
 	// Carte 34 à 170, boutons 178 à 222 : la pagination commence à 230.
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 136, surface(), RAYON);
-	icone(c, &ic_sparkles_s, accent(), 14, 14);
-	texte_(c, tr(T::AGENT_TITRE), F_600_13(), texte(), 36, 14);
+	// Demande d'accord d'une application : son nom en titre, sa question à
+	// la place de la commande, et une mise en garde générale.
+	const bool acc = g_accord.actif;
+	icone(c, acc ? &ic_shield_s : &ic_sparkles_s, accent(), 14, 14);
+	lv_obj_t *titre_ = texte_(c, acc ? g_accord.appli.c_str() : tr(T::AGENT_TITRE), F_600_13(), texte(), 36, 14);
+	lv_obj_set_width(titre_, W - 2 * MARGE - 50);
+	lv_label_set_long_mode(titre_, LV_LABEL_LONG_DOT);
 	// Origine sur une ligne, ou deux en portrait si elle ne tient pas : la
 	// suite de la carte descend d'autant (le portrait a 30 px de plus).
-	lv_obj_t *orig = texte_(c, tr(T::AGENT_ORIGINE), F_500_11(), texte3(), 14, 34);
+	lv_obj_t *orig = texte_(c, tr(acc ? T::ACCORD_ORIGINE : T::AGENT_ORIGINE), F_500_11(), texte3(), 14, 34);
 	lv_obj_set_width(orig, W - 2 * MARGE - 28);
 	lv_label_set_long_mode(orig, portrait() ? LV_LABEL_LONG_WRAP : LV_LABEL_LONG_DOT);
 	if (!portrait()) {
@@ -786,20 +796,35 @@ lv_obj_t *page_agent()
 	// en JetBrains Mono 12) : on n'approuve pas une commande qu'on ne voit pas.
 	// Au delà, points de suspension ; la commande complète reste dans l'app.
 	lv_obj_t *cmd = boite(c, 10, 54 + dy, W - 2 * MARGE - 20, 52, surface2(), 10);
-	texte_(cmd, "$", &mono_500_12, texte3(), 10, 10);
-	lv_obj_t *t = texte_(cmd, g_d.commande, &mono_500_12, texte(), 24, 10);
-	lv_obj_set_user_data(t, lv_strdup(g_d.commande));
-	lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
-	lv_obj_set_size(t, W - 2 * MARGE - 20 - 34, 2 * lv_font_get_line_height(&mono_500_12) + 2);
-	lv_obj_set_style_text_line_space(t, 2, 0);
-	lv_obj_add_flag(t, PEUT_TRONQUER);
+	int32_t plus = 0; // hauteur ajoutée par une question de plus de deux lignes
+	if (acc) {
+		// La question est montrée en entier (on n'autorise pas ce qu'on ne lit
+		// pas) : 120 octets au plus côté serveur, soit 4 lignes ; la boîte et
+		// la carte grandissent d'autant.
+		lv_obj_t *t = texte_(cmd, g_accord.question.c_str(), F_500_12(), texte(), 10, 8);
+		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+		lv_obj_set_width(t, W - 2 * MARGE - 20 - 20);
+		lv_obj_set_style_text_line_space(t, 2, 0);
+		lv_obj_update_layout(t);
+		plus = std::max<int32_t>(0, lv_obj_get_height(t) + 16 - 52);
+		lv_obj_set_height(cmd, 52 + plus);
+		lv_obj_set_height(c, 136 + dy + plus);
+	} else {
+		texte_(cmd, "$", &mono_500_12, texte3(), 10, 10);
+		lv_obj_t *t = texte_(cmd, g_d.commande, &mono_500_12, texte(), 24, 10);
+		lv_obj_set_user_data(t, lv_strdup(g_d.commande));
+		lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
+		lv_obj_set_size(t, W - 2 * MARGE - 20 - 34, 2 * lv_font_get_line_height(&mono_500_12) + 2);
+		lv_obj_set_style_text_line_space(t, 2, 0);
+		lv_obj_add_flag(t, PEUT_TRONQUER);
+	}
 
-	icone(c, &ic_shield_s, ambre(), 14, 114 + dy);
-	texte_(c, tr(T::AGENT_RISQUE), F_500_12(), texte2(), 34, 113 + dy);
+	icone(c, &ic_shield_s, ambre(), 14, 114 + dy + plus);
+	texte_(c, tr(acc ? T::ACCORD_RISQUE : T::AGENT_RISQUE), F_500_12(), texte2(), 34, 113 + dy + plus);
 
 	const int32_t w2 = (W - 2 * MARGE - 10) / 2;
 	// Boutons à 8 px sous la carte (178 en paysage).
-	const int32_t yb = 34 + 136 + dy + 8;
+	const int32_t yb = 34 + 136 + dy + plus + 8;
 	cible(bouton(s, MARGE, yb, w2, 44, surface2(), texte(), &ic_x, tr(T::REFUSER), { tr(T::AUTORISER) }),
 	      Action::REFUSER, 0, surface());
 	cible(bouton(s, MARGE + w2 + 10, yb, w2, 44, texte(), fond(), &ic_check, tr(T::AUTORISER), { tr(T::REFUSER) }),

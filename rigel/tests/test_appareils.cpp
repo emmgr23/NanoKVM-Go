@@ -159,6 +159,17 @@ int main()
 		verifier(std::string(materiel::donnees(e).machine) == "MacBook Pro", "hôte : câble reconnu, nom montré");
 	}
 
+	// Demande d'accord (02/12).
+	{
+		Accord a;
+		verifier(materiel::accord_depuis("9f3c\tKeychain\tGive the password?\t1796210000\n", a) && a.actif
+				 && a.id == "9f3c" && a.appli == "Keychain" && a.question == "Give the password?" && a.expire == 1796210000,
+			 "accord : ligne lue");
+		verifier(!materiel::accord_depuis("../x\tA\tQ\t1\n", a), "accord : identifiant douteux refusé");
+		verifier(!materiel::accord_depuis("9f3c\tA\tQ\n", a), "accord : échéance manquante refusée");
+		verifier(!materiel::accord_depuis("", a), "accord : fichier vide");
+	}
+
 	// Thème par défaut (02/12) : cyberpunk quand le fichier de réglages n'a
 	// pas de ligne « theme » (boîtiers d'avant le choix du thème) ; une ligne
 	// présente l'emporte toujours.

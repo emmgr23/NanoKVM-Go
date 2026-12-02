@@ -535,7 +535,10 @@ export const Menu = () => {
             <div className="sticky top-[10px] flex w-full justify-center">
               <div
                 className={clsx(
-                  'pointer-events-auto box-border flex h-[36px] w-max max-w-none items-center overflow-visible rounded bg-neutral-800/80 pl-1 pr-2 transition-all duration-300 [&>*]:shrink-0 [&_[data-menu-group]>*]:shrink-0',
+                  // Refonte du 02/12 : la barre prend le langage des cartes (12 px
+                  // d'arrondi, filet fin, fond flouté) ; 40 px de haut pour des
+                  // icônes de 32 px avec 4 px de marge.
+                  'pointer-events-auto box-border flex h-[40px] w-max max-w-none items-center overflow-visible rounded-xl border border-solid border-neutral-700/40 bg-neutral-900/85 pl-1.5 pr-2 shadow-lg shadow-black/30 backdrop-blur transition-all duration-300 [&>*]:shrink-0 [&_[data-menu-group]>*]:shrink-0',
                   isMenuExpanded ? 'flex' : 'hidden',
                   isMenuHidden ? '-translate-y-[110%] opacity-80' : 'translate-y-0 opacity-100'
                 )}

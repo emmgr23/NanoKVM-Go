@@ -17,6 +17,7 @@ import (
 	"NanoKVM-Server/service/ai"
 	"NanoKVM-Server/service/application"
 	"NanoKVM-Server/service/auth"
+	"NanoKVM-Server/service/disposition"
 	"NanoKVM-Server/service/extensions/tailscale"
 	"NanoKVM-Server/service/rigel"
 
@@ -158,6 +159,36 @@ func rigelRouter(r *gin.Engine) {
 	api.POST("/mac", applis.RegleMac)                // {user}
 	api.POST("/mac/test", applis.TesterMac)
 	api.POST("/mac/forget-host", applis.OublierMac)
+	// Disposition du clavier de l'ordinateur (A15) et ligne de test tapée
+	// sur l'ordinateur, à comparer avec celle de la page.
+	api.GET("/keyboard-layout", func(c *gin.Context) {
+		var rsp proto.Response
+		rsp.OkRspWithData(c, gin.H{"layout": disposition.Courante(), "layouts": disposition.Noms, "test": ligneTestClavier})
+	})
+	api.POST("/keyboard-layout", func(c *gin.Context) {
+		var rsp proto.Response
+		var req struct {
+			Layout string `json:"layout"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil || !disposition.Choisir(req.Layout) {
+			rsp.ErrRsp(c, -1, "unknown layout")
+			return
+		}
+		rigel.NoterJournal(rigel.DefaultDir, "clavier", "info", "keyboard layout "+req.Layout)
+		rsp.OkRsp(c)
+	})
+	api.POST("/keyboard-layout/test", func(c *gin.Context) {
+		var rsp proto.Response
+		if applis.Pont.Taper == nil {
+			rsp.ErrRsp(c, -1, "keyboard not available")
+			return
+		}
+		if err := applis.Pont.Taper(ligneTestClavier); err != nil {
+			rsp.ErrRsp(c, -2, err.Error())
+			return
+		}
+		rsp.OkRsp(c)
+	})
 	r.Group("/rigel-apps").Use(middleware.CheckToken()).GET("/:id/*chemin", applis.Web)
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool
@@ -171,6 +202,10 @@ func rigelRouter(r *gin.Engine) {
 		return rigel.AppelerOutil(ctx, applis.Racine, applis.Pont, name, arguments)
 	}
 }
+
+// ligneTestClavier : lettres échangées en AZERTY, chiffres, accents, touches
+// mortes et symboles avec Option ; tapée dans un champ de texte du Mac.
+const ligneTestClavier = "azqwm AZQWM 0123456789 éèàçù êëî @#&$*%?!.,;:/=+-_()[]{}<>|\\ \"'"
 
 // branchePontApplis : image, clavier du MCP de Sipeed (paquet ai) pour les
 // applications qui les déclarent. Mêmes délais que les outils du MCP : 30 ms

@@ -311,6 +311,48 @@ void arreter_appli(pid_t pid)
 	journal(Niveau::AVERT, "applis", "app did not stop within %u ms, killed", ATTENTE_ARRET_MS);
 }
 
+// Réponse à une demande d'accord : « id<TAB>oui|non », écrite d'un coup
+// (fichier temporaire puis renommage) pour que le serveur ne lise jamais une
+// ligne à moitié écrite.
+void accord_repondre(const std::string &id, bool oui)
+{
+	const std::string tmp = "/run/rigel/accord/reponse.tmp";
+	if (FILE *f = std::fopen(tmp.c_str(), "w")) {
+		std::fprintf(f, "%s\t%s\n", id.c_str(), oui ? "oui" : "non");
+		std::fclose(f);
+		std::rename(tmp.c_str(), "/run/rigel/accord/reponse");
+	}
+}
+
+// Demandes du serveur lues toutes les 300 ms : accord d'une application, et
+// ouverture d'une application en plein écran (/run/rigel/lancer).
+void demandes_serveur()
+{
+	static std::string dernier_accord;
+	if (FILE *f = std::fopen("/run/rigel/accord/demande", "r")) {
+		char b[512] = {};
+		const bool lu = std::fgets(b, sizeof b, f) != nullptr;
+		std::fclose(f);
+		Accord a;
+		if (lu && materiel::accord_depuis(b, a) && a.id != dernier_accord) {
+			dernier_accord = a.id;
+			app_accord(a);
+		}
+	}
+	if (FILE *f = std::fopen("/run/rigel/lancer", "r")) {
+		char b[80] = {};
+		const bool lu = std::fgets(b, sizeof b, f) != nullptr;
+		std::fclose(f);
+		unlink("/run/rigel/lancer");
+		std::string d = lu ? b : "";
+		while (!d.empty() && (d.back() == '\n' || d.back() == '\r'))
+			d.pop_back();
+		// Nom de dossier de Sipeed : minuscules, chiffres et tirets.
+		if (!d.empty() && d.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") == std::string::npos)
+			app_lancer(d);
+	}
+}
+
 void lancer_appli(const Appli &a)
 {
 	std::ifstream f(a.dossier.empty() ? std::string() : std::string(RACINE_APPLIS) + "/" + a.dossier + "/app.json", std::ios::binary);
@@ -993,6 +1035,7 @@ int main(int argc, char **argv)
 	h.appareil_oublier = demo ? nullptr : appareil_oublier;
 	h.maj_installer = demo ? nullptr : maj_installer;
 	h.lancer_appli = demo ? nullptr : lancer_appli;
+	h.accord_repondre = demo ? nullptr : accord_repondre;
 	h.animations = true;
 	if (calibration)
 		calibrer();
@@ -1007,6 +1050,12 @@ int main(int argc, char **argv)
 		const uint32_t attente = lv_timer_handler();
 		if (!tactile && !calibration)
 			app_tic();
+		// 300 ms : une demande d'accord s'affiche presque tout de suite.
+		static uint32_t derniere_demande = 0;
+		if (!demo && !tactile && !calibration && millisecondes() - derniere_demande > 300) {
+			derniere_demande = millisecondes();
+			demandes_serveur();
+		}
 		if (!demo && millisecondes() - dernier_reseau > PERIODE_RESEAU_MS) {
 			dernier_reseau = millisecondes();
 			materiel::Etat nouveau = materiel::lire();

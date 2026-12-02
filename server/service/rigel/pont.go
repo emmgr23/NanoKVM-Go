@@ -41,10 +41,12 @@ const (
 type Pont struct {
 	Chemin, Racine, Journal string
 	// Branchés par le routeur (paquet ai) ; nil = service absent (503).
-	Capture  func(ctx context.Context) ([]byte, error)
-	Taper    func(texte string) error
-	Touches  func(touches []string) error
-	Mac      *Mac
+	Capture func(ctx context.Context) ([]byte, error)
+	Taper   func(texte string) error
+	Touches func(touches []string) error
+	Mac     *Mac
+	// Accord sur l'écran du boîtier (accord.go) ; nil = pas d'écran.
+	Accords  *Accords
 	mu       sync.Mutex
 	jetons   map[string]string // jeton -> dossier de l'application
 	parAppli map[string]string
@@ -238,6 +240,41 @@ func (p *Pont) Handler() http.Handler {
 			erreurPont(w, 502, err.Error())
 			return
 		}
+		repondre(w, 200, map[string]bool{"ok": true})
+	}))
+	mux.HandleFunc("POST /v1/accord", avec("", func(w http.ResponseWriter, r *http.Request, a Appli) {
+		var req struct {
+			Question string `json:"question"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil {
+			erreurPont(w, 400, "question expected")
+			return
+		}
+		if p.Accords == nil {
+			erreurPont(w, 503, "no screen to ask on")
+			return
+		}
+		nom := a.Manif.Name
+		if nom == "" {
+			nom = a.Dossier
+		}
+		oui, err := p.Accords.Demander(r.Context(), nom, req.Question)
+		if err != nil {
+			erreurPont(w, 400, err.Error())
+			return
+		}
+		repondre(w, 200, map[string]bool{"granted": oui})
+	}))
+	mux.HandleFunc("POST /v1/ecran/ouvrir", avec("", func(w http.ResponseWriter, _ *http.Request, a Appli) {
+		if !a.A("ecran") {
+			erreurPont(w, 403, "this app has no screen")
+			return
+		}
+		if err := DemanderOuverture(a.Dossier); err != nil {
+			erreurPont(w, 500, err.Error())
+			return
+		}
+		NoterJournal(p.Journal, "app:"+a.Dossier, "info", "asked to open on the screen")
 		repondre(w, 200, map[string]bool{"ok": true})
 	}))
 	return mux
