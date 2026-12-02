@@ -60,7 +60,13 @@ const allowedSameAsEnglish = new Set([
   'settings.aboutRigel.links',
   'settings.aboutRigel.guide',
   'settings.groups.system',
-  'settings.groups.general'
+  'settings.groups.general',
+  // 02/12 : « Computer » est le mot juste en allemand, italien, néerlandais et
+  // danois ; « Internet » et « Bluetooth » restent tels quels en français,
+  // espagnol et japonais (noms propres de technologies).
+  'settings.aboutRigel.computer',
+  'settings.rigelApps.permNetwork',
+  'settings.rigelApps.permBluetooth'
 ]);
 
 const allowedSameAsEnglishByLanguage = {
@@ -293,6 +299,7 @@ function loadLocaleFiles() {
   const devicesMessages = loadTsModule(path.join(i18nRoot, 'devices.ts'));
   const groupMessages = loadTsModule(path.join(i18nRoot, 'settings-groups.ts'));
   const aboutRigelMessages = loadTsModule(path.join(i18nRoot, 'about-rigel.ts'));
+  const rigelAppsMessages = loadTsModule(path.join(i18nRoot, 'rigel-apps.ts'));
   const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
@@ -355,6 +362,8 @@ function loadLocaleFiles() {
             devices: devicesMessages(language),
             groups: groupMessages(language),
             aboutRigel: aboutRigelMessages(language),
+            rigelApps: rigelAppsMessages(language),
+            mac: { title: rigelAppsMessages(language).macTitle },
             appearance: {
               ...withUpdate.settings.appearance,
               theme: themeMessages(language)

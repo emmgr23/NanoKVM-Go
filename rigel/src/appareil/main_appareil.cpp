@@ -336,6 +336,15 @@ void lancer_appli(const Appli &a)
 		orientation(qs);
 	const char *rotation = qs == 2 ? "270" : "90";
 	const std::string dossier = std::string(RACINE_APPLIS) + "/" + a.dossier;
+	// Jeton du pont des applications (service/rigel/pont.go), écrit par le
+	// serveur pour chaque application Rigel : 64 signes hexadécimaux.
+	std::string jeton;
+	if (FILE *f = std::fopen(("/run/rigel/jetons/" + a.dossier).c_str(), "r")) {
+		char b[80] = {};
+		if (std::fgets(b, sizeof b, f))
+			jeton = b;
+		std::fclose(f);
+	}
 
 	const pid_t pid = fork();
 	if (pid < 0) {
@@ -352,6 +361,12 @@ void lancer_appli(const Appli &a)
 		if (const char *avant = getenv("PYTHONPATH"); avant && *avant)
 			pp += std::string(":") + avant;
 		setenv("PYTHONPATH", pp.c_str(), 1);
+		setenv("RIGEL_APP_ID", a.dossier.c_str(), 1);
+		setenv("RIGEL_APP_DIR", dossier.c_str(), 1);
+		if (!jeton.empty()) {
+			setenv("RIGEL_PONT", "/run/rigel/pont.sock", 1);
+			setenv("RIGEL_JETON", jeton.c_str(), 1);
+		}
 		if (chdir(dossier.c_str()) != 0)
 			_exit(127);
 		execlp("python3", "python3", a.script.c_str(), static_cast<char *>(nullptr));
@@ -997,6 +1012,10 @@ int main(int argc, char **argv)
 			materiel::Etat nouveau = materiel::lire();
 			if (!(nouveau == etat)) {
 				const bool reseau = nouveau.ip != etat.ip || nouveau.ssid != etat.ssid;
+				if (nouveau.machine != etat.machine)
+					journal(Niveau::INFO, "hote", "computer shown as \"%s\" (%s)",
+						nouveau.machine.empty() ? "Computer" : nouveau.machine.c_str(),
+						nouveau.machine_systeme.empty() ? "unknown system" : nouveau.machine_systeme.c_str());
 				const bool hdmi = !(nouveau.hdmi == etat.hdmi) || nouveau.hdmi_statut != etat.hdmi_statut;
 				etat = nouveau;
 				const Donnees dn = materiel::donnees(etat);

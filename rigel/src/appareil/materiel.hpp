@@ -47,6 +47,9 @@ struct Etat {
 	// Entrée HDMI et l'état brut de la puce (pour le journal).
 	Hdmi hdmi;
 	std::string hdmi_statut;
+	// Ordinateur branché en USB, d'après la sonde du serveur (/run/rigel/hote,
+	// service/rigel/hote.go et famille.go) : « MacBook Pro » et « macOS ».
+	std::string machine, machine_systeme;
 	bool operator==(const Etat &) const = default;
 };
 Etat lire();
@@ -102,7 +105,12 @@ Distance distance_lire(const char *chemin);
 // Demande au serveur d'oublier l'appareil `id` : un fichier vide à son nom
 // dans `dossier`, traité en moins d'une seconde. Faux si l'id est malformé.
 bool appareil_oublier(const char *dossier, const std::string &id);
-// Donnees de page correspondantes (machine inconnue pour l'instant).
+// Ligne de la sonde : « ip<TAB>dhcp<TAB>bonjour<TAB>modèle<TAB>nom<TAB>système ».
+// Rend le nom affiché et le système (5e et 6e champs) ; faux s'ils manquent
+// (ancien serveur à 4 champs, ou rien de sûr).
+bool hote_depuis(const std::string &contenu, std::string &nom, std::string &systeme);
+// Donnees de page correspondantes. Le nom de la machine n'est donné que si
+// le câble USB est reconnu (usb.hote) : le bail DHCP reste après débranchement.
 Donnees donnees(const Etat &e);
 
 } // namespace materiel

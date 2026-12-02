@@ -140,6 +140,25 @@ int main()
 		verifier(materiel::build_lire(bj.c_str()) == "23 · 9e6edfc", "fichier lu, commit sur 7 signes");
 	}
 
+	// Ordinateur branché (02/12) : 5e et 6e champs de /run/rigel/hote.
+	{
+		std::string nom, sys;
+		verifier(materiel::hote_depuis("10.47.127.100\tEmms-MacBook-Pro\tEmm\tMacBookPro18,2\tMacBook Pro\tmacOS\n", nom, sys)
+				 && nom == "MacBook Pro" && sys == "macOS",
+			 "hôte : nom et système");
+		verifier(!materiel::hote_depuis("10.47.127.100\tx\ty\tMacBookPro18,2\n", nom, sys) && nom.empty(),
+			 "hôte : ligne à 4 champs (build 25) ignorée");
+		verifier(!materiel::hote_depuis("10.47.127.100\tubuntu\t\t\t\t\n", nom, sys), "hôte : rien de sûr");
+		verifier(!materiel::hote_depuis("", nom, sys), "hôte : fichier vide");
+		materiel::Etat e;
+		e.machine = "MacBook Pro";
+		e.machine_systeme = "macOS";
+		e.usb.hote = false;
+		verifier(std::string(materiel::donnees(e).machine).empty(), "hôte : câble non reconnu, nom caché");
+		e.usb.hote = true;
+		verifier(std::string(materiel::donnees(e).machine) == "MacBook Pro", "hôte : câble reconnu, nom montré");
+	}
+
 	// Thème par défaut (02/12) : cyberpunk quand le fichier de réglages n'a
 	// pas de ligne « theme » (boîtiers d'avant le choix du thème) ; une ligne
 	// présente l'emporte toujours.

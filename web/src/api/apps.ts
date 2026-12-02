@@ -23,6 +23,16 @@ export type AppManifest = {
   pre_script?: string;
   post_script?: string;
   env?: Record<string, AppEnvSpec>;
+  // Section de Rigel (17_APPLICATIONS.md) : types et permissions, montrés
+  // avant l'installation.
+  rigel?: {
+    min_rigel?: string;
+    types?: string[];
+    permissions?: string[];
+    service?: string;
+    outils_ia?: string;
+    web?: string;
+  };
 };
 
 export type AppInfo = { directory: string; manifest: AppManifest };

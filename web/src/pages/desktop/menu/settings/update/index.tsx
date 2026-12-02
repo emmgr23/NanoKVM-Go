@@ -14,6 +14,7 @@ import * as api from '@/api/application.ts';
 import type { ApplicationUpdateStatus } from '@/api/application.ts';
 import { isNewerVersion, normalizeVersion } from '@/lib/version.ts';
 import { client } from '@/lib/websocket.ts';
+import { PageHeader } from '@/components/rigel/page.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
 import {
@@ -771,8 +772,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
   return (
     <>
       {contextHolder}
-      <div className="text-base font-bold">{t('settings.update.title')}</div>
-      <Divider className="opacity-50" />
+      <PageHeader tab="update" />
 
       <Preview
         checkForUpdates={() => void checkForUpdates()}

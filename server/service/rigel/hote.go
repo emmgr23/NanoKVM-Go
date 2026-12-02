@@ -26,10 +26,15 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"NanoKVM-Server/proto"
+
+	"github.com/gin-gonic/gin"
 )
 
 var (
-	// FichierHote : « ip<TAB>nom DHCP<TAB>nom Bonjour<TAB>modèle ».
+	// FichierHote : « ip<TAB>nom DHCP<TAB>nom Bonjour<TAB>modèle<TAB>nom
+	// affiché<TAB>système » (les deux derniers : famille.go, lus par l'écran).
 	FichierHote = "/run/rigel/hote"
 	// Interface du gadget : son nom est écrit par le noyau dans ifname.
 	FichierIfnameNCM = "/sys/kernel/config/usb_gadget/g0/functions/ncm.usb0/ifname"
@@ -56,7 +61,18 @@ type Hote struct {
 }
 
 func (h Hote) ligne() string {
-	return strings.Join([]string{h.IP, h.NomDHCP, h.NomBonjour, h.Modele}, "\t") + "\n"
+	nom, systeme := AffichageHote(h)
+	return strings.Join([]string{h.IP, h.NomDHCP, h.NomBonjour, h.Modele, nom, systeme}, "\t") + "\n"
+}
+
+// garderBonjour : une réponse Bonjour perdue (UDP, 1,5 s d'attente) ne doit
+// pas effacer le modèle déjà lu pour la même adresse, sinon le nom clignote
+// à l'écran toutes les 30 s.
+func garderBonjour(avant, h Hote) Hote {
+	if h.IP != "" && h.IP == avant.IP && h.Modele == "" && h.NomBonjour == "" {
+		h.NomBonjour, h.Modele = avant.NomBonjour, avant.Modele
+	}
+	return h
 }
 
 // interfaceUSB : nom de l'interface réseau du gadget (usb0 par défaut,
@@ -288,10 +304,13 @@ func Sonder() (Hote, string) {
 // quand ce qui est vu change.
 func SurveillerHote(ctx context.Context, journal string) {
 	derniere := ""
+	var precedent Hote
 	t := time.NewTicker(periodeSonde)
 	defer t.Stop()
 	for {
 		h, notes := Sonder()
+		h = garderBonjour(precedent, h)
+		precedent = h
 		if ligne := h.ligne(); ligne != derniere {
 			derniere = ligne
 			_ = os.MkdirAll(filepath.Dir(FichierHote), 0o755)
@@ -306,4 +325,22 @@ func SurveillerHote(ctx context.Context, journal string) {
 		case <-t.C:
 		}
 	}
+}
+
+// HoteAPI : GET /api/rigel/host -> {ip, name, system, model} d'après la
+// dernière sonde ; champs vides si rien n'est branché ou rien de sûr.
+func (s *Service) HoteAPI(c *gin.Context) {
+	var rsp proto.Response
+	b, _ := os.ReadFile(FichierHote)
+	rsp.OkRspWithData(c, hotePublic(b))
+}
+
+// hotePublic : les champs de FichierHote pour la page web ; une ligne à 4
+// champs (build 25) ou absente donne des champs vides.
+func hotePublic(b []byte) gin.H {
+	champs := strings.Split(strings.TrimRight(string(b), "\n"), "\t")
+	for len(champs) < 6 {
+		champs = append(champs, "")
+	}
+	return gin.H{"ip": champs[0], "model": champs[3], "name": champs[4], "system": champs[5]}
 }

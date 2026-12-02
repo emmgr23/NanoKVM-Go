@@ -35,6 +35,10 @@ type Manifest struct {
 	PreScript  string             `json:"pre_script,omitempty"`
 	PostScript string             `json:"post_script,omitempty"`
 	Env        map[string]EnvSpec `json:"env,omitempty"`
+	// Section de Rigel (types, permissions, service, outils IA, page web),
+	// gardée telle quelle : l'installation et le réglage des variables
+	// réécrivent app.json depuis cette structure, la section disparaissait.
+	Rigel json.RawMessage `json:"rigel,omitempty"`
 }
 
 func readManifest(path string) (Manifest, error) {

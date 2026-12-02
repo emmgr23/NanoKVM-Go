@@ -651,7 +651,7 @@ void accueil_complet(lv_obj_t *s)
 		// « Ordinateur », avec la définition reçue.
 		const bool nom = !vide(g_d.machine);
 		// 34 px à droite : le chevron (16 px) et 4 px de marge.
-		borner(texte_(c, nom ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 34);
+		borner(texte_(c, nom && !vide(g_d.systeme) ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 34);
 		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, 38), W - 2 * MARGE - 28);
 		char ligne[64];
 		// En portrait (188 px de texte), un seul espace autour des points.

@@ -1,14 +1,17 @@
+import { useEffect, useState } from 'react';
 import { Tooltip } from 'antd';
 import {
   CircleHelpIcon,
   EthernetPortIcon,
   GlobeIcon,
   HashIcon,
+  LaptopIcon,
   LayersIcon,
   WifiIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { getHost, type UsbHost } from '@/api/rigel.ts';
 import { InfoCard } from '@/components/rigel/surfaces.tsx';
 
 type IP = {
@@ -44,6 +47,16 @@ export const Information = ({ information }: { information?: Info }) => {
   const { t } = useTranslation();
   const ips = information?.ips ?? [];
   const wireless = ips.length > 0 && ips[0].type === 'Wireless';
+  const [host, setHost] = useState<UsbHost>();
+
+  // Une lecture à l'ouverture : la sonde ne change qu'au branchement.
+  useEffect(() => {
+    getHost()
+      .then((rsp) => {
+        if (rsp.code === 0) setHost(rsp.data as UsbHost);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -64,6 +77,13 @@ export const Information = ({ information }: { information?: Info }) => {
           )
         }
       />
+      {!!host?.ip && (
+        <InfoCard
+          icon={<LaptopIcon size={16} />}
+          label={t('settings.aboutRigel.computer')}
+          value={host.name ? `${host.name}${host.system ? ` · ${host.system}` : ''}` : host.ip}
+        />
+      )}
       <InfoCard
         icon={<GlobeIcon size={16} />}
         label={t('settings.about.mdns')}

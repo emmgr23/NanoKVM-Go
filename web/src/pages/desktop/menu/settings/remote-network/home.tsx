@@ -1,5 +1,4 @@
-import { Divider } from 'antd';
-import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/rigel/page.tsx';
 
 import { RemoteNetworkComponentCard } from './component-card.tsx';
 import type { RemoteNetworkComponent } from './types.ts';
@@ -11,16 +10,9 @@ type RemoteNetworkHomeProps = {
 
 /** Home page of the remote network section: one card per registered component. */
 export const RemoteNetworkHome = ({ components, onOpen }: RemoteNetworkHomeProps) => {
-  const { t } = useTranslation();
-
   return (
     <>
-      <div className="flex items-center justify-between">
-        <span className="text-base font-bold">{t('settings.remoteNetwork.title')}</span>
-      </div>
-      <Divider className="opacity-50" />
-
-      <div className="h-10" />
+      <PageHeader tab="remoteNetwork" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {components.map((component) => (

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/ai.ts';
 import type { AIServices } from '@/api/ai.ts';
 import { feedback } from '@/lib/feedback.tsx';
+import { PageHeader } from '@/components/rigel/page.tsx';
 
 import { MCP } from './mcp';
 import { MemoryFabric } from './memory-fabric';
@@ -63,8 +64,7 @@ export const AI = () => {
 
   return (
     <>
-      <div className="text-base font-bold">{t('settings.ai.title')}</div>
-      <Divider className="opacity-50" />
+      <PageHeader tab="ai" />
 
       <div className="flex flex-col space-y-8">
         <MCP

@@ -1,5 +1,6 @@
-import { Divider } from 'antd';
 import { useTranslation } from 'react-i18next';
+
+import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
 import { Language } from './language.tsx';
 import { MenuIcons } from './menu-icons.tsx';
@@ -13,20 +14,17 @@ export const Appearance = () => {
 
   return (
     <>
-      <div className="text-base font-bold">{t('settings.appearance.title')}</div>
-      <Divider className="opacity-50" />
-
-      <div className="text-neutral-400">{t('settings.appearance.display')}</div>
-      <Language />
-      <Theme />
-      <WebTitle />
-
-      <Divider className="opacity-50" style={{ margin: '32px 0' }} />
-
-      <div className="text-neutral-400">{t('settings.appearance.menuBar.title')}</div>
-      <MenuMode />
-      <MenuIcons />
-      <MenuTour />
+      <PageHeader tab="appearance" />
+      <Section title={t('settings.appearance.display')}>
+        <Language />
+        <Theme />
+        <WebTitle />
+      </Section>
+      <Section title={t('settings.appearance.menuBar.title')}>
+        <MenuMode />
+        <MenuIcons />
+        <MenuTour />
+      </Section>
     </>
   );
 };

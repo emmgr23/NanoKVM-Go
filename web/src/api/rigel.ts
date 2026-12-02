@@ -66,3 +66,82 @@ export type BoxCertificate = {
 export function getCertificate() {
   return http.get('/api/rigel/certificate');
 }
+
+// Ordinateur branché en USB, vu par la sonde du boîtier (service/rigel/hote.go) :
+// name « MacBook Pro », system « macOS » ; vides si rien de sûr.
+export type UsbHost = { ip: string; model: string; name: string; system: string };
+
+export function getHost() {
+  return http.get('/api/rigel/host');
+}
+
+// Applications Rigel (service/rigel/applis_api.go) : types, permissions,
+// service en arrière-plan, page web.
+export type RigelAppType = 'ecran' | 'service' | 'outils_ia' | 'web';
+export type RigelPermission =
+  | 'mac_ssh'
+  | 'ecran_mac'
+  | 'clavier_souris'
+  | 'reseau'
+  | 'extension'
+  | 'bluetooth'
+  | 'stockage';
+
+export type RigelServiceState = {
+  state: 'off' | 'running' | 'waiting' | 'error';
+  error?: string;
+  restarts?: number;
+  since?: number;
+};
+
+export type RigelApp = {
+  id: string;
+  app_id: string;
+  name: string;
+  version: string;
+  desc?: string;
+  rigel: boolean;
+  types: RigelAppType[];
+  permissions: RigelPermission[];
+  enforced: RigelPermission[];
+  error?: string;
+  service?: RigelServiceState;
+  enabled: boolean;
+  tools: string[];
+  web?: string;
+};
+
+export function getRigelApps() {
+  return http.get('/api/rigel/apps');
+}
+
+export function setAppService(id: string, enabled: boolean) {
+  return http.post('/api/rigel/apps/service', { id, enabled });
+}
+
+// Lien SSH vers le Mac par le câble (service/rigel/mac.go).
+export type MacLink = {
+  user: string;
+  key: string; // ligne authorized_keys du boîtier
+  install: string; // commande à coller dans le Terminal du Mac
+  host_key: string; // empreinte retenue du Mac, vide avant la 1re connexion
+  ip: string; // adresse du Mac sur le câble, vide si rien n'est branché
+};
+
+export type MacTestResult = { output: string; code: number; ms: number };
+
+export function getMacLink() {
+  return http.get('/api/rigel/mac');
+}
+
+export function setMacUser(user: string) {
+  return http.post('/api/rigel/mac', { user });
+}
+
+export function testMacLink() {
+  return http.post('/api/rigel/mac/test');
+}
+
+export function forgetMacHostKey() {
+  return http.post('/api/rigel/mac/forget-host');
+}

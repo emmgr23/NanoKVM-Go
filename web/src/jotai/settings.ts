@@ -13,6 +13,7 @@ export const settingTabIDs = [
   'remoteNetwork',
   'update',
   'devices',
+  'mac',
   'journal',
   'account'
 ] as const;

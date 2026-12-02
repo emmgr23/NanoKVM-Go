@@ -119,6 +119,41 @@ export function createRigelHandlers(origin: string) {
         date: '2026-12-02T10:30Z'
       })
     ),
+    // Applications : deux applications Rigel et une de Sipeed, comme sur le
+    // boîtier après installation des archives de rigel-apps.
+    http.get(`${origin}/api/apps`, () =>
+      ok(appsSimulees.map(({ directory, manifest }) => ({ directory, manifest })))
+    ),
+    http.get(`${origin}/api/apps/servers`, () => ok([])),
+    http.get(`${origin}/api/rigel/apps`, () => ok({ apps: appsRigel() })),
+    http.post(`${origin}/api/rigel/apps/service`, async ({ request }) => {
+      const body = (await request.json()) as { id?: string; enabled?: boolean };
+      if (body.id) servicesActifs[body.id] = !!body.enabled;
+      return ok({});
+    }),
+    // Lien avec le Mac : clé d'exemple, utilisateur réglé, test réussi.
+    http.get(`${origin}/api/rigel/mac`, () =>
+      ok({
+        user: macUser,
+        key: MOCK_MAC_KEY,
+        install: `mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && (grep -qxF '${MOCK_MAC_KEY}' ~/.ssh/authorized_keys || echo '${MOCK_MAC_KEY}' >> ~/.ssh/authorized_keys)`,
+        host_key: macUser ? 'SHA256:3qM0p9aX4nYb2c8T1fLr7wKzVhE6uJdGsQ5oN0iPyRk' : '',
+        ip: '10.47.127.100'
+      })
+    ),
+    http.post(`${origin}/api/rigel/mac`, async ({ request }) => {
+      const body = (await request.json()) as { user?: string };
+      macUser = body.user ?? '';
+      return ok({});
+    }),
+    http.post(`${origin}/api/rigel/mac/test`, () =>
+      ok({ output: 'macOS\n26.1\nEmms-MacBook-Pro.local\n', code: 0, ms: 182 })
+    ),
+    http.post(`${origin}/api/rigel/mac/forget-host`, () => ok({})),
+    // Ordinateur branché : le Mac d'exemple de la sonde (hote.go, famille.go).
+    http.get(`${origin}/api/rigel/host`, () =>
+      ok({ ip: '10.47.127.100', model: 'MacBookPro18,2', name: 'MacBook Pro', system: 'macOS' })
+    ),
     // Autorité du boîtier : un vrai certificat créé par service/rigel/certificat.go.
     http.get(`${origin}/api/rigel/certificate`, () =>
       ok({
@@ -169,3 +204,79 @@ function appareils(now: number) {
 
 const MOCK_CA_PEM =
   '-----BEGIN CERTIFICATE-----\nMIICVDCCAfugAwIBAgIRANG4XVNodQYPd8VwgkqF++EwCgYIKoZIzj0EAwIwMTES\nMBAGA1UEChMJS1ZNIFJpZ2VsMRswGQYDVQQDExJLVk0gUmlnZWwga3ZtLThmYmYw\nHhcNMjYxMjAxMTkzODM1WhcNMzYxMTI4MjAzODM1WjAxMRIwEAYDVQQKEwlLVk0g\nUmlnZWwxGzAZBgNVBAMTEktWTSBSaWdlbCBrdm0tOGZiZjBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABCiIkDUPYfoi8M1e4x12QpKmUTMZ9hRIhkAeZpaa7/Uw9mnr\ncuANcfOev3/QoZvezMlDiI3M3s6jV5XNFjn2F1mjgfMwgfAwDgYDVR0PAQH/BAQD\nAgEGMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFBq9hijj7ceUXkDG39q3\nsX8UkhxfMIGqBgNVHR4BAf8EgZ8wgZyggZkwB4IFbG9jYWwwCocICgAAAP8AAAAw\nCocIrBAAAP/wAAAwCocIwKgAAP//AAAwCocIZEAAAP/AAAAwCocIqf4AAP//AAAw\nCocIfwAAAP8AAAAwIocg/AAAAAAAAAAAAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAw\nIocg/oAAAAAAAAAAAAAAAAAAAP/AAAAAAAAAAAAAAAAAAAAwCgYIKoZIzj0EAwID\nRwAwRAIgV5RpipzsERR2apqlFZGXNl4cR8bxAmOqfutiFUcypqcCIDily12Q9K3L\nihI4IKSdId2txT+807WYbRylJziWCSCA\n-----END CERTIFICATE-----\n';
+
+const MOCK_MAC_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBm3Xk7qTzR0VhJ4eYp2LcN8wA6uFgD1sH9oK5iMvE2t kvm-rigel';
+let macUser = 'emm';
+const servicesActifs: Record<string, boolean> = { gardien: true };
+
+const appsSimulees = [
+  {
+    directory: 'gardien',
+    manifest: {
+      app_id: 'dev.rigel.gardien',
+      name: 'Mac Watch',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Watches the Mac on the cable every minute: unreachable, restarted, low battery. Each change goes to the KVM log.',
+      rigel: { types: ['service', 'ecran'], permissions: ['mac_ssh'], service: 'service.py' }
+    },
+    tools: [] as string[]
+  },
+  {
+    directory: 'etat-boitier',
+    manifest: {
+      app_id: 'dev.rigel.etat_boitier',
+      name: 'Device Status',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Temperature, processor, memory, storage, address and uptime of the KVM, on the screen, on a web page and for the AI.',
+      rigel: {
+        types: ['ecran', 'outils_ia', 'web'],
+        permissions: [],
+        outils_ia: 'outils.json',
+        web: 'web'
+      }
+    },
+    tools: ['etat']
+  },
+  {
+    directory: 'hello-world',
+    manifest: {
+      app_id: 'com.example.hello_world',
+      name: 'Hello World',
+      creator: 'Sipeed',
+      create_time: '2026-07-30',
+      version: '1.1.0',
+      desc: 'A minimal NanoKVM App.'
+    },
+    tools: [] as string[]
+  }
+];
+
+function appsRigel() {
+  return appsSimulees.map(({ directory, manifest, tools }) => {
+    const r = (manifest as { rigel?: { types: string[]; permissions: string[] } }).rigel;
+    const service = r?.types.includes('service');
+    const actif = !!servicesActifs[directory];
+    return {
+      id: directory,
+      app_id: manifest.app_id,
+      name: manifest.name,
+      version: manifest.version,
+      desc: manifest.desc,
+      rigel: !!r,
+      types: r?.types ?? [],
+      permissions: r?.permissions ?? [],
+      enforced: (r?.permissions ?? []).filter((p) =>
+        ['mac_ssh', 'ecran_mac', 'clavier_souris'].includes(p)
+      ),
+      service: service ? { state: actif ? 'running' : 'off', restarts: 0 } : undefined,
+      enabled: actif,
+      tools,
+      web: r?.types.includes('web') ? `/rigel-apps/${directory}/` : undefined
+    };
+  });
+}

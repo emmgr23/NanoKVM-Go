@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"time"
 
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
+	"NanoKVM-Server/service/ai"
 	"NanoKVM-Server/service/application"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/extensions/tailscale"
@@ -52,6 +54,7 @@ func rigelRouter(r *gin.Engine) {
 
 	api.POST("/device", service.Appareil)                // {id} : signal de présence de KVM Remote
 	api.POST("/devices/register", service.Associer)      // {name, type} -> {id, key}
+	api.GET("/host", service.HoteAPI)                    // ordinateur branché en USB (sonde)
 	api.GET("/devices", service.Appareils)               // fiches des appareils associés
 	api.POST("/devices/forget", service.OublierAppareil) // {id}
 
@@ -143,4 +146,52 @@ func rigelRouter(r *gin.Engine) {
 	// Sonde de l'ordinateur branché sur le lien USB (02/12, mesure) : ce
 	// qu'il dit de lui (bail DHCP, Bonjour) va dans le journal, source « hote ».
 	go rigel.SurveillerHote(context.Background(), rigel.DefaultDir)
+
+	// Applications Rigel (B7) : pont des applications, lien SSH vers le Mac,
+	// services en arrière-plan, outils IA, pages web.
+	applis := rigel.DemarrerApplis(context.Background(), rigel.DefaultDir)
+	branchePontApplis(applis.Pont)
+	api.GET("/apps", applis.Liste)
+	api.POST("/apps/service", applis.ActiverService) // {id, enabled}
+	api.POST("/apps/call", applis.Appeler)           // {id, tool, arguments}
+	api.GET("/mac", applis.EtatMac)                  // clé du boîtier, utilisateur, empreinte
+	api.POST("/mac", applis.RegleMac)                // {user}
+	api.POST("/mac/test", applis.TesterMac)
+	api.POST("/mac/forget-host", applis.OublierMac)
+	r.Group("/rigel-apps").Use(middleware.CheckToken()).GET("/:id/*chemin", applis.Web)
+	ai.RigelAppTools = func() []ai.RigelAppTool {
+		var out []ai.RigelAppTool
+		for _, o := range rigel.ListerOutils(applis.Racine) {
+			out = append(out, ai.RigelAppTool{Name: o.NomComplet, Description: o.Description, InputSchema: o.Schema})
+		}
+		return out
+	}
+	ai.RigelCallAppTool = func(ctx context.Context, name string, arguments json.RawMessage) (json.RawMessage, error) {
+		rigel.NoterJournal(rigel.DefaultDir, "applis", "info", "AI called app tool "+name)
+		return rigel.AppelerOutil(ctx, applis.Racine, applis.Pont, name, arguments)
+	}
+}
+
+// branchePontApplis : image, clavier du MCP de Sipeed (paquet ai) pour les
+// applications qui les déclarent. Mêmes délais que les outils du MCP : 30 ms
+// entre deux touches tapées, 50 ms d'appui pour un raccourci (mcp.go).
+func branchePontApplis(p *rigel.Pont) {
+	remote := ai.NewRemote()
+	p.Capture = func(ctx context.Context) ([]byte, error) {
+		h, jpeg, err := ai.CaptureSnapshotContext(ctx, ai.SnapshotRequest{Quality: 80})
+		if err != nil {
+			return nil, err
+		}
+		if !h.OK {
+			return nil, fmt.Errorf("capture failed: %s", h.Message)
+		}
+		return jpeg, nil
+	}
+	p.Taper = func(texte string) error {
+		_, err := remote.TypeText(texte, 30*time.Millisecond)
+		return err
+	}
+	p.Touches = func(touches []string) error {
+		return remote.PressKeys(touches, 50*time.Millisecond)
+	}
 }

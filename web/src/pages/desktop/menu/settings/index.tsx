@@ -9,6 +9,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CircleArrowUpIcon,
+  LaptopIcon,
   MonitorIcon,
   NetworkIcon,
   PackageIcon,
@@ -48,6 +49,7 @@ import { Apps } from './apps';
 import { Device } from './device';
 import { Devices } from './devices';
 import { Journal } from './journal';
+import { Mac } from './mac';
 import { RemoteNetwork } from './remote-network';
 import { Screen } from './screen';
 import { Update } from './update';
@@ -120,6 +122,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       icon: <TabletSmartphoneIcon size={22} strokeWidth={1.6} />,
       component: <Devices />
     },
+    { id: 'mac', icon: <LaptopIcon size={22} strokeWidth={1.6} />, component: <Mac /> },
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
@@ -213,7 +216,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     ids: SettingTab[];
   }> = [
     { id: 'general', ids: ['about', 'appearance', 'screen', 'device'] },
-    { id: 'connection', ids: ['remoteNetwork', 'devices'] },
+    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac'] },
     { id: 'tools', ids: ['ai', 'apps'] },
     { id: 'system', ids: ['update', 'journal', 'account'] }
   ];

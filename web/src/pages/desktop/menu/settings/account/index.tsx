@@ -8,6 +8,7 @@ import * as api from '@/api/auth.ts';
 import { expireAuthSession } from '@/lib/auth-session.ts';
 import { feedback } from '@/lib/feedback.tsx';
 import { useAuthRateLimit } from '@/hooks/useAuthRateLimit.ts';
+import { PageHeader } from '@/components/rigel/page.tsx';
 
 import { Logout } from './logout.tsx';
 import { SensitiveActionModal } from './sensitive-action-modal.tsx';
@@ -602,8 +603,7 @@ export const Account = () => {
 
   return (
     <>
-      <div className="text-base font-bold">{t('settings.account.title')}</div>
-      <Divider className="opacity-50" />
+      <PageHeader tab="account" />
 
       <div className="flex flex-col space-y-5">
         <AccountSettingRow label={t('settings.account.webAccount')}>

@@ -272,6 +272,8 @@ func (c *mcpController) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Do not include backend errors: they may contain socket or process detail.
 		log.Debug("Memory Fabric tools unavailable on authenticated MCP endpoint")
 	}
+	// Rigel : outils des applications (rigel_tools.go).
+	c.reconcileRigelApps()
 	c.handler.ServeHTTP(w, r)
 }
 

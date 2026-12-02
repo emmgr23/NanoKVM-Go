@@ -13,7 +13,15 @@ import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/apps.ts';
 import type { AppInfo, AppServer, CatalogApp } from '@/api/apps.ts';
+import { getRigelApps, setAppService, type RigelApp } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
+import {
+  AppPermissions,
+  AppService,
+  AppTypes,
+  AppWebLink
+} from '@/components/rigel/app-badges.tsx';
+import { PageHeader } from '@/components/rigel/page.tsx';
 
 import { requiresLargeAppUploadConfirmation } from './upload-confirmation.ts';
 
@@ -46,6 +54,34 @@ export const Apps = () => {
   const [installing, setInstalling] = useState(false);
   const [cancellingInstall, setCancellingInstall] = useState(false);
   const [installLog, setInstallLog] = useState('');
+  // Applications vues par Rigel : types, permissions, service, page web.
+  const [rigelApps, setRigelApps] = useState<Record<string, RigelApp>>({});
+  const [serviceBusy, setServiceBusy] = useState('');
+
+  const refreshRigel = useCallback(async () => {
+    try {
+      const rsp = await getRigelApps();
+      if (rsp.code !== 0) return;
+      const map: Record<string, RigelApp> = {};
+      for (const app of (rsp.data?.apps ?? []) as RigelApp[]) map[app.id] = app;
+      setRigelApps(map);
+    } catch {
+      // ancien serveur sans /api/rigel/apps : la page reste celle de Sipeed
+    }
+  }, []);
+
+  // Le superviseur relit la liste toutes les 5 s : l'état est relu après 6 s.
+  const toggleService = async (id: string, enabled: boolean) => {
+    setServiceBusy(id);
+    try {
+      const rsp = await setAppService(id, enabled);
+      if (rsp.code !== 0) feedback.error(rsp.msg);
+      await refreshRigel();
+      window.setTimeout(() => void refreshRigel(), 6000);
+    } finally {
+      setServiceBusy('');
+    }
+  };
 
   const fail = useCallback(
     (rsp: any, fallback = t('settings.apps.operationFailed')) => {
@@ -58,7 +94,8 @@ export const Apps = () => {
     const rsp = await api.listApps();
     if (rsp.code === 0) setInstalled(rsp.data ?? []);
     else fail(rsp);
-  }, [fail]);
+    void refreshRigel();
+  }, [fail, refreshRigel]);
 
   useEffect(() => {
     void refreshInstalled();
@@ -253,6 +290,35 @@ export const Apps = () => {
     await refreshStores();
   };
 
+  // Bloc Rigel d'une carte : types, permissions, service, lien de la page.
+  // Pour une application du catalogue (pas encore installée), la section
+  // rigel du manifeste suffit ; installée, l'état vient du serveur.
+  const rigelBlock = (app: AppInfo, remoteServer?: string) => {
+    const info = remoteServer ? undefined : rigelApps[app.directory];
+    const types = info?.types ?? app.manifest.rigel?.types;
+    const permissions = info?.permissions ?? app.manifest.rigel?.permissions;
+    if (!types?.length && !info?.error) return null;
+    return (
+      <div className="mt-3 space-y-2.5">
+        <AppTypes types={types} />
+        <AppPermissions permissions={permissions} />
+        {info?.error && (
+          <div className="text-[12px] text-red-400">
+            {t('settings.rigelApps.invalid')}: {info.error}
+          </div>
+        )}
+        {info && (
+          <AppService
+            app={info}
+            busy={serviceBusy === info.id}
+            onToggle={(enabled) => void toggleService(info.id, enabled)}
+          />
+        )}
+        <AppWebLink href={info?.web} />
+      </div>
+    );
+  };
+
   const appCard = (app: AppInfo, remoteServer?: string) => (
     <Card key={app.manifest.app_id} size="small" className="border-neutral-700 bg-neutral-800/60">
       <div className="flex items-start justify-between gap-3">
@@ -270,6 +336,7 @@ export const Apps = () => {
               <Tag color="orange">{t('settings.apps.installScripts')}</Tag>
             )}
           </div>
+          {rigelBlock(app, remoteServer)}
         </div>
         <div className="flex shrink-0 gap-1">
           {remoteServer ? (
@@ -389,7 +456,7 @@ export const Apps = () => {
   return (
     <Spin spinning={loading}>
       {modalContextHolder}
-      <div className="text-base font-bold">{t('settings.apps.title')}</div>
+      <PageHeader tab="apps" />
       <Tabs
         onChange={(key) => {
           if (key === 'store') void refreshStores();
@@ -414,6 +481,12 @@ export const Apps = () => {
               {t('settings.apps.appId')}
             </label>
             <Input className={inputClass} value={pending.app.manifest.app_id} disabled />
+            {pending.source !== 'edit' && pending.app.manifest.rigel?.types?.length ? (
+              <div className="mt-4 space-y-2.5">
+                <AppTypes types={pending.app.manifest.rigel.types} />
+                <AppPermissions permissions={pending.app.manifest.rigel.permissions} />
+              </div>
+            ) : null}
             {Object.keys(pending.app.manifest.env ?? {}).length > 0 && (
               <div className="mt-4 text-sm font-medium">{t('settings.apps.environment')}</div>
             )}

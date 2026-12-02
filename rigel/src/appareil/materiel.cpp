@@ -16,6 +16,7 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include <vector>
 
 namespace materiel {
 
@@ -537,6 +538,14 @@ Etat lire()
 	e.hdmi = hdmi_lire("/proc/lt7911_info", e.hdmi_statut);
 	e.usb = usb_lire("/sys/kernel/config/usb_gadget/g0", "/sys/class/udc");
 	e.distance = distance_lire("/run/rigel/tailscale");
+	// Une ligne de 4 x 64 octets au plus (noms DNS de 63 octets) plus les
+	// deux champs affichés : 512 suffit.
+	if (FILE *f = std::fopen("/run/rigel/hote", "r")) {
+		char ligne[512] = {};
+		if (std::fgets(ligne, sizeof ligne, f))
+			hote_depuis(ligne, e.machine, e.machine_systeme);
+		std::fclose(f);
+	}
 	// SSH : ssh.service ou ssh.socket actif (les deux noms du serveur de
 	// Sipeed, service/vm/ssh.go). « systemctl is-active » sort 0 si l'un l'est.
 	const int rc = std::system("systemctl is-active --quiet ssh.service ssh.socket 2>/dev/null");
@@ -552,9 +561,36 @@ Etat lire()
 	return e;
 }
 
+bool hote_depuis(const std::string &contenu, std::string &nom, std::string &systeme)
+{
+	nom.clear();
+	systeme.clear();
+	std::string ligne = contenu.substr(0, contenu.find('\n'));
+	std::vector<std::string> champs;
+	size_t debut = 0;
+	for (;;) {
+		const size_t tab = ligne.find('\t', debut);
+		champs.push_back(ligne.substr(debut, tab == std::string::npos ? std::string::npos : tab - debut));
+		if (tab == std::string::npos)
+			break;
+		debut = tab + 1;
+	}
+	// 6 champs depuis le 02/12 ; 4 dans le build 25 (mesure seulement).
+	if (champs.size() < 6 || champs[4].empty())
+		return false;
+	// 32 octets au plus : la carte de l'accueil a 218 px pour le nom.
+	nom = champs[4].substr(0, 32);
+	systeme = champs[5].substr(0, 16);
+	return true;
+}
+
 Donnees donnees(const Etat &e)
 {
 	Donnees d { "", "", e.ip.c_str(), "", e.ssid.c_str(), "", false };
+	if (e.usb.hote && !e.machine.empty()) {
+		d.machine = e.machine.c_str();
+		d.systeme = e.machine_systeme.c_str();
+	}
 	d.appareil = e.appareil.c_str();
 	return d;
 }

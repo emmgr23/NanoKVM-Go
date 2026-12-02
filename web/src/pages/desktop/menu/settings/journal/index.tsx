@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Divider, Input, Select } from 'antd';
+import { Input, Select } from 'antd';
 import clsx from 'clsx';
 import { CopyIcon, DownloadIcon, EraserIcon, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
 import type { JournalEntry } from '@/api/rigel.ts';
+import { PageHeader } from '@/components/rigel/page.tsx';
 
 // Journal du boîtier : Live (ce qui arrive depuis l'ouverture ou le dernier
 // Effacer), Aujourd'hui, et les 5 jours d'avant gardés par Rigel. Effacer
@@ -284,13 +285,14 @@ export const Journal = () => {
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <div className="text-base font-bold">{t('settings.journal.title')}</div>
-        <div className="text-xs text-neutral-500">
-          {t('settings.journal.count', { count: shown.length })}
-        </div>
-      </div>
-      <Divider className="opacity-50" />
+      <PageHeader
+        tab="journal"
+        extra={
+          <div className="shrink-0 text-xs text-neutral-500">
+            {t('settings.journal.count', { count: shown.length })}
+          </div>
+        }
+      />
 
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {chip('live', t('settings.journal.live'))}
