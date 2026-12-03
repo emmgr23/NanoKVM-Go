@@ -267,6 +267,8 @@ func rigelRouter(r *gin.Engine) {
 		}
 		rigel.DefaultActivite.CompterEntree(r.Kind, r.Error)
 	})
+	rigel.DefaultActivite.Charger()
+	rigel.DefaultActivite.NoterDemarrage()
 	go rigel.DefaultActivite.Boucle(func() (int, int, int) {
 		ecran := common.GetScreen()
 		return int(ecran.Width), int(ecran.Height), ecran.RealFPS

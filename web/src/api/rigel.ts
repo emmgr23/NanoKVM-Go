@@ -42,6 +42,11 @@ export function getActivity(since = 0, limit = 0) {
   return http.get('/api/rigel/activity', { since, limit });
 }
 
+// Tout le fichier d'activité d'un jour, gardé sur le boîtier (3 jours).
+export function getActivityDay(day: string) {
+  return http.get('/api/rigel/activity', { day });
+}
+
 // Appareils associés à KVM Remote par le QR code de l'écran (service/rigel/registre.go).
 export type PairedDevice = {
   id: string;

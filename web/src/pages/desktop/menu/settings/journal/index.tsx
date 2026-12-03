@@ -107,7 +107,8 @@ export const Journal = () => {
     });
   }, []);
 
-  // Un jour entier : le fichier de Rigel par tranches, puis journald, fusionnés.
+  // Un jour entier : le fichier de Rigel par tranches, journald et l'activité
+  // du serveur, fusionnés.
   const loadDay = useCallback(async (day: string) => {
     setError(false);
     setEntries([]);
@@ -123,6 +124,10 @@ export const Journal = () => {
       }
       const sys = await api.getSystemJournal(day, '', 5000);
       if (sys.code === 0) all.push(...(sys.data.entries as JournalEntry[]));
+      // Activité du serveur gardée sur le boîtier (03/12) : requêtes, entrées,
+      // état toutes les 6 s, y compris avant un redémarrage.
+      const act = await api.getActivityDay(day).catch(() => null);
+      if (act && act.code === 0) all.push(...(act.data.entries as JournalEntry[]));
       all.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
       setEntries(all);
     } catch {

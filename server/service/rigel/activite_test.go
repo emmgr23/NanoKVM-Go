@@ -103,3 +103,64 @@ func TestActiviteCheminsMuets(t *testing.T) {
 		t.Fatal("chemins muets")
 	}
 }
+
+// L'activité est écrite sur le boîtier et revient en mémoire au redémarrage
+// (03/12 : 26 minutes perdues quand le boîtier s'est éteint).
+func TestActiviteFichierSurvitAuRedemarrage(t *testing.T) {
+	a, _, h := activiteDeTest(t)
+	a.Dossier = filepath.Join(t.TempDir(), "activite")
+	for i := 0; i < 250; i++ {
+		a.Noter("etat", "debug", "battement")
+	}
+	a.Noter("http", "info", "GET /api/vm/info 200")
+	b := NouvelleActivite(a.Journal)
+	b.Dossier = a.Dossier
+	b.maintenant = func() time.Time { return *h }
+	b.Charger()
+	l, suivant := b.Depuis(0, 0)
+	if len(l) != activiteAmorce || l[len(l)-1].Msg != "GET /api/vm/info 200" || suivant != activiteAmorce {
+		t.Fatalf("rechargé %d lignes (suivant %d), dernière %+v", len(l), suivant, l[len(l)-1])
+	}
+	jour := lireActivite(filepath.Join(a.Dossier, h.Format("2006-01-02")+".jsonl"), 20000)
+	if len(jour) != 251 {
+		t.Fatalf("fichier du jour : %d lignes, 251 attendues", len(jour))
+	}
+}
+
+// Les fichiers de plus de 3 jours sont effacés au changement de jour.
+func TestActivitePurge(t *testing.T) {
+	a, _, h := activiteDeTest(t)
+	a.Dossier = t.TempDir()
+	vieux := filepath.Join(a.Dossier, h.AddDate(0, 0, -4).Format("2006-01-02")+".jsonl")
+	recent := filepath.Join(a.Dossier, h.AddDate(0, 0, -2).Format("2006-01-02")+".jsonl")
+	os.WriteFile(vieux, []byte("{}\n"), 0o644)
+	os.WriteFile(recent, []byte("{}\n"), 0o644)
+	a.Noter("etat", "debug", "x")
+	if _, err := os.Stat(vieux); err == nil {
+		t.Fatal("fichier de 4 jours gardé")
+	}
+	if _, err := os.Stat(recent); err != nil {
+		t.Fatal("fichier de 2 jours effacé")
+	}
+}
+
+// Débrancher et rebrancher le câble USB est noté dans le journal.
+func TestActiviteUSB(t *testing.T) {
+	a, dir, _ := activiteDeTest(t)
+	sys := t.TempDir()
+	os.MkdirAll(filepath.Join(sys, "4340000.usb"), 0o755)
+	etat := filepath.Join(sys, "4340000.usb", "state")
+	ancien := MotifUDC
+	MotifUDC = filepath.Join(sys, "*", "state")
+	defer func() { MotifUDC = ancien }()
+	vus := map[string]string{}
+	os.WriteFile(etat, []byte("configured\n"), 0o644)
+	a.suivreUSB(vus)
+	a.suivreUSB(vus)
+	os.WriteFile(etat, []byte("not attached\n"), 0o644)
+	a.suivreUSB(vus)
+	f := lignesFichier(t, dir)
+	if len(f) != 2 || !strings.Contains(f[1], `configured -\u003e not attached`) || !strings.Contains(f[1], `"lvl":"warn"`) {
+		t.Fatalf("journal USB : %v", f)
+	}
+}

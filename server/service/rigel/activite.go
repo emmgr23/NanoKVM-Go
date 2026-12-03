@@ -5,16 +5,22 @@ package rigel
 //
 // Le fichier du jour ne reçoit que les événements rares, et il est plafonné à
 // 2 Mo par jour : on ne peut pas y écrire chaque requête. L'activité continue
-// (requêtes HTTP, clavier et souris, état du boîtier toutes les 5 s) va donc
-// dans une mémoire tournante de 4000 lignes, que le Live interroge chaque
-// seconde. Les avertissements et les erreurs vont dans le fichier du jour à la
-// place (le Live les reçoit par là, sans doublon), pour rester dans
-// « Aujourd'hui ».
+// (requêtes HTTP, clavier et souris, état du boîtier toutes les 6 s) va dans
+// une mémoire tournante de 4000 lignes, que le Live interroge chaque seconde,
+// et dans son propre fichier sur le boîtier (/var/lib/rigel/activite, un par
+// jour, 20 Mo au plus, 3 jours gardés). Le fichier est la mémoire qui survit :
+// le 03/12, débrancher le boîtier du Mac l'a éteint, et 26 minutes d'activité
+// gardées seulement en mémoire ont disparu. Au démarrage, la mémoire repart
+// des 200 dernières lignes du fichier. Les avertissements et les erreurs vont
+// dans le fichier du journal à la place (le Live les reçoit par là, sans
+// doublon), pour rester dans « Aujourd'hui ».
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,11 +51,21 @@ const (
 	// fois par minute : une page déconnectée qui interroge chaque seconde en
 	// 401 remplirait sinon les 2 Mo du jour en quelques heures.
 	activiteRepetition = time.Minute
+	// Fichier d'activité : 20 Mo par jour. Une ligne fait environ 100 octets
+	// et la page web ouverte en produit jusqu'à 5 par seconde, soit 1,8 Mo
+	// par heure : 20 Mo couvrent 11 h de page ouverte. 3 jours gardés, 60 Mo
+	// au plus sur la carte.
+	activiteMaxJour   = 20 << 20
+	activiteJoursGard = 3
 )
+
+// DossierActivite : où le serveur écrit l'activité sur le boîtier.
+const DossierActivite = "/var/lib/rigel/activite"
 
 // Activite : la mémoire tournante et ce qu'il faut pour la remplir.
 type Activite struct {
 	Journal string // dossier du journal de Rigel, pour les avertissements
+	Dossier string // dossier des fichiers d'activité ("" : mémoire seule)
 
 	mu         sync.Mutex
 	lignes     []EntreeActivite
@@ -59,10 +75,19 @@ type Activite struct {
 	entrees    map[string]int       // entrées clavier/souris par genre, depuis le dernier bilan
 	erreurE    int
 	maintenant func() time.Time
+
+	fichier       *os.File
+	jourFichier   string
+	tailleFichier int64
+	plein         bool
 }
 
 // DefaultActivite : celle du serveur.
-var DefaultActivite = NouvelleActivite(DefaultDir)
+var DefaultActivite = func() *Activite {
+	a := NouvelleActivite(DefaultDir)
+	a.Dossier = DossierActivite
+	return a
+}()
 
 func NouvelleActivite(journal string) *Activite {
 	return &Activite{Journal: journal, vus: map[string]time.Time{}, entrees: map[string]int{}, maintenant: time.Now}
@@ -95,12 +120,146 @@ func (a *Activite) noterCle(cle, src, niveau, msg string) {
 	defer a.mu.Unlock()
 	a.seq++
 	e := EntreeActivite{Seq: a.seq, T: t.Format("2006-01-02T15:04:05.000-07:00"), Src: src, Lvl: niveau, Msg: msg}
+	a.ecrireFichier(t, e)
+	a.ajouterMemoire(e)
+}
+
+// ajouterMemoire : à appeler avec a.mu tenu.
+func (a *Activite) ajouterMemoire(e EntreeActivite) {
 	if len(a.lignes) < activiteCapacite {
 		a.lignes = append(a.lignes, e)
 		return
 	}
 	a.lignes[a.debut] = e
 	a.debut = (a.debut + 1) % activiteCapacite
+}
+
+// ecrireFichier ajoute la ligne au fichier du jour (a.mu tenu). Écriture
+// directe, sans tampon : une coupure de courant ne perd que la ligne en cours.
+func (a *Activite) ecrireFichier(t time.Time, e EntreeActivite) {
+	if a.Dossier == "" {
+		return
+	}
+	jour := t.Format("2006-01-02")
+	if jour != a.jourFichier || a.fichier == nil {
+		if a.fichier != nil {
+			a.fichier.Close()
+			a.fichier = nil
+		}
+		a.jourFichier = jour
+		a.plein = false
+		if os.MkdirAll(a.Dossier, 0o755) != nil {
+			return
+		}
+		f, err := os.OpenFile(filepath.Join(a.Dossier, jour+".jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+		if err != nil {
+			return
+		}
+		a.fichier = f
+		a.tailleFichier = 0
+		if info, err := f.Stat(); err == nil {
+			a.tailleFichier = info.Size()
+		}
+		a.purger(t)
+	}
+	if a.plein {
+		return
+	}
+	ligne, err := json.Marshal(struct {
+		T   string `json:"t"`
+		Src string `json:"src"`
+		Lvl string `json:"lvl"`
+		Msg string `json:"msg"`
+	}{e.T, e.Src, e.Lvl, e.Msg})
+	if err != nil {
+		return
+	}
+	if a.tailleFichier+int64(len(ligne))+1 > activiteMaxJour {
+		a.plein = true
+		NoterJournal(a.Journal, "activite", "warn", "activity file full for today (20 MB): the rest stays in memory only")
+		return
+	}
+	if n, err := a.fichier.Write(append(ligne, '\n')); err == nil {
+		a.tailleFichier += int64(n)
+	}
+}
+
+// purger efface les fichiers d'activité de plus de 3 jours.
+func (a *Activite) purger(t time.Time) {
+	limite := t.AddDate(0, 0, -activiteJoursGard).Format("2006-01-02")
+	noms, _ := os.ReadDir(a.Dossier)
+	for _, n := range noms {
+		nom := strings.TrimSuffix(n.Name(), ".jsonl")
+		if ValidDay(nom) && nom < limite {
+			os.Remove(filepath.Join(a.Dossier, n.Name()))
+		}
+	}
+}
+
+// Charger remet en mémoire les 200 dernières lignes du fichier du jour, pour
+// que le Live montre ce qui s'est passé avant un redémarrage.
+func (a *Activite) Charger() {
+	if a.Dossier == "" {
+		return
+	}
+	lignes := lireActivite(filepath.Join(a.Dossier, a.maintenant().Format("2006-01-02")+".jsonl"), activiteAmorce)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, e := range lignes {
+		a.seq++
+		e.Seq = a.seq
+		a.ajouterMemoire(e)
+	}
+}
+
+// lireActivite rend les max dernières lignes d'un fichier d'activité.
+func lireActivite(chemin string, max int) []EntreeActivite {
+	f, err := os.Open(chemin)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	sortie := []EntreeActivite{}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 64*1024), maxLine)
+	for sc.Scan() {
+		var e EntreeActivite
+		if json.Unmarshal(sc.Bytes(), &e) != nil || e.T == "" {
+			continue
+		}
+		sortie = append(sortie, e)
+		if len(sortie) > 2*max {
+			sortie = append([]EntreeActivite(nil), sortie[len(sortie)-max:]...)
+		}
+	}
+	if len(sortie) > max {
+		sortie = sortie[len(sortie)-max:]
+	}
+	return sortie
+}
+
+// NoterDemarrage : une ligne au journal (donc dans « Aujourd'hui ») quand le
+// serveur démarre, avec le temps depuis l'allumage du boîtier. Moins de 3 min :
+// le boîtier vient de s'allumer (câble rebranché, coupure de courant).
+func (a *Activite) NoterDemarrage() {
+	b, err := os.ReadFile("/proc/uptime")
+	if err != nil {
+		return
+	}
+	champs := strings.Fields(string(b))
+	if len(champs) == 0 {
+		return
+	}
+	sec, err := strconv.ParseFloat(champs[0], 64)
+	if err != nil {
+		return
+	}
+	duree := time.Duration(sec) * time.Second
+	if duree < 3*time.Minute {
+		NoterJournal(a.Journal, "demarrage", "warn", fmt.Sprintf("box powered on %s ago (power cut or cable plugged back): server started", duree))
+	} else {
+		NoterJournal(a.Journal, "demarrage", "info", fmt.Sprintf("server started, box up for %s", duree.Round(time.Minute)))
+	}
 }
 
 // Depuis rend les lignes après le numéro depuis (0 : les 200 dernières) et le
@@ -242,6 +401,8 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 	defer t2.Stop()
 	tours := 0
 	ancien := ""
+	usb := map[string]string{}
+	alim := map[string]string{}
 	for {
 		select {
 		case <-arret:
@@ -249,6 +410,8 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 		case <-t2.C:
 		}
 		a.bilanEntrees()
+		a.suivreUSB(usb)
+		a.suivreAlimentation(alim)
 		tours++
 		if tours%3 != 0 { // toutes les 6 s environ (3 tours de 2 s)
 			continue
@@ -277,10 +440,91 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 	}
 }
 
+// MotifUDC : état du lien USB avec l'ordinateur, côté gadget (noyau Linux :
+// « configured » branché et reconnu, « not attached » débranché,
+// « suspended » ordinateur en veille).
+var MotifUDC = "/sys/class/udc/*/state"
+
+// suivreUSB note chaque changement d'état du lien USB dans le journal (il reste
+// dans « Aujourd'hui ») : débrancher le Mac, brancher un iPhone, la veille.
+func (a *Activite) suivreUSB(avant map[string]string) {
+	chemins, _ := filepath.Glob(MotifUDC)
+	for _, c := range chemins {
+		b, err := os.ReadFile(c)
+		if err != nil {
+			continue
+		}
+		etat := strings.TrimSpace(string(b))
+		ancien, vu := avant[c]
+		avant[c] = etat
+		if vu && ancien == etat {
+			continue
+		}
+		niveau := "info"
+		if etat == "not attached" {
+			niveau = "warn"
+		}
+		nom := filepath.Base(filepath.Dir(c))
+		if vu {
+			NoterJournal(a.Journal, "usb", niveau, fmt.Sprintf("USB link to the computer (%s): %s -> %s", nom, ancien, etat))
+		} else {
+			NoterJournal(a.Journal, "usb", "info", fmt.Sprintf("USB link to the computer (%s): %s", nom, etat))
+		}
+	}
+}
+
+// MotifAlimentation : sources d'alimentation vues par le noyau (batterie,
+// secteur, USB), si le boîtier en déclare.
+var MotifAlimentation = "/sys/class/power_supply/*"
+
+// suivreAlimentation note les changements de branchement et d'état de charge,
+// et la batterie par paliers de 10 %.
+func (a *Activite) suivreAlimentation(avant map[string]string) {
+	dossiers, _ := filepath.Glob(MotifAlimentation)
+	for _, d := range dossiers {
+		lire := func(n string) string {
+			b, err := os.ReadFile(filepath.Join(d, n))
+			if err != nil {
+				return ""
+			}
+			return strings.TrimSpace(string(b))
+		}
+		parts := []string{}
+		if v := lire("online"); v != "" {
+			parts = append(parts, "online "+v)
+		}
+		if v := lire("status"); v != "" {
+			parts = append(parts, v)
+		}
+		if v := lire("capacity"); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				parts = append(parts, fmt.Sprintf("battery about %d %%", n/10*10))
+			}
+		}
+		if len(parts) == 0 {
+			continue
+		}
+		etat := strings.Join(parts, ", ")
+		ancien, vu := avant[d]
+		avant[d] = etat
+		if vu && ancien == etat {
+			continue
+		}
+		NoterJournal(a.Journal, "alimentation", "info", fmt.Sprintf("power %s: %s", filepath.Base(d), etat))
+	}
+}
+
 // etatSysteme : charge, mémoire, température et Wi-Fi, lus dans /proc et /sys.
 // Ce qui manque est simplement omis.
 func etatSysteme() []string {
 	parts := []string{}
+	if b, err := os.ReadFile("/proc/uptime"); err == nil {
+		if f := strings.Fields(string(b)); len(f) > 0 {
+			if v, err := strconv.ParseFloat(f[0], 64); err == nil {
+				parts = append(parts, "up "+(time.Duration(v)*time.Second).String())
+			}
+		}
+	}
 	if b, err := os.ReadFile("/proc/loadavg"); err == nil {
 		if f := strings.Fields(string(b)); len(f) > 0 {
 			parts = append(parts, "load "+f[0])
@@ -333,7 +577,18 @@ func lireMemoire() (total, dispo int) {
 }
 
 // HandlerActivite : GET /api/rigel/activity?since=N&limit=M.
+// Avec day=AAAA-MM-JJ : tout le fichier d'activité de ce jour (20 000 lignes
+// au plus, les dernières), pour les vues Aujourd'hui et les jours d'avant.
 func (a *Activite) HandlerActivite(c *gin.Context) {
+	if jour := c.Query("day"); jour != "" {
+		var rsp proto.Response
+		if !ValidDay(jour) || a.Dossier == "" {
+			rsp.OkRspWithData(c, gin.H{"entries": []EntreeActivite{}, "next": 0})
+			return
+		}
+		rsp.OkRspWithData(c, gin.H{"entries": lireActivite(filepath.Join(a.Dossier, jour+".jsonl"), 20000), "next": 0})
+		return
+	}
 	depuis, _ := strconv.ParseUint(c.Query("since"), 10, 64)
 	limite, _ := strconv.Atoi(c.Query("limit"))
 	lignes, suivant := a.Depuis(depuis, limite)
