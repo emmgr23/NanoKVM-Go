@@ -66,7 +66,8 @@ export type RigelKvmMessages = Record<
   | 'fileSend'
   | 'fileSent'
   | 'desktopFiles'
-  | 'clipNeedsLink',
+  | 'clipNeedsLink'
+  | 'loopWarning',
   string
 >;
 
@@ -138,7 +139,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Send a file to the Mac desktop',
     fileSent: 'Sent to the desktop:',
     desktopFiles: 'Mac desktop',
-    clipNeedsLink: 'Set up the Mac link above first (steps 1 to 3, then Test).'
+    clipNeedsLink: 'Set up the Mac link above first (steps 1 to 3, then Test).',
+    loopWarning:
+      'Mouse loop detected: this page seems to be open on the computer it controls. Control released. Press Esc twice to release it at any time.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -207,7 +210,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Envoyer un fichier sur le Bureau du Mac',
     fileSent: 'Envoyé sur le Bureau :',
     desktopFiles: 'Bureau du Mac',
-    clipNeedsLink: "Réglez d'abord le lien avec le Mac ci-dessus (étapes 1 à 3, puis Tester)."
+    clipNeedsLink: "Réglez d'abord le lien avec le Mac ci-dessus (étapes 1 à 3, puis Tester).",
+    loopWarning:
+      "Boucle de la souris détectée : cette page semble ouverte sur l'ordinateur qu'elle pilote. Pilotage relâché. Échap deux fois le relâche à tout moment."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -277,7 +282,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Enviar un archivo al escritorio del Mac',
     fileSent: 'Enviado al escritorio:',
     desktopFiles: 'Escritorio del Mac',
-    clipNeedsLink: 'Configura primero el enlace con el Mac arriba (pasos 1 a 3 y luego Probar).'
+    clipNeedsLink: 'Configura primero el enlace con el Mac arriba (pasos 1 a 3 y luego Probar).',
+    loopWarning:
+      'Bucle del ratón detectado: esta página parece abierta en el ordenador que controla. Control liberado. Pulsa Esc dos veces para liberarlo en cualquier momento.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -347,7 +354,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Datei auf den Mac-Schreibtisch senden',
     fileSent: 'Auf den Schreibtisch gesendet:',
     desktopFiles: 'Mac-Schreibtisch',
-    clipNeedsLink: 'Richte zuerst oben die Verbindung zum Mac ein (Schritte 1 bis 3, dann Testen).'
+    clipNeedsLink: 'Richte zuerst oben die Verbindung zum Mac ein (Schritte 1 bis 3, dann Testen).',
+    loopWarning:
+      'Mausschleife erkannt: Diese Seite scheint auf dem gesteuerten Computer geöffnet zu sein. Steuerung freigegeben. Zweimal Esc gibt sie jederzeit frei.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -418,7 +427,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSent: 'Inviato alla scrivania:',
     desktopFiles: 'Scrivania del Mac',
     clipNeedsLink:
-      'Configura prima il collegamento con il Mac qui sopra (passi da 1 a 3, poi Prova).'
+      'Configura prima il collegamento con il Mac qui sopra (passi da 1 a 3, poi Prova).',
+    loopWarning:
+      'Rilevato un loop del mouse: questa pagina sembra aperta sul computer che controlla. Controllo rilasciato. Premi Esc due volte per rilasciarlo in qualsiasi momento.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -488,7 +499,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Enviar um ficheiro para a secretária do Mac',
     fileSent: 'Enviado para a secretária:',
     desktopFiles: 'Secretária do Mac',
-    clipNeedsLink: 'Configure primeiro a ligação ao Mac acima (passos 1 a 3 e depois Testar).'
+    clipNeedsLink: 'Configure primeiro a ligação ao Mac acima (passos 1 a 3 e depois Testar).',
+    loopWarning:
+      'Ciclo do rato detetado: esta página parece aberta no computador que controla. Controlo libertado. Prima Esc duas vezes para o libertar a qualquer momento.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -558,7 +571,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Bestand naar het Mac-bureaublad sturen',
     fileSent: 'Naar het bureaublad gestuurd:',
     desktopFiles: 'Mac-bureaublad',
-    clipNeedsLink: 'Stel eerst hierboven de koppeling met de Mac in (stap 1 tot 3, dan Testen).'
+    clipNeedsLink: 'Stel eerst hierboven de koppeling met de Mac in (stap 1 tot 3, dan Testen).',
+    loopWarning:
+      'Muislus gedetecteerd: deze pagina lijkt open te staan op de computer die ze bestuurt. Besturing losgelaten. Twee keer Esc laat haar altijd los.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -627,7 +642,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Wyślij plik na biurko Maca',
     fileSent: 'Wysłano na biurko:',
     desktopFiles: 'Biurko Maca',
-    clipNeedsLink: 'Najpierw skonfiguruj powyżej połączenie z Makiem (kroki 1 do 3, potem Test).'
+    clipNeedsLink: 'Najpierw skonfiguruj powyżej połączenie z Makiem (kroki 1 do 3, potem Test).',
+    loopWarning:
+      'Wykryto pętlę myszy: ta strona wydaje się otwarta na sterowanym komputerze. Sterowanie zwolnione. Dwa razy Esc zwalnia je w każdej chwili.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -696,7 +713,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Poslat soubor na plochu Macu',
     fileSent: 'Odesláno na plochu:',
     desktopFiles: 'Plocha Macu',
-    clipNeedsLink: 'Nejdřív nahoře nastavte spojení s Macem (kroky 1 až 3, pak Test).'
+    clipNeedsLink: 'Nejdřív nahoře nastavte spojení s Macem (kroky 1 až 3, pak Test).',
+    loopWarning:
+      'Zjištěna smyčka myši: tato stránka je asi otevřená na ovládaném počítači. Ovládání uvolněno. Dvakrát Esc ho kdykoli uvolní.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -765,7 +784,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: "Send en fil til Mac'ens skrivebord",
     fileSent: 'Sendt til skrivebordet:',
     desktopFiles: "Mac'ens skrivebord",
-    clipNeedsLink: "Opsæt først forbindelsen til Mac'en ovenfor (trin 1 til 3, derefter Test)."
+    clipNeedsLink: "Opsæt først forbindelsen til Mac'en ovenfor (trin 1 til 3, derefter Test).",
+    loopWarning:
+      'Museløkke fundet: siden ser ud til at være åben på den computer, den styrer. Styring sluppet. Tryk Esc to gange for at slippe den når som helst.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -834,7 +855,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Fájl küldése a Mac asztalára',
     fileSent: 'Elküldve az asztalra:',
     desktopFiles: 'A Mac asztala',
-    clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1–3. lépés, majd Teszt).'
+    clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1–3. lépés, majd Teszt).',
+    loopWarning:
+      'Egérhurok észlelve: az oldal úgy tűnik, a vezérelt számítógépen van megnyitva. Vezérlés feloldva. Kétszer Esc bármikor feloldja.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -903,7 +926,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Kirim file ke desktop Mac',
     fileSent: 'Terkirim ke desktop:',
     desktopFiles: 'Desktop Mac',
-    clipNeedsLink: 'Atur dulu tautan Mac di atas (langkah 1 sampai 3, lalu Uji).'
+    clipNeedsLink: 'Atur dulu tautan Mac di atas (langkah 1 sampai 3, lalu Uji).',
+    loopWarning:
+      'Loop mouse terdeteksi: halaman ini tampaknya terbuka di komputer yang dikendalikannya. Kendali dilepas. Tekan Esc dua kali untuk melepasnya kapan saja.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -971,7 +996,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Mac 데스크탑으로 파일 보내기',
     fileSent: '데스크탑으로 보냄:',
     desktopFiles: 'Mac 데스크탑',
-    clipNeedsLink: '먼저 위에서 Mac 연결을 설정하세요 (1~3단계 후 테스트).'
+    clipNeedsLink: '먼저 위에서 Mac 연결을 설정하세요 (1~3단계 후 테스트).',
+    loopWarning:
+      '마우스 루프 감지: 이 페이지가 제어 중인 컴퓨터에서 열려 있는 것 같습니다. 제어를 해제했습니다. Esc를 두 번 누르면 언제든 해제됩니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1040,7 +1067,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Send en fil til Macens skrivebord',
     fileSent: 'Sendt til skrivebordet:',
     desktopFiles: 'Macens skrivebord',
-    clipNeedsLink: 'Sett først opp koblingen til Macen ovenfor (trinn 1 til 3, deretter Test).'
+    clipNeedsLink: 'Sett først opp koblingen til Macen ovenfor (trinn 1 til 3, deretter Test).',
+    loopWarning:
+      'Museløkke oppdaget: siden ser ut til å være åpen på datamaskinen den styrer. Styringen er sluppet. Trykk Esc to ganger for å slippe den når som helst.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -1108,7 +1137,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'ส่งไฟล์ไปยังเดสก์ท็อปของ Mac',
     fileSent: 'ส่งไปที่เดสก์ท็อปแล้ว:',
     desktopFiles: 'เดสก์ท็อปของ Mac',
-    clipNeedsLink: 'ตั้งค่าการเชื่อมต่อกับ Mac ด้านบนก่อน (ขั้นตอน 1 ถึง 3 แล้วกดทดสอบ)'
+    clipNeedsLink: 'ตั้งค่าการเชื่อมต่อกับ Mac ด้านบนก่อน (ขั้นตอน 1 ถึง 3 แล้วกดทดสอบ)',
+    loopWarning:
+      'ตรวจพบเมาส์วนซ้ำ: หน้านี้น่าจะเปิดอยู่บนคอมพิวเตอร์ที่กำลังควบคุม ปล่อยการควบคุมแล้ว กด Esc สองครั้งเพื่อปล่อยได้ทุกเมื่อ'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1177,7 +1208,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Gửi tệp lên màn hình nền Mac',
     fileSent: 'Đã gửi lên màn hình nền:',
     desktopFiles: 'Màn hình nền Mac',
-    clipNeedsLink: 'Hãy thiết lập liên kết với Mac ở trên trước (bước 1 đến 3, rồi Kiểm tra).'
+    clipNeedsLink: 'Hãy thiết lập liên kết với Mac ở trên trước (bước 1 đến 3, rồi Kiểm tra).',
+    loopWarning:
+      'Phát hiện vòng lặp chuột: trang này có vẻ đang mở trên máy tính mà nó điều khiển. Đã nhả điều khiển. Nhấn Esc hai lần để nhả bất cứ lúc nào.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1244,7 +1277,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: '发送文件到 Mac 桌面',
     fileSent: '已发送到桌面：',
     desktopFiles: 'Mac 桌面',
-    clipNeedsLink: '请先在上方设置与 Mac 的连接（第 1 至 3 步，然后点测试）。'
+    clipNeedsLink: '请先在上方设置与 Mac 的连接（第 1 至 3 步，然后点测试）。',
+    loopWarning:
+      '检测到鼠标回环：此页面似乎在被控制的电脑上打开。已释放控制。随时按两次 Esc 也可释放。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1311,7 +1346,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: '傳送檔案到 Mac 桌面',
     fileSent: '已傳送到桌面：',
     desktopFiles: 'Mac 桌面',
-    clipNeedsLink: '請先在上方設定與 Mac 的連線（第 1 至 3 步，然後按測試）。'
+    clipNeedsLink: '請先在上方設定與 Mac 的連線（第 1 至 3 步，然後按測試）。',
+    loopWarning:
+      '偵測到滑鼠迴圈：此頁面似乎在被控制的電腦上開啟。已釋放控制。隨時按兩次 Esc 也可釋放。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1380,7 +1417,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Отправить файл на рабочий стол Mac',
     fileSent: 'Отправлено на рабочий стол:',
     desktopFiles: 'Рабочий стол Mac',
-    clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1–3, затем «Проверить»).'
+    clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1–3, затем «Проверить»).',
+    loopWarning:
+      'Обнаружена петля мыши: эта страница, похоже, открыта на управляемом компьютере. Управление отпущено. Дважды Esc отпускает его в любой момент.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1449,7 +1488,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Надіслати файл на робочий стіл Mac',
     fileSent: 'Надіслано на робочий стіл:',
     desktopFiles: 'Робочий стіл Mac',
-    clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1–3, потім «Перевірити»)."
+    clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1–3, потім «Перевірити»).",
+    loopWarning:
+      "Виявлено петлю миші: ця сторінка, схоже, відкрита на керованому комп'ютері. Керування відпущено. Двічі Esc відпускає його будь-коли."
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1518,7 +1559,9 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Mac のデスクトップへファイルを送る',
     fileSent: 'デスクトップへ送信：',
     desktopFiles: 'Mac のデスクトップ',
-    clipNeedsLink: '先に上で Mac との接続を設定してください（手順 1〜3、そのあとテスト）。'
+    clipNeedsLink: '先に上で Mac との接続を設定してください（手順 1〜3、そのあとテスト）。',
+    loopWarning:
+      'マウスのループを検出しました。このページは操作中のコンピュータで開かれているようです。操作を解除しました。Esc を 2 回押すといつでも解除できます。'
   }
 };
 

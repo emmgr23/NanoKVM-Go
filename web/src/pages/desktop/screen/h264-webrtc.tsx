@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/stream.ts';
 import { VideoStatus } from '@/types';
 import { handleAuthSessionClose } from '@/lib/auth-session.ts';
+import { lancerVideo } from '@/lib/lancer-video.ts';
 import {
   remoteScreenAspectRatioAtom,
   videoParametersAtom,
@@ -196,6 +197,7 @@ export const H264Webrtc = () => {
     video.ontrack = (event) => {
       if (videoRef.current && event.track.kind === 'video') {
         videoRef.current.srcObject = new MediaStream([event.track]);
+        lancerVideo(videoRef.current);
       }
     };
 

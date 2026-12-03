@@ -94,6 +94,7 @@ function mountWebrtc(codec) {
       '@/api/stream.ts': { [codec === 'h264' ? 'webrtcH264' : 'webrtcH265']: () => ws },
       '@/types': types,
       '@/lib/auth-session.ts': { handleAuthSessionClose() {} },
+      '@/lib/lancer-video.ts': { lancerVideo() {} },
       '@/jotai/screen.ts': atoms,
       '../microphone-context.tsx': { useMicrophone: () => ({ registerAudioTransport() {} }) },
       './audio-volume.ts': { disposeAudioVolumeSynchronization() {} },

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import i18n from 'i18next';
 import { useAtomValue, useSetAtom } from 'jotai';
 
+import { feedback } from '@/lib/feedback.tsx';
 import { applyFourPointCalibration } from '@/lib/input-profile.ts';
 import type { FourPointCalibration } from '@/lib/input-profile.ts';
 import {
@@ -92,6 +94,15 @@ export const Absolute = () => {
   // fenêtre (constaté par Emm le 30/11 puis le 02/12). Si la boucle repart
   // après un clic, le pointeur sort de l'image et le pilotage s'arrête seul.
   const pilotageRef = useRef(false);
+  // Boucle (03/12, Emm : « dès que je clique… la souris devient
+  // incontrôlable ») : page ouverte sur l'ordinateur piloté, chaque position
+  // envoyée déplace le vrai pointeur, qui renvoie une position, etc. Signature
+  // mesurable : des sauts de plus de 150 px en moins de 50 ms entre deux
+  // mouvements, qu'une main ne fait pas 8 fois en une seconde. Le pilotage est
+  // alors relâché. Double Échap le relâche aussi, à tout moment.
+  const sautsRef = useRef<number[]>([]);
+  const dernierMouvementRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const echapRef = useRef(0);
 
   mouseModeRef.current = mouseMode;
   sendPointerStateRef.current = sendPointerState;
@@ -140,9 +151,30 @@ export const Absolute = () => {
     const lacher = () => {
       pilotageRef.current = false;
     };
+    const relacherTout = () => {
+      if (!pilotageRef.current) return;
+      pilotageRef.current = false;
+      releaseAllMouseButtons();
+      releaseAbsolutePointer();
+      inputRouter.sendPointerRelease(InputSource.BrowserPointer, relinquishPointerRoutes());
+    };
+    // Deux Échap en moins de 600 ms : le premier part quand même vers
+    // l'ordinateur (Échap seul reste utilisable), le second relâche.
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const maintenant = performance.now();
+      if (maintenant - echapRef.current < 600) {
+        echapRef.current = 0;
+        relacherTout();
+      } else {
+        echapRef.current = maintenant;
+      }
+    };
     window.addEventListener('blur', lacher);
+    window.addEventListener('keydown', surTouche, true);
     return () => {
       window.removeEventListener('blur', lacher);
+      window.removeEventListener('keydown', surTouche, true);
       unsubscribe();
       releaseAllMouseButtons();
       clearLongPressTimer();
@@ -168,6 +200,14 @@ export const Absolute = () => {
       }
 
       if (event.type === 'pointerdown') {
+        // Vidéo en pause (lecture automatique bloquée par le navigateur,
+        // mesuré dans Brave le 03/12 : 617 images reçues, lecteur en pause,
+        // écran noir) : ce clic lance seulement l'image, sans piloter.
+        const video = document.getElementById('screen');
+        if (video instanceof HTMLVideoElement && video.paused && video.srcObject) {
+          void video.play().catch(() => {});
+          return;
+        }
         if (event.pointerType === 'touch' && activePointerIdRef.current !== null) return;
         activePointerIdRef.current = event.pointerId;
         if (event.pointerType !== 'touch') pilotageRef.current = true;
@@ -189,6 +229,11 @@ export const Absolute = () => {
         }
         // Pas encore de clic dans l'image : le survol n'est pas envoyé.
         if (!pilotageRef.current && event.buttons === 0) return;
+        if (detecterBoucle(event.clientX, event.clientY)) {
+          relacherTout();
+          feedback.warning(i18n.t('settings.rigelKvm.loopWarning'));
+          return;
+        }
         syncMouseButtonsFromEvent(event.buttons, event.source);
         const { x, y } = getCoordinate(event);
         handleMouseEvent({ type: 'move', x, y }, event.source);
@@ -209,6 +254,22 @@ export const Absolute = () => {
       releaseFrozenScreenAreaIfIdle();
     }
   }, [isPreviewMode, setPortalInputActive, setPortalInputScreenArea]);
+
+  // Vrai si les derniers mouvements ont la signature d'une boucle (voir
+  // sautsRef) : 8 sauts de plus de 150 px en moins de 50 ms dans la dernière
+  // seconde.
+  function detecterBoucle(x: number, y: number) {
+    const t = performance.now();
+    const avant = dernierMouvementRef.current;
+    dernierMouvementRef.current = { x, y, t };
+    if (!avant || t - avant.t > 50 || Math.hypot(x - avant.x, y - avant.y) < 150) return false;
+    const sauts = sautsRef.current.filter((v) => t - v < 1000);
+    sauts.push(t);
+    sautsRef.current = sauts;
+    if (sauts.length < 8) return false;
+    sautsRef.current = [];
+    return true;
+  }
 
   function handleMouseEvent(
     event:
