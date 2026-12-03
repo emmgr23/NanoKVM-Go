@@ -644,7 +644,7 @@ const da = {
       },
       title: 'Indstillinger',
       about: {
-        title: 'Om NanoKVM',
+        title: 'Om Rigel',
         information: 'Information',
         ip: 'IP',
         mdns: 'mDNS',

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"NanoKVM-Server/service/rigel"
+
 	"github.com/gin-gonic/contrib/static"
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -26,6 +28,10 @@ func web(r *gin.Engine) {
 	execDir := filepath.Dir(execPath)
 	webPath := fmt.Sprintf("%s/web", execDir)
 
+	// Journal d'activité (03/12) : chaque requête, page web comprise, va dans
+	// le Live (service/rigel/activite.go). Avant tout le reste, pour mesurer
+	// aussi les fichiers servis par static.
+	r.Use(rigel.DefaultActivite.MiddlewareHTTP())
 	r.Use(webCacheControl())
 	r.Use(static.Serve("/", static.LocalFile(webPath, true)))
 

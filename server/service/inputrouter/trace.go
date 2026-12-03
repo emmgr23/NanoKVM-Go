@@ -71,6 +71,10 @@ type TraceHub struct {
 	unavailable   atomic.Uint64
 	connections   atomic.Uint64
 	clientMutex   sync.Mutex
+	// Observateur léger (journal d'activité de Rigel, 03/12) : appelé pour
+	// chaque enregistrement, sans compter comme abonné. Un abonné allumerait
+	// la capture de débogage dans tous les navigateurs (ws/client.go).
+	observer      atomic.Pointer[func(TraceRecord)]
 	client        *net.UnixConn
 	listenerMutex sync.Mutex
 	listener      *net.UnixListener
@@ -123,6 +127,9 @@ func (hub *TraceHub) Publish(record TraceRecord) {
 	}
 	hub.mutex.Unlock()
 
+	if observer := hub.observer.Load(); observer != nil {
+		(*observer)(record)
+	}
 	if hub.debugQueue == nil {
 		return
 	}
@@ -157,6 +164,16 @@ func (hub *TraceHub) Subscribe(buffer int) (<-chan TraceRecord, func()) {
 			hub.mutex.Unlock()
 		})
 	}
+}
+
+// Observe installe l'observateur léger (nil pour l'enlever). Il doit rendre la
+// main vite : il tourne dans le chemin de chaque entrée clavier ou souris.
+func (hub *TraceHub) Observe(f func(TraceRecord)) {
+	if f == nil {
+		hub.observer.Store(nil)
+		return
+	}
+	hub.observer.Store(&f)
 }
 
 func (hub *TraceHub) StreamSubscribers() int {

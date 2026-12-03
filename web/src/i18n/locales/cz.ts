@@ -644,7 +644,7 @@ const cz = {
       },
       title: 'Nastavení',
       about: {
-        title: 'O NanoKVM',
+        title: 'O Rigel',
         information: 'Informace',
         ip: 'IP',
         mdns: 'mDNS',

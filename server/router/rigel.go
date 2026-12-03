@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"NanoKVM-Server/common"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
 	"NanoKVM-Server/service/ai"
@@ -21,6 +22,7 @@ import (
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/disposition"
 	"NanoKVM-Server/service/extensions/tailscale"
+	"NanoKVM-Server/service/inputrouter"
 	"NanoKVM-Server/service/rigel"
 
 	"github.com/gin-gonic/gin"
@@ -51,6 +53,8 @@ func rigelRouter(r *gin.Engine) {
 	api.GET("/journal/days", service.Days)     // jours qui ont un journal, du plus récent
 	api.GET("/journal", service.Journal)       // un jour à partir d'un décalage
 	api.GET("/journal/system", service.System) // services de Sipeed (journald)
+	// Activité continue (03/12) : requêtes, entrées, état toutes les 6 s.
+	api.GET("/activity", rigel.DefaultActivite.HandlerActivite)
 
 	api.GET("/timezone", service.TimezoneMode)     // {mode: auto|manual, zone}
 	api.POST("/timezone", service.SetTimezoneMode) // {mode: auto|manual}
@@ -253,6 +257,20 @@ func rigelRouter(r *gin.Engine) {
 		Journal:    rigel.DefaultDir,
 		FichierAct: rigel.FichierActiviteIA,
 	}.Boucle(context.Background())
+	// Journal d'activité (03/12) : chaque entrée clavier, souris ou tactile est
+	// comptée par genre (jamais les touches), et l'état du boîtier est noté
+	// toutes les 6 s. Lecture de l'écran sans verrou, comme ui/streamer.go :
+	// des valeurs entières, au pire d'une image en retard.
+	inputrouter.GetRouter().Traces().Observe(func(r inputrouter.TraceRecord) {
+		if r.Stage == "browser-capture" {
+			return // copie de débogage du navigateur, déjà comptée une fois routée
+		}
+		rigel.DefaultActivite.CompterEntree(r.Kind, r.Error)
+	})
+	go rigel.DefaultActivite.Boucle(func() (int, int, int) {
+		ecran := common.GetScreen()
+		return int(ecran.Width), int(ecran.Height), ecran.RealFPS
+	}, nil)
 	natifs := applis.IA.Outils()
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool

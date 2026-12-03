@@ -648,7 +648,7 @@ const it = {
       },
       title: 'Impostazioni',
       about: {
-        title: 'Informazioni su NanoKVM',
+        title: 'Informazioni su Rigel',
         information: 'Informazioni',
         ip: 'IP',
         mdns: 'mDNS',

@@ -102,6 +102,44 @@ export function createRigelHandlers(origin: string) {
         next: 'c|0'
       });
     }),
+    // Activité continue (03/12) : une requête, un bilan d'entrées et un état
+    // du boîtier par interrogation, comme sur le vrai boîtier.
+    http.get(`${origin}/api/rigel/activity`, ({ request }) => {
+      const since = Number(new URL(request.url).searchParams.get('since') ?? 0);
+      const t = (d: Date) => d.toISOString().replace('Z', '+00:00');
+      const maintenant = new Date();
+      const base = since === 0 ? 1 : since + 1;
+      const n = since === 0 ? 12 : 3;
+      const entries = Array.from({ length: n }, (_, i) => {
+        const seq = base + i;
+        const quand = new Date(maintenant.getTime() - (n - i) * 400);
+        const genre = seq % 3;
+        return genre === 0
+          ? {
+              seq,
+              t: t(quand),
+              src: 'etat',
+              lvl: 'debug',
+              msg: 'video 3840x2160 29 fps · load 0.42 · RAM 61 % used · 52.3 °C · Wi-Fi -54 dBm'
+            }
+          : genre === 1
+            ? {
+                seq,
+                t: t(quand),
+                src: 'http',
+                lvl: 'info',
+                msg: 'GET /api/vm/info 200 3 ms 512 B 192.168.8.20'
+              }
+            : {
+                seq,
+                t: t(quand),
+                src: 'entrees',
+                lvl: 'info',
+                msg: 'last 2 s: absolute-pointer 84, keyboard-state 6 (keys not recorded)'
+              };
+      });
+      return ok({ entries, next: base + n - 1 });
+    }),
     // Appareils associés : un iPhone en ligne, un iPad vu il y a 3 h, un Mac
     // vu il y a 2 jours ; Oublier les retire jusqu'au rechargement.
     http.get(`${origin}/api/rigel/devices`, () => {

@@ -629,7 +629,7 @@ const th = {
       },
       title: 'การตั้งค่า',
       about: {
-        title: 'เกี๋ยวกับ NanoKVM',
+        title: 'เกี๋ยวกับ Rigel',
         information: 'ข้อมูล',
         ip: 'IP',
         mdns: 'mDNS',

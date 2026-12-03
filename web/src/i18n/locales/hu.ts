@@ -654,7 +654,7 @@ const hu = {
       },
       title: 'Beállítások',
       about: {
-        title: 'NanoKVM Névjegy',
+        title: 'Rigel Névjegy',
         information: 'Információ',
         ip: 'IP',
         mdns: 'mDNS',

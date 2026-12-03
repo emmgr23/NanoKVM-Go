@@ -17,8 +17,10 @@ type View = 'live' | string; // 'live' ou une date AAAA-MM-JJ
 type Source = 'all' | 'screen' | 'garde' | 'system';
 type Level = 'all' | 'info' | 'warn' | 'error';
 
-// Le Live interroge le fichier du jour chaque seconde et journald toutes les
-// 2 s (journalctl coûte un processus) ; il garde au plus 5000 lignes.
+// Le Live interroge le fichier du jour et l'activité du serveur chaque
+// seconde, et journald toutes les 2 s (journalctl coûte un processus) ; il
+// garde au plus 5000 lignes. À l'ouverture, il montre les 200 dernières
+// lignes d'activité (03/12, Emm : un Live vide ne sert à rien pour déboguer).
 const LIVE_PERIOD_MS = 1000;
 const SYSTEM_PERIOD_MS = 2000;
 const LIVE_MAX = 5000;
@@ -31,7 +33,12 @@ const SYSTEM_SOURCES = new Set([
   'nanokvm',
   'nanokvm-server',
   'nanokvm-self-update',
-  'init.scope'
+  'init.scope',
+  // Activité continue du serveur (service/rigel/activite.go, 03/12).
+  'http',
+  'entrees',
+  'etat',
+  'video'
 ]);
 
 function localDay(d = new Date()) {
@@ -73,6 +80,7 @@ export const Journal = () => {
   const listRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
   const cursorRef = useRef('');
+  const actRef = useRef(0); // numéro de la dernière ligne d'activité reçue
   const today = localDay();
 
   // Aujourd'hui et les 5 jours d'avant, même sans fichier (jour vide).
@@ -128,6 +136,7 @@ export const Journal = () => {
     let stopped = false;
     let sysTimer = 0;
     let liveTimer = 0;
+    let actTimer = 0;
     const day = localDay();
     const start = async () => {
       const first = await api.getJournal(day, 0, 5000);
@@ -166,6 +175,26 @@ export const Journal = () => {
         }
         liveTimer = window.setTimeout(pollFile, LIVE_PERIOD_MS);
       };
+      // Activité : amorce des 200 dernières lignes, puis seulement les neuves.
+      const firstAct = await api.getActivity(0, 0).catch(() => null);
+      if (firstAct && firstAct.code === 0) {
+        actRef.current = firstAct.data.next as number;
+        add(firstAct.data.entries as JournalEntry[]);
+      }
+      const pollActivity = async () => {
+        if (stopped) return;
+        const rsp = await api.getActivity(actRef.current, 2000).catch(() => null);
+        if (rsp && rsp.code === 0) {
+          const next = rsp.data.next as number;
+          // Serveur redémarré : son compteur repart de zéro.
+          if (next < actRef.current) actRef.current = 0;
+          else {
+            actRef.current = next;
+            add(rsp.data.entries as JournalEntry[]);
+          }
+        }
+        actTimer = window.setTimeout(pollActivity, LIVE_PERIOD_MS);
+      };
       const pollSystem = async () => {
         if (stopped) return;
         if (cursorRef.current) {
@@ -183,12 +212,14 @@ export const Journal = () => {
       };
       pollFile();
       pollSystem();
+      pollActivity();
     };
     start();
     return () => {
       stopped = true;
       window.clearTimeout(liveTimer);
       window.clearTimeout(sysTimer);
+      window.clearTimeout(actTimer);
     };
   }, [view]);
 

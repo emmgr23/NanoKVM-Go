@@ -636,7 +636,7 @@ const en = {
       },
       title: 'Settings',
       about: {
-        title: 'About NanoKVM',
+        title: 'About Rigel',
         information: 'Information',
         ip: 'IP',
         mdns: 'mDNS',

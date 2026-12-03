@@ -652,7 +652,7 @@ const nl = {
       },
       title: 'Instellingen',
       about: {
-        title: 'Over NanoKVM',
+        title: 'Over Rigel',
         information: 'Informatie',
         ip: 'IP',
         mdns: 'mDNS',

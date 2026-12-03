@@ -649,7 +649,7 @@ const ru = {
       },
       title: 'Настройки',
       about: {
-        title: 'О системе NanoKVM',
+        title: 'О системе Rigel',
         information: 'Информация',
         ip: 'IP-адрес',
         mdns: 'Доменное имя mDNS',

@@ -630,7 +630,7 @@ const ko = {
       },
       title: '설정',
       about: {
-        title: 'NanoKVM 정보',
+        title: 'Rigel 정보',
         information: '정보',
         ip: 'IP',
         mdns: 'mDNS',

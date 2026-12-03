@@ -646,7 +646,7 @@ const pl = {
       },
       title: 'Ustawienia',
       about: {
-        title: 'NanoKVM - informacje',
+        title: 'Rigel - informacje',
         information: 'Informacje',
         ip: 'IP',
         mdns: 'mDNS',

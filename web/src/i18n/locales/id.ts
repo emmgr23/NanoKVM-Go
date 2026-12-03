@@ -647,7 +647,7 @@ const id = {
       },
       title: 'Pengaturan',
       about: {
-        title: 'Tentang NanoKVM',
+        title: 'Tentang Rigel',
         information: 'Informasi',
         ip: 'IP',
         mdns: 'mDNS',

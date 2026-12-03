@@ -653,7 +653,7 @@ const fr = {
       },
       title: 'Paramètres',
       about: {
-        title: 'À propos',
+        title: 'À propos de Rigel',
         information: 'Informations',
         ip: 'IP',
         mdns: 'mDNS',

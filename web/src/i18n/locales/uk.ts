@@ -646,7 +646,7 @@ const uk = {
       },
       title: 'Налаштування',
       about: {
-        title: 'Про NanoKVM',
+        title: 'Про Rigel',
         information: 'Інформація',
         ip: 'IP',
         mdns: 'mDNS',

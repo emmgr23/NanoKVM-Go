@@ -634,7 +634,7 @@ const vi = {
       },
       title: 'Cài đặt',
       about: {
-        title: 'Giới thiệu về NanoKVM',
+        title: 'Giới thiệu về Rigel',
         information: 'Thông tin',
         ip: 'IP',
         mdns: 'mDNS',

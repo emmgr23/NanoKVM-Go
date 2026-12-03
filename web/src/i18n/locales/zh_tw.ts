@@ -594,7 +594,7 @@ const zh_tw = {
       },
       title: '設定',
       about: {
-        title: '關於 NanoKVM',
+        title: '關於 Rigel',
         information: '資訊',
         ip: 'IP',
         mdns: 'mDNS',

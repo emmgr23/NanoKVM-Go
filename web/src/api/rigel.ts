@@ -35,6 +35,13 @@ export function getSystemJournal(day: string, cursor = '', limit = 0) {
   return http.get('/api/rigel/journal/system', { day, cursor, limit });
 }
 
+// Activité continue du boîtier (03/12) : requêtes HTTP, entrées clavier et
+// souris comptées, état toutes les 6 s. En mémoire sur le boîtier (4000
+// lignes) : since=0 rend les 200 dernières, puis next sert de point de reprise.
+export function getActivity(since = 0, limit = 0) {
+  return http.get('/api/rigel/activity', { since, limit });
+}
+
 // Appareils associés à KVM Remote par le QR code de l'écran (service/rigel/registre.go).
 export type PairedDevice = {
   id: string;

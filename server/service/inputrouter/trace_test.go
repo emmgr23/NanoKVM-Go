@@ -116,3 +116,24 @@ func readDebugRecord(t *testing.T, connection *net.UnixConn, want string) {
 		t.Fatalf("debug record = %q, want stage %q", data, want)
 	}
 }
+
+// L'observateur du journal d'activité de Rigel voit chaque enregistrement sans
+// compter comme abonné (un abonné allumerait la capture dans les navigateurs).
+func TestTraceHubObserverIsNotASubscriber(t *testing.T) {
+	hub := NewTraceHub(4)
+	var seen []string
+	hub.Observe(func(r TraceRecord) { seen = append(seen, r.Kind) })
+	hub.Publish(TraceRecord{Stage: "route", Kind: "relative-pointer"})
+	hub.Publish(TraceRecord{Stage: "route", Kind: "keyboard-state"})
+	if len(seen) != 2 || seen[0] != "relative-pointer" || seen[1] != "keyboard-state" {
+		t.Fatalf("observer saw %v", seen)
+	}
+	if hub.StreamSubscribers() != 0 {
+		t.Fatalf("observer counted as subscriber")
+	}
+	hub.Observe(nil)
+	hub.Publish(TraceRecord{Stage: "route", Kind: "stylus"})
+	if len(seen) != 2 {
+		t.Fatalf("observer still called after removal")
+	}
+}

@@ -648,7 +648,7 @@ const ja = {
       },
       title: '設定',
       about: {
-        title: 'NanoKVMについて',
+        title: 'Rigelについて',
         information: '情報',
         ip: 'IP',
         mdns: 'mDNS',

@@ -660,7 +660,7 @@ const de = {
       },
       title: 'Einstellungen',
       about: {
-        title: 'Über NanoKVM',
+        title: 'Über Rigel',
         information: 'Informationen',
         ip: 'IP',
         mdns: 'mDNS',
