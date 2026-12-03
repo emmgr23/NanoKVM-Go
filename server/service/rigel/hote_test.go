@@ -137,13 +137,59 @@ func TestSonderAvecFauxMac(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(d, "udhcpd.usb0.leases"),
 		append(make([]byte, 8), bailDeTest(net.ParseIP("127.0.0.1"), "aa:bb:cc:dd:ee:01", "MacBook-Pro-de-Emm")...), 0o644)
 	FichierARP = filepath.Join(d, "arp")
+	// Le Mac répond sur le câble : son entrée ARP est complète (03/12, seul
+	// le bail d'un appareil présent compte).
+	_ = os.WriteFile(FichierARP, []byte("IP address       HW type     Flags       HW address            Mask     Device\n"+
+		"127.0.0.1        0x1         0x2         aa:bb:cc:dd:ee:01     *        usb0\n"), 0o644)
 	h, notes := Sonder()
 	if h.IP != "127.0.0.1" || h.NomDHCP != "MacBook-Pro-de-Emm" || h.NomBonjour != "MacBook Pro de Emm" || h.Modele != "MacBookPro18,2" {
 		t.Fatalf("hôte %+v (%s)", h, notes)
+	}
+	// Bail resté dans le fichier, mais l'appareil ne répond plus : personne.
+	_ = os.Remove(FichierARP)
+	if h, _ := Sonder(); h.IP != "" {
+		t.Fatalf("ancien bail montré alors que rien ne répond : %+v", h)
 	}
 	// Sans bail ni ARP : personne.
 	_ = os.Remove(filepath.Join(d, "udhcpd.usb0.leases"))
 	if h, _ := Sonder(); h.IP != "" {
 		t.Fatalf("hôte inventé %+v", h)
+	}
+}
+
+// 03/12 : le bail gardé est celui de l'appareil qui répond sur le câble,
+// pas le dernier du fichier (bail du Mac montré avec l'iPad branché).
+func TestBailBranche(t *testing.T) {
+	baux := []Bail{
+		{IP: "10.47.127.100", MAC: "aa:bb:cc:dd:ee:01", Nom: "Emms-MBP"},
+		{IP: "10.47.127.101", MAC: "aa:bb:cc:dd:ee:02", Nom: ""},
+	}
+	arp := "IP address       HW type     Flags       HW address            Mask     Device\n" +
+		"10.47.127.100    0x1         0x2         AA:BB:CC:DD:EE:01     *        usb0\n"
+	b, ok := bailBranche(baux, voisinsARPMac(arp, "usb0"))
+	if !ok || b.Nom != "Emms-MBP" {
+		t.Fatalf("Mac branché : %+v %v", b, ok)
+	}
+	arpIPad := "IP address       HW type     Flags       HW address            Mask     Device\n" +
+		"10.47.127.101    0x1         0x2         aa:bb:cc:dd:ee:02     *        usb0\n"
+	b, ok = bailBranche(baux, voisinsARPMac(arpIPad, "usb0"))
+	if !ok || b.Nom != "" || b.IP != "10.47.127.101" {
+		t.Fatalf("iPad branché : %+v %v", b, ok)
+	}
+	if _, ok := bailBranche(baux, voisinsARPMac("", "usb0")); ok {
+		t.Fatal("aucun appareil branché : aucun bail attendu")
+	}
+}
+
+// Même adresse redonnée à un autre appareil : le modèle n'est pas hérité.
+func TestGarderBonjourMemeAppareil(t *testing.T) {
+	mac := Hote{IP: "10.47.127.100", MAC: "aa:bb:cc:dd:ee:01", Modele: "MacBookPro18,2"}
+	ipad := Hote{IP: "10.47.127.100", MAC: "aa:bb:cc:dd:ee:02"}
+	if h := garderBonjour(mac, ipad); h.Modele != "" {
+		t.Fatalf("modèle du Mac hérité par l'iPad : %+v", h)
+	}
+	memeMac := Hote{IP: "10.47.127.100", MAC: "aa:bb:cc:dd:ee:01"}
+	if h := garderBonjour(mac, memeMac); h.Modele != "MacBookPro18,2" {
+		t.Fatalf("modèle perdu pour le même Mac : %+v", h)
 	}
 }

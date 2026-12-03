@@ -58,6 +58,9 @@ var portMDNS = 5353
 // Hote : ce que l'ordinateur branché a dit de lui.
 type Hote struct {
 	IP, NomDHCP, NomBonjour, Modele string
+	// MAC : adresse matérielle de l'appareil vu sur le câble (pas écrite dans
+	// FichierHote) ; sert à ne garder un modèle que pour le même appareil.
+	MAC string
 }
 
 func (h Hote) ligne() string {
@@ -69,7 +72,9 @@ func (h Hote) ligne() string {
 // pas effacer le modèle déjà lu pour la même adresse, sinon le nom clignote
 // à l'écran toutes les 30 s.
 func garderBonjour(avant, h Hote) Hote {
-	if h.IP != "" && h.IP == avant.IP && h.Modele == "" && h.NomBonjour == "" {
+	// Même adresse ET même appareil (03/12) : udhcpd peut redonner l'adresse
+	// du Mac à l'iPad branché ensuite, et l'iPad aurait hérité du modèle du Mac.
+	if h.IP != "" && h.IP == avant.IP && h.MAC == avant.MAC && h.Modele == "" && h.NomBonjour == "" {
 		h.NomBonjour, h.Modele = avant.NomBonjour, avant.Modele
 	}
 	return h
@@ -125,6 +130,34 @@ func imprimable(s string) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+// voisinsARPMac : adresse matérielle -> IP des entrées complètes de
+// l'interface. Le noyau ne les crée qu'après un échange réel sur le câble.
+func voisinsARPMac(contenu, iface string) map[string]string {
+	voisins := map[string]string{}
+	for i, l := range strings.Split(contenu, "\n") {
+		champs := strings.Fields(l)
+		if i == 0 || len(champs) < 6 || champs[5] != iface || champs[2] == "0x0" {
+			continue
+		}
+		voisins[strings.ToLower(champs[3])] = champs[0]
+	}
+	return voisins
+}
+
+// bailBranche (03/12) : le bail de l'appareil branché en ce moment. Le
+// fichier de udhcpd garde les baux d'un démarrage à l'autre : prendre le
+// dernier, comme avant, montrait « MacBook Pro » (ancien bail du Mac) avec
+// l'iPad branché, puis « Computer » (bail de l'iPhone, sans nom) de retour
+// sur le Mac. On garde le bail dont l'adresse matérielle répond sur le câble.
+func bailBranche(baux []Bail, voisins map[string]string) (Bail, bool) {
+	for i := len(baux) - 1; i >= 0; i-- {
+		if _, ok := voisins[strings.ToLower(baux[i].MAC)]; ok {
+			return baux[i], true
+		}
+	}
+	return Bail{}, false
 }
 
 // voisinsARP : adresses vues sur l'interface (/proc/net/arp), quand
@@ -272,21 +305,31 @@ func Sonder() (Hote, string) {
 	iface := interfaceUSB()
 	var h Hote
 	var notes []string
+	arp := ""
+	if b, err := os.ReadFile(FichierARP); err == nil {
+		arp = string(b)
+	}
+	voisins := voisinsARPMac(arp, iface)
 	if b, err := os.ReadFile(fmt.Sprintf(ModeleBaux, iface)); err == nil {
 		baux := LireBaux(b)
 		notes = append(notes, fmt.Sprintf("leases %d", len(baux)))
-		if len(baux) > 0 {
-			h.IP, h.NomDHCP = baux[len(baux)-1].IP, baux[len(baux)-1].Nom
+		if bail, ok := bailBranche(baux, voisins); ok {
+			h.IP, h.NomDHCP, h.MAC = bail.IP, bail.Nom, strings.ToLower(bail.MAC)
+		} else if len(baux) > 0 {
+			notes = append(notes, "no lease of a connected device")
 		}
 	} else {
 		notes = append(notes, "no lease file")
 	}
 	if h.IP == "" {
-		if b, err := os.ReadFile(FichierARP); err == nil {
-			if ips := voisinsARP(string(b), iface); len(ips) > 0 {
-				h.IP = ips[0]
-				notes = append(notes, "arp")
+		if ips := voisinsARP(arp, iface); len(ips) > 0 {
+			h.IP = ips[0]
+			for mac, ip := range voisins {
+				if ip == h.IP {
+					h.MAC = mac
+				}
 			}
+			notes = append(notes, "arp")
 		}
 	}
 	if h.IP == "" {

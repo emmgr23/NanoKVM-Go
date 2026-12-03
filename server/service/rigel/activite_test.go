@@ -164,3 +164,16 @@ func TestActiviteUSB(t *testing.T) {
 		t.Fatalf("journal USB : %v", f)
 	}
 }
+
+// Horloge remise à l'heure au démarrage : un saut de plus de 60 s est noté.
+func TestSautHorloge(t *testing.T) {
+	if m := sautHorloge(2*time.Second, 2*time.Second+3*time.Second); m != "" {
+		t.Fatalf("petite dérive notée : %q", m)
+	}
+	if m := sautHorloge(2*time.Second, 2*time.Second+7*time.Minute); m != "clock changed by +420 s: earlier lines carry the old time" {
+		t.Fatalf("saut en avant : %q", m)
+	}
+	if m := sautHorloge(2*time.Second, 2*time.Second-2*time.Hour); !strings.Contains(m, "-7200 s") {
+		t.Fatalf("saut en arrière : %q", m)
+	}
+}

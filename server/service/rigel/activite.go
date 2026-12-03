@@ -255,6 +255,9 @@ func (a *Activite) NoterDemarrage() {
 		return
 	}
 	duree := time.Duration(sec) * time.Second
+	// Une ligne de démarrage dans l'activité aussi, pour séparer les
+	// démarrages quand leurs heures se chevauchent (horloge sans pile).
+	a.Noter("demarrage", "info", fmt.Sprintf("--- server started, box up for %s ---", duree.Round(time.Second)))
 	if duree < 3*time.Minute {
 		NoterJournal(a.Journal, "demarrage", "warn", fmt.Sprintf("box powered on %s ago (power cut or cable plugged back): server started", duree))
 	} else {
@@ -401,6 +404,12 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 	defer t2.Stop()
 	tours := 0
 	ancien := ""
+	// Saut d'horloge (03/12) : le boîtier n'a pas de pile, son horloge repart
+	// d'une heure enregistrée à chaque démarrage puis se remet à l'heure. Les
+	// lignes de plusieurs démarrages se retrouvaient mêlées aux mêmes minutes
+	// dans le journal d'Emm. On compare l'heure murale au temps monotone : un
+	// écart de plus de 60 s entre deux tours de 2 s est un réglage d'horloge.
+	reference := time.Now()
 	usb := map[string]string{}
 	alim := map[string]string{}
 	for {
@@ -409,6 +418,11 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 			return
 		case <-t2.C:
 		}
+		maintenant := time.Now()
+		if msg := sautHorloge(maintenant.Sub(reference), time.Duration(maintenant.UnixNano()-reference.UnixNano())); msg != "" {
+			a.Noter("horloge", "info", msg)
+		}
+		reference = maintenant
 		a.bilanEntrees()
 		a.suivreUSB(usb)
 		a.suivreAlimentation(alim)
@@ -438,6 +452,17 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 		parts = append(parts, etatSysteme()...)
 		a.Noter("etat", "debug", strings.Join(parts, " · "))
 	}
+}
+
+// sautHorloge : message si l'heure murale a avancé ou reculé de plus de 60 s
+// de plus que le temps monotone (Sub sur deux time.Now est monotone,
+// UnixNano est l'heure murale) ; vide sinon.
+func sautHorloge(monotone, murale time.Duration) string {
+	ecart := murale - monotone
+	if ecart > time.Minute || ecart < -time.Minute {
+		return fmt.Sprintf("clock changed by %+d s: earlier lines carry the old time", int64(ecart/time.Second))
+	}
+	return ""
 }
 
 // MotifUDC : état du lien USB avec l'ordinateur, côté gadget (noyau Linux :
