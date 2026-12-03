@@ -28,7 +28,9 @@ function taille(n: number) {
   return `${(n / 1024 / 1024).toFixed(1)} Mo`;
 }
 
-export const ClipboardFiles = () => {
+// ready : le lien SSH est réglé. Sans lui, la carte reste visible (03/12,
+// Emm ne la trouvait pas) avec ses boutons grisés et ce qu'il faut faire.
+export const ClipboardFiles = ({ ready }: { ready: boolean }) => {
   const { t } = useTranslation();
   const k = (key: string) => t(`settings.rigelKvm.${key}`);
   const [text, setText] = useState('');
@@ -43,7 +45,9 @@ export const ClipboardFiles = () => {
       .catch(() => {});
   }, []);
 
-  useEffect(loadDesktop, [loadDesktop]);
+  useEffect(() => {
+    if (ready) loadDesktop();
+  }, [ready, loadDesktop]);
 
   const read = async () => {
     setBusy(true);
@@ -75,8 +79,9 @@ export const ClipboardFiles = () => {
   };
 
   return (
-    <Card className="mt-6 flex flex-col gap-3 p-4">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="text-[14px] text-neutral-200">{k('clipTitle')}</div>
+      {!ready && <div className="text-[12.5px] text-amber-300/90">{k('clipNeedsLink')}</div>}
       <Input.TextArea
         value={text}
         maxLength={65536}
@@ -85,17 +90,17 @@ export const ClipboardFiles = () => {
         onChange={(e) => setText(e.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <ButtonBase className={buttonClass} disabled={busy} onClick={read}>
+        <ButtonBase className={buttonClass} disabled={!ready || busy} onClick={read}>
           <ClipboardPasteIcon size={15} />
           {k('clipRead')}
         </ButtonBase>
-        <ButtonBase className={buttonClass} disabled={busy || text === ''} onClick={send}>
+        <ButtonBase className={buttonClass} disabled={!ready || busy || text === ''} onClick={send}>
           <SendIcon size={15} />
           {k('clipSend')}
         </ButtonBase>
         <ButtonBase
           className={buttonClass}
-          disabled={busy}
+          disabled={!ready || busy}
           onClick={() => fileRef.current?.click()}
         >
           <UploadIcon size={15} />

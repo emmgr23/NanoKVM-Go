@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Modal, Tooltip } from 'antd';
 import clsx from 'clsx';
 import { useAtom, useSetAtom, useStore } from 'jotai';
@@ -255,22 +255,23 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   const renderDesktopModal = () => (
     <Modal
       open={isSettingsOpen}
-      width={'80%'}
+      width={'94%'}
       centered={true}
       footer={null}
       destroyOnHidden={true}
       onCancel={closeModal}
-      style={{ maxWidth: '900px' }}
+      style={{ maxWidth: '1240px' }}
       styles={{ content: { padding: 0 } }}
     >
       {/* Refonte du 01/12 : accueil en tuiles à icône rangées en quatre
           groupes, comme les Réglages de l'écran du boîtier ; une tuile ouvre
           sa page, avec un retour en haut à gauche. Depuis le 03/12 (demande
           d'Emm : tout voir sans faire défiler) : cinq tuiles par ligne sur
-          760 px, et 760 px de haut au plus. L'accueil (titre et quatre
+          760 px ; la fenêtre prend 92 % de la hauteur et jusqu'à 1240 px de
+          large, et une page trop haute passe sur deux colonnes (AutoColumns). L'accueil (titre et quatre
           groupes d'une ligne) mesure 673 px au rendu : il tient sans
           défilement dès que la fenêtre fait 732 px de haut (92 %). */}
-      <div className="flex h-[min(92vh,760px)] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
+      <div className="flex h-[92vh] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
         {onHome ? (
           <ScrollArea className="h-full min-h-0 flex-1">
             <div className="mx-auto box-border w-full max-w-[760px] px-8 pb-10 pt-8">
@@ -313,11 +314,9 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                 <span>{t('settings.title')}</span>
               </ButtonBase>
             </div>
-            <ScrollArea className="h-full min-h-0 flex-1">
-              <div className="mx-auto box-border w-full max-w-[680px] px-8 pb-12 pt-2">
-                <>{activeTab.component}</>
-              </div>
-            </ScrollArea>
+            <AutoColumns key={activeTab.id} single={activeTab.id === 'journal'}>
+              {activeTab.component}
+            </AutoColumns>
           </>
         )}
       </div>
@@ -441,3 +440,49 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     </>
   );
 };
+
+// Page de réglage sans défilement (03/12, Emm : « je veux que toutes les
+// informations soient disponibles sans qu'on ait besoin de scroller »). La
+// page s'affiche sur une colonne de 680 px ; si elle dépasse la hauteur de la
+// fenêtre, ses cartes passent sur deux colonnes de 540 px environ (fenêtre de
+// 1240 px au plus). On ne revient pas à une colonne pendant que la page est
+// ouverte : sinon un contenu qui se charge pourrait la faire basculer sans fin.
+// Si même deux colonnes ne suffisent pas (petit écran), la zone défile.
+// single (le journal) : une colonne pleine largeur, ses lignes reviennent
+// moins à la ligne et c'est sa liste qui défile.
+function AutoColumns({ children, single }: { children: ReactNode; single?: boolean }) {
+  const zone = useRef<HTMLDivElement>(null);
+  const contenu = useRef<HTMLDivElement>(null);
+  // 0 : une colonne ; 1 : deux colonnes, une ligne de réglage n'est jamais
+  // coupée ; 2 : deux colonnes, coupure permise partout (une très grande ligne,
+  // comme le panneau de test du Finger Robot, déséquilibrait les colonnes de
+  // 100 px au rendu de démonstration du 03/12).
+  const [niveau, setNiveau] = useState(0);
+  useLayoutEffect(() => {
+    if (single || niveau >= 2) return;
+    const verifier = () => {
+      const z = zone.current;
+      if (z && z.scrollHeight > z.clientHeight + 2) setNiveau((n) => Math.min(n + 1, 2));
+    };
+    verifier();
+    const obs = new ResizeObserver(verifier);
+    if (contenu.current) obs.observe(contenu.current);
+    if (zone.current) obs.observe(zone.current);
+    return () => obs.disconnect();
+  }, [single, niveau]);
+  return (
+    <div ref={zone} className="h-full min-h-0 flex-1 overflow-y-auto">
+      <div
+        ref={contenu}
+        className={clsx(
+          'mx-auto box-border w-full px-8 pb-8 pt-2',
+          niveau === 0 && (single ? 'max-w-[1160px]' : 'max-w-[680px]'),
+          niveau > 0 && 'max-w-[1200px] columns-2 gap-8 [&_.rigel-page-header]:[column-span:all]',
+          niveau === 1 && '[&_.space-y-6>*]:break-inside-avoid'
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

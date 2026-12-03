@@ -206,8 +206,10 @@ export const Mac = () => {
   const lines = result?.output.trim().split('\n') ?? [];
 
   return (
-    <div className="space-y-2.5">
-      <div className="mb-5 flex items-center gap-3">
+    // « contents » : les cartes sont des enfants directs de la zone des
+    // réglages, qui peut les ranger sur deux colonnes (03/12).
+    <div className="contents [&>*]:mb-2.5 [&>*]:break-inside-avoid">
+      <div className="rigel-page-header mb-5 flex items-center gap-3">
         <div className="flex size-11 items-center justify-center rounded-xl bg-neutral-800/70 text-[var(--rigel-accent)]">
           <LaptopIcon size={22} strokeWidth={1.6} />
         </div>
@@ -287,7 +289,7 @@ export const Mac = () => {
         </Card>
       )}
 
-      {link?.user && <ClipboardFiles />}
+      <ClipboardFiles ready={!!link?.user} />
 
       {trust && (
         <Card className="mt-6 p-4">

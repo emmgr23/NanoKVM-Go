@@ -45,7 +45,7 @@ export const PageHeader = ({ tab, extra }: { tab: string; extra?: ReactNode }) =
   const { t } = useTranslation();
   const Icon = icons[tab] ?? BadgeInfoIcon;
   return (
-    <div className="mb-5 flex items-center gap-3">
+    <div className="rigel-page-header mb-5 flex items-center gap-3">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-800/70 text-[var(--rigel-accent)]">
         <Icon size={22} strokeWidth={1.6} />
       </div>

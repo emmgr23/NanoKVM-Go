@@ -399,7 +399,7 @@ export const Journal = () => {
       <div
         ref={listRef}
         onScroll={onScroll}
-        className="mt-3 h-[calc(min(92vh,760px)-330px)] min-h-32 overflow-y-auto rounded-lg bg-neutral-950 px-3 py-2 font-mono text-xs leading-5"
+        className="mt-3 h-[calc(92vh-330px)] min-h-32 overflow-y-auto rounded-lg bg-neutral-950 px-3 py-2 font-mono text-xs leading-5"
       >
         {shown.length === 0 ? (
           <div className="flex h-full items-center justify-center text-neutral-500">

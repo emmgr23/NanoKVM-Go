@@ -65,7 +65,8 @@ export type RigelKvmMessages = Record<
   | 'clipPlaceholder'
   | 'fileSend'
   | 'fileSent'
-  | 'desktopFiles',
+  | 'desktopFiles'
+  | 'clipNeedsLink',
   string
 >;
 
@@ -136,7 +137,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Text to put on the Mac clipboard',
     fileSend: 'Send a file to the Mac desktop',
     fileSent: 'Sent to the desktop:',
-    desktopFiles: 'Mac desktop'
+    desktopFiles: 'Mac desktop',
+    clipNeedsLink: 'Set up the Mac link above first (steps 1 to 3, then Test).'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -204,7 +206,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Texte à mettre dans le presse-papiers du Mac',
     fileSend: 'Envoyer un fichier sur le Bureau du Mac',
     fileSent: 'Envoyé sur le Bureau :',
-    desktopFiles: 'Bureau du Mac'
+    desktopFiles: 'Bureau du Mac',
+    clipNeedsLink: "Réglez d'abord le lien avec le Mac ci-dessus (étapes 1 à 3, puis Tester)."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -273,7 +276,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Texto para el portapapeles del Mac',
     fileSend: 'Enviar un archivo al escritorio del Mac',
     fileSent: 'Enviado al escritorio:',
-    desktopFiles: 'Escritorio del Mac'
+    desktopFiles: 'Escritorio del Mac',
+    clipNeedsLink: 'Configura primero el enlace con el Mac arriba (pasos 1 a 3 y luego Probar).'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -342,7 +346,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Text für die Zwischenablage des Mac',
     fileSend: 'Datei auf den Mac-Schreibtisch senden',
     fileSent: 'Auf den Schreibtisch gesendet:',
-    desktopFiles: 'Mac-Schreibtisch'
+    desktopFiles: 'Mac-Schreibtisch',
+    clipNeedsLink: 'Richte zuerst oben die Verbindung zum Mac ein (Schritte 1 bis 3, dann Testen).'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -411,7 +416,9 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Testo per gli appunti del Mac',
     fileSend: 'Invia un file alla scrivania del Mac',
     fileSent: 'Inviato alla scrivania:',
-    desktopFiles: 'Scrivania del Mac'
+    desktopFiles: 'Scrivania del Mac',
+    clipNeedsLink:
+      'Configura prima il collegamento con il Mac qui sopra (passi da 1 a 3, poi Prova).'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -480,7 +487,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Texto para a área de transferência do Mac',
     fileSend: 'Enviar um ficheiro para a secretária do Mac',
     fileSent: 'Enviado para a secretária:',
-    desktopFiles: 'Secretária do Mac'
+    desktopFiles: 'Secretária do Mac',
+    clipNeedsLink: 'Configure primeiro a ligação ao Mac acima (passos 1 a 3 e depois Testar).'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -549,7 +557,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Tekst voor het klembord van de Mac',
     fileSend: 'Bestand naar het Mac-bureaublad sturen',
     fileSent: 'Naar het bureaublad gestuurd:',
-    desktopFiles: 'Mac-bureaublad'
+    desktopFiles: 'Mac-bureaublad',
+    clipNeedsLink: 'Stel eerst hierboven de koppeling met de Mac in (stap 1 tot 3, dan Testen).'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -617,7 +626,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Tekst do schowka Maca',
     fileSend: 'Wyślij plik na biurko Maca',
     fileSent: 'Wysłano na biurko:',
-    desktopFiles: 'Biurko Maca'
+    desktopFiles: 'Biurko Maca',
+    clipNeedsLink: 'Najpierw skonfiguruj powyżej połączenie z Makiem (kroki 1 do 3, potem Test).'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -685,7 +695,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Text do schránky Macu',
     fileSend: 'Poslat soubor na plochu Macu',
     fileSent: 'Odesláno na plochu:',
-    desktopFiles: 'Plocha Macu'
+    desktopFiles: 'Plocha Macu',
+    clipNeedsLink: 'Nejdřív nahoře nastavte spojení s Macem (kroky 1 až 3, pak Test).'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -753,7 +764,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: "Tekst til Mac'ens udklipsholder",
     fileSend: "Send en fil til Mac'ens skrivebord",
     fileSent: 'Sendt til skrivebordet:',
-    desktopFiles: "Mac'ens skrivebord"
+    desktopFiles: "Mac'ens skrivebord",
+    clipNeedsLink: "Opsæt først forbindelsen til Mac'en ovenfor (trin 1 til 3, derefter Test)."
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -821,7 +833,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Szöveg a Mac vágólapjára',
     fileSend: 'Fájl küldése a Mac asztalára',
     fileSent: 'Elküldve az asztalra:',
-    desktopFiles: 'A Mac asztala'
+    desktopFiles: 'A Mac asztala',
+    clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1–3. lépés, majd Teszt).'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -889,7 +902,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Teks untuk papan klip Mac',
     fileSend: 'Kirim file ke desktop Mac',
     fileSent: 'Terkirim ke desktop:',
-    desktopFiles: 'Desktop Mac'
+    desktopFiles: 'Desktop Mac',
+    clipNeedsLink: 'Atur dulu tautan Mac di atas (langkah 1 sampai 3, lalu Uji).'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -956,7 +970,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Mac 클립보드에 넣을 텍스트',
     fileSend: 'Mac 데스크탑으로 파일 보내기',
     fileSent: '데스크탑으로 보냄:',
-    desktopFiles: 'Mac 데스크탑'
+    desktopFiles: 'Mac 데스크탑',
+    clipNeedsLink: '먼저 위에서 Mac 연결을 설정하세요 (1~3단계 후 테스트).'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1024,7 +1039,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Tekst til Macens utklippstavle',
     fileSend: 'Send en fil til Macens skrivebord',
     fileSent: 'Sendt til skrivebordet:',
-    desktopFiles: 'Macens skrivebord'
+    desktopFiles: 'Macens skrivebord',
+    clipNeedsLink: 'Sett først opp koblingen til Macen ovenfor (trinn 1 til 3, deretter Test).'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -1091,7 +1107,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'ข้อความสำหรับคลิปบอร์ดของ Mac',
     fileSend: 'ส่งไฟล์ไปยังเดสก์ท็อปของ Mac',
     fileSent: 'ส่งไปที่เดสก์ท็อปแล้ว:',
-    desktopFiles: 'เดสก์ท็อปของ Mac'
+    desktopFiles: 'เดสก์ท็อปของ Mac',
+    clipNeedsLink: 'ตั้งค่าการเชื่อมต่อกับ Mac ด้านบนก่อน (ขั้นตอน 1 ถึง 3 แล้วกดทดสอบ)'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1159,7 +1176,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Văn bản cho bộ nhớ tạm của Mac',
     fileSend: 'Gửi tệp lên màn hình nền Mac',
     fileSent: 'Đã gửi lên màn hình nền:',
-    desktopFiles: 'Màn hình nền Mac'
+    desktopFiles: 'Màn hình nền Mac',
+    clipNeedsLink: 'Hãy thiết lập liên kết với Mac ở trên trước (bước 1 đến 3, rồi Kiểm tra).'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1225,7 +1243,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: '要放入 Mac 剪贴板的文字',
     fileSend: '发送文件到 Mac 桌面',
     fileSent: '已发送到桌面：',
-    desktopFiles: 'Mac 桌面'
+    desktopFiles: 'Mac 桌面',
+    clipNeedsLink: '请先在上方设置与 Mac 的连接（第 1 至 3 步，然后点测试）。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1291,7 +1310,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: '要放入 Mac 剪貼簿的文字',
     fileSend: '傳送檔案到 Mac 桌面',
     fileSent: '已傳送到桌面：',
-    desktopFiles: 'Mac 桌面'
+    desktopFiles: 'Mac 桌面',
+    clipNeedsLink: '請先在上方設定與 Mac 的連線（第 1 至 3 步，然後按測試）。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1359,7 +1379,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Текст для буфера Mac',
     fileSend: 'Отправить файл на рабочий стол Mac',
     fileSent: 'Отправлено на рабочий стол:',
-    desktopFiles: 'Рабочий стол Mac'
+    desktopFiles: 'Рабочий стол Mac',
+    clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1–3, затем «Проверить»).'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1427,7 +1448,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Текст для буфера Mac',
     fileSend: 'Надіслати файл на робочий стіл Mac',
     fileSent: 'Надіслано на робочий стіл:',
-    desktopFiles: 'Робочий стіл Mac'
+    desktopFiles: 'Робочий стіл Mac',
+    clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1–3, потім «Перевірити»)."
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1495,7 +1517,8 @@ const locales: Record<string, RigelKvmMessages> = {
     clipPlaceholder: 'Mac のクリップボードに入れるテキスト',
     fileSend: 'Mac のデスクトップへファイルを送る',
     fileSent: 'デスクトップへ送信：',
-    desktopFiles: 'Mac のデスクトップ'
+    desktopFiles: 'Mac のデスクトップ',
+    clipNeedsLink: '先に上で Mac との接続を設定してください（手順 1〜3、そのあとテスト）。'
   }
 };
 
