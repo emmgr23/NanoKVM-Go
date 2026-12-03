@@ -22,7 +22,7 @@ import { StatusDot } from '@/components/rigel/surfaces.tsx';
 // Types et permissions des applications Rigel, en icônes avec leur nom :
 // le même langage que les tuiles de l'écran du boîtier.
 
-const typeIcons: Record<string, { icon: typeof MonitorIcon; key: string }> = {
+export const typeIcons: Record<string, { icon: typeof MonitorIcon; key: string }> = {
   ecran: { icon: MonitorSmartphoneIcon, key: 'typeScreen' },
   service: { icon: RefreshCwIcon, key: 'typeService' },
   outils_ia: { icon: SparklesIcon, key: 'typeTools' },

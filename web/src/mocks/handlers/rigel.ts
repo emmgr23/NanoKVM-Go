@@ -54,6 +54,285 @@ function exemples(day: string) {
   ];
 }
 
+const catalogueRigel = [
+  {
+    directory: 'boutons',
+    archive: 'boutons.zip',
+    manifest: {
+      app_id: 'dev.rigel.boutons',
+      name: 'Shortcuts',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Six macOS shortcuts on the touchscreen: Spotlight, app switcher, Mission Control, screenshot, lock screen, force quit.',
+      rigel: { min_rigel: '0.3.0', types: ['ecran'], permissions: ['clavier_souris'] }
+    }
+  },
+  {
+    directory: 'comparaison',
+    archive: 'comparaison.zip',
+    manifest: {
+      app_id: 'dev.rigel.comparaison',
+      name: 'Screen Compare',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Saves reference shots of the Mac screen and shows which areas changed since. The AI can use it as a visual test of your apps.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['ecran_mac'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'depannage',
+    archive: 'depannage.zip',
+    manifest: {
+      app_id: 'dev.rigel.depannage',
+      name: 'Troubleshoot',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'AI tools to look into a slow or broken Mac: health summary, heaviest processes, recent errors, crash and panic reports.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'diagnostic',
+    archive: 'diagnostic.zip',
+    manifest: {
+      app_id: 'dev.rigel.diagnostic',
+      name: 'Diagnostic',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Checks network, internet, video input, USB link, the computer on the cable and storage, one line each.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: [],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'etat-boitier',
+    archive: 'etat-boitier.zip',
+    manifest: {
+      app_id: 'dev.rigel.etat_boitier',
+      name: 'Device Status',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Temperature, processor, memory, storage, address and uptime of the KVM, on the screen, on a web page and for the AI.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia', 'web'],
+        permissions: [],
+        outils_ia: 'outils.json',
+        web: 'web'
+      }
+    }
+  },
+  {
+    directory: 'fiche-materiel',
+    archive: 'fiche-materiel.zip',
+    manifest: {
+      app_id: 'dev.rigel.fiche_materiel',
+      name: 'Mac Hardware',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Model, chip, memory, storage and macOS version of the Mac on the cable. Also an AI tool.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'fichiers',
+    archive: 'fichiers.zip',
+    manifest: {
+      app_id: 'dev.rigel.fichiers',
+      name: 'Mac Files',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Browse folders, read text files and search by name on the Mac on the cable, from a web page or by the AI. Read only.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia', 'web'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json',
+        web: 'web'
+      }
+    }
+  },
+  {
+    directory: 'gardien',
+    archive: 'gardien.zip',
+    manifest: {
+      app_id: 'dev.rigel.gardien',
+      name: 'Mac Watch',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Watches the Mac on the cable every minute: unreachable, restarted, low battery. Each change goes to the KVM log.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['service', 'ecran'],
+        permissions: ['mac_ssh'],
+        service: 'service.py'
+      }
+    }
+  },
+  {
+    directory: 'latence',
+    archive: 'latence.zip',
+    manifest: {
+      app_id: 'dev.rigel.latence',
+      name: 'Latency Test',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Measures how long the KVM takes to capture a frame of the Mac screen, and the round trip of a command to the Mac over the cable.',
+      rigel: { min_rigel: '0.3.0', types: ['ecran'], permissions: ['ecran_mac', 'mac_ssh'] }
+    }
+  },
+  {
+    directory: 'mini-moniteur',
+    archive: 'mini-moniteur.zip',
+    manifest: {
+      app_id: 'dev.rigel.mini_moniteur',
+      name: 'Mini Monitor',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Shows the Mac screen on the KVM screen, about two images per second. Tap to pause.',
+      rigel: { min_rigel: '0.3.0', types: ['ecran'], permissions: ['ecran_mac'] }
+    }
+  },
+  {
+    directory: 'presse-papiers',
+    archive: 'presse-papiers.zip',
+    manifest: {
+      app_id: 'dev.rigel.presse_papiers',
+      name: 'Clipboard',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Reads and writes the clipboard of the Mac on the cable, for the AI and on the screen.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'qr-code',
+    archive: 'qr-code.zip',
+    manifest: {
+      app_id: 'dev.rigel.qr_code',
+      name: 'QR Code',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Shows a QR code on the KVM screen to scan with a phone: text sent by the AI, or the Mac clipboard.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'recettes',
+    archive: 'recettes.zip',
+    manifest: {
+      app_id: 'dev.rigel.recettes',
+      name: 'Recipes',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Named sequences of Mac commands the AI can list and run: updates check, backup status, network check. Add your own in the settings.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  },
+  {
+    directory: 'sauvegarde-reglages',
+    archive: 'sauvegarde-reglages.zip',
+    manifest: {
+      app_id: 'dev.rigel.sauvegarde_reglages',
+      name: 'Settings Backup',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Saves the Rigel settings of this KVM to a file and restores them: screen, time zone, enabled services, Mac link user.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia', 'web'],
+        permissions: [],
+        outils_ia: 'outils.json',
+        web: 'web'
+      }
+    }
+  },
+  {
+    directory: 'taches',
+    archive: 'taches.zip',
+    manifest: {
+      app_id: 'dev.rigel.taches',
+      name: 'Scheduled Tasks',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Runs Mac commands at set times, from the KVM. Optional Sunday maintenance: macOS and Homebrew update check at 04:00.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['service', 'ecran'],
+        permissions: ['mac_ssh'],
+        service: 'service.py'
+      }
+    }
+  },
+  {
+    directory: 'trousseau',
+    archive: 'trousseau.zip',
+    manifest: {
+      app_id: 'dev.rigel.trousseau',
+      name: 'Keychain',
+      creator: 'Rigel',
+      create_time: '2026-12-02',
+      version: '0.1.0',
+      desc: 'Lets the AI read one password from the keychain of the Mac on the cable, only after you touch Allow on the KVM screen.',
+      rigel: {
+        min_rigel: '0.3.0',
+        types: ['ecran', 'outils_ia'],
+        permissions: ['mac_ssh'],
+        outils_ia: 'outils.json'
+      }
+    }
+  }
+];
+
 export function createRigelHandlers(origin: string) {
   let tick = 0;
   return [
@@ -162,7 +441,29 @@ export function createRigelHandlers(origin: string) {
     http.get(`${origin}/api/apps`, () =>
       ok(appsSimulees.map(({ directory, manifest }) => ({ directory, manifest })))
     ),
-    http.get(`${origin}/api/apps/servers`, () => ok([])),
+    // Magasin (03/12) : les deux serveurs intégrés, et le vrai catalogue de
+    // emmgr23/rigel-apps (16 applications) pour juger la page Apps.
+    http.get(`${origin}/api/apps/servers`, () =>
+      ok([
+        {
+          id: 'rigel',
+          name: 'Rigel',
+          url: 'https://github.com/emmgr23/rigel-apps',
+          official: true,
+          builtin: true
+        },
+        {
+          id: 'sipeed',
+          name: 'Sipeed',
+          url: 'https://github.com/sipeed/NanoKVM-Go-Apps',
+          official: true,
+          builtin: true
+        }
+      ])
+    ),
+    http.get(`${origin}/api/apps/servers/:id/catalog`, ({ params }) =>
+      ok({ apps: params.id === 'rigel' ? catalogueRigel : [] })
+    ),
     http.get(`${origin}/api/rigel/apps`, () => ok({ apps: appsRigel() })),
     http.post(`${origin}/api/rigel/apps/service`, async ({ request }) => {
       const body = (await request.json()) as { id?: string; enabled?: boolean };

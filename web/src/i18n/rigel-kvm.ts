@@ -67,7 +67,13 @@ export type RigelKvmMessages = Record<
   | 'fileSent'
   | 'desktopFiles'
   | 'clipNeedsLink'
-  | 'loopWarning',
+  | 'loopWarning'
+  | 'appsSearch'
+  | 'appsAll'
+  | 'appsInstalledBadge'
+  | 'appsUpdate'
+  | 'appsNoMatch'
+  | 'appsRefresh',
   string
 >;
 
@@ -141,7 +147,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac desktop',
     clipNeedsLink: 'Set up the Mac link above first (steps 1 to 3, then Test).',
     loopWarning:
-      'Mouse loop detected: this page seems to be open on the computer it controls. Control released. Press Esc twice to release it at any time.'
+      'Mouse loop detected: this page seems to be open on the computer it controls. Control released. Press Esc twice to release it at any time.',
+    appsSearch: 'Search apps',
+    appsAll: 'All',
+    appsInstalledBadge: 'Installed',
+    appsUpdate: 'Update',
+    appsNoMatch: 'No app matches',
+    appsRefresh: 'Refresh'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -212,7 +224,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Bureau du Mac',
     clipNeedsLink: "Réglez d'abord le lien avec le Mac ci-dessus (étapes 1 à 3, puis Tester).",
     loopWarning:
-      "Boucle de la souris détectée : cette page semble ouverte sur l'ordinateur qu'elle pilote. Pilotage relâché. Échap deux fois le relâche à tout moment."
+      "Boucle de la souris détectée : cette page semble ouverte sur l'ordinateur qu'elle pilote. Pilotage relâché. Échap deux fois le relâche à tout moment.",
+    appsSearch: 'Rechercher une application',
+    appsAll: 'Toutes',
+    appsInstalledBadge: 'Installée',
+    appsUpdate: 'Mettre à jour',
+    appsNoMatch: 'Aucune application ne correspond',
+    appsRefresh: 'Actualiser'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -284,7 +302,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Escritorio del Mac',
     clipNeedsLink: 'Configura primero el enlace con el Mac arriba (pasos 1 a 3 y luego Probar).',
     loopWarning:
-      'Bucle del ratón detectado: esta página parece abierta en el ordenador que controla. Control liberado. Pulsa Esc dos veces para liberarlo en cualquier momento.'
+      'Bucle del ratón detectado: esta página parece abierta en el ordenador que controla. Control liberado. Pulsa Esc dos veces para liberarlo en cualquier momento.',
+    appsSearch: 'Buscar aplicaciones',
+    appsAll: 'Todas',
+    appsInstalledBadge: 'Instalada',
+    appsUpdate: 'Actualizar',
+    appsNoMatch: 'Ninguna aplicación coincide',
+    appsRefresh: 'Recargar'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -356,7 +380,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac-Schreibtisch',
     clipNeedsLink: 'Richte zuerst oben die Verbindung zum Mac ein (Schritte 1 bis 3, dann Testen).',
     loopWarning:
-      'Mausschleife erkannt: Diese Seite scheint auf dem gesteuerten Computer geöffnet zu sein. Steuerung freigegeben. Zweimal Esc gibt sie jederzeit frei.'
+      'Mausschleife erkannt: Diese Seite scheint auf dem gesteuerten Computer geöffnet zu sein. Steuerung freigegeben. Zweimal Esc gibt sie jederzeit frei.',
+    appsSearch: 'Apps suchen',
+    appsAll: 'Alle',
+    appsInstalledBadge: 'Installiert',
+    appsUpdate: 'Aktualisieren',
+    appsNoMatch: 'Keine passende App',
+    appsRefresh: 'Neu laden'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -429,7 +459,13 @@ const locales: Record<string, RigelKvmMessages> = {
     clipNeedsLink:
       'Configura prima il collegamento con il Mac qui sopra (passi da 1 a 3, poi Prova).',
     loopWarning:
-      'Rilevato un loop del mouse: questa pagina sembra aperta sul computer che controlla. Controllo rilasciato. Premi Esc due volte per rilasciarlo in qualsiasi momento.'
+      'Rilevato un loop del mouse: questa pagina sembra aperta sul computer che controlla. Controllo rilasciato. Premi Esc due volte per rilasciarlo in qualsiasi momento.',
+    appsSearch: 'Cerca app',
+    appsAll: 'Tutte',
+    appsInstalledBadge: 'Installata',
+    appsUpdate: 'Aggiorna',
+    appsNoMatch: 'Nessuna app corrisponde',
+    appsRefresh: 'Ricarica'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -501,7 +537,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Secretária do Mac',
     clipNeedsLink: 'Configure primeiro a ligação ao Mac acima (passos 1 a 3 e depois Testar).',
     loopWarning:
-      'Ciclo do rato detetado: esta página parece aberta no computador que controla. Controlo libertado. Prima Esc duas vezes para o libertar a qualquer momento.'
+      'Ciclo do rato detetado: esta página parece aberta no computador que controla. Controlo libertado. Prima Esc duas vezes para o libertar a qualquer momento.',
+    appsSearch: 'Procurar aplicações',
+    appsAll: 'Todas',
+    appsInstalledBadge: 'Instalada',
+    appsUpdate: 'Atualizar',
+    appsNoMatch: 'Nenhuma aplicação corresponde',
+    appsRefresh: 'Recarregar'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -573,7 +615,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac-bureaublad',
     clipNeedsLink: 'Stel eerst hierboven de koppeling met de Mac in (stap 1 tot 3, dan Testen).',
     loopWarning:
-      'Muislus gedetecteerd: deze pagina lijkt open te staan op de computer die ze bestuurt. Besturing losgelaten. Twee keer Esc laat haar altijd los.'
+      'Muislus gedetecteerd: deze pagina lijkt open te staan op de computer die ze bestuurt. Besturing losgelaten. Twee keer Esc laat haar altijd los.',
+    appsSearch: 'Apps zoeken',
+    appsAll: 'Alle',
+    appsInstalledBadge: 'Geïnstalleerd',
+    appsUpdate: 'Bijwerken',
+    appsNoMatch: 'Geen app gevonden',
+    appsRefresh: 'Vernieuwen'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -644,7 +692,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Biurko Maca',
     clipNeedsLink: 'Najpierw skonfiguruj powyżej połączenie z Makiem (kroki 1 do 3, potem Test).',
     loopWarning:
-      'Wykryto pętlę myszy: ta strona wydaje się otwarta na sterowanym komputerze. Sterowanie zwolnione. Dwa razy Esc zwalnia je w każdej chwili.'
+      'Wykryto pętlę myszy: ta strona wydaje się otwarta na sterowanym komputerze. Sterowanie zwolnione. Dwa razy Esc zwalnia je w każdej chwili.',
+    appsSearch: 'Szukaj aplikacji',
+    appsAll: 'Wszystkie',
+    appsInstalledBadge: 'Zainstalowana',
+    appsUpdate: 'Aktualizuj',
+    appsNoMatch: 'Brak pasujących aplikacji',
+    appsRefresh: 'Odśwież'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -715,7 +769,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Plocha Macu',
     clipNeedsLink: 'Nejdřív nahoře nastavte spojení s Macem (kroky 1 až 3, pak Test).',
     loopWarning:
-      'Zjištěna smyčka myši: tato stránka je asi otevřená na ovládaném počítači. Ovládání uvolněno. Dvakrát Esc ho kdykoli uvolní.'
+      'Zjištěna smyčka myši: tato stránka je asi otevřená na ovládaném počítači. Ovládání uvolněno. Dvakrát Esc ho kdykoli uvolní.',
+    appsSearch: 'Hledat aplikace',
+    appsAll: 'Vše',
+    appsInstalledBadge: 'Nainstalováno',
+    appsUpdate: 'Aktualizovat',
+    appsNoMatch: 'Žádná aplikace neodpovídá',
+    appsRefresh: 'Obnovit'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -786,7 +846,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: "Mac'ens skrivebord",
     clipNeedsLink: "Opsæt først forbindelsen til Mac'en ovenfor (trin 1 til 3, derefter Test).",
     loopWarning:
-      'Museløkke fundet: siden ser ud til at være åben på den computer, den styrer. Styring sluppet. Tryk Esc to gange for at slippe den når som helst.'
+      'Museløkke fundet: siden ser ud til at være åben på den computer, den styrer. Styring sluppet. Tryk Esc to gange for at slippe den når som helst.',
+    appsSearch: 'Søg i apps',
+    appsAll: 'Alle',
+    appsInstalledBadge: 'Installeret',
+    appsUpdate: 'Opdater',
+    appsNoMatch: 'Ingen apps matcher',
+    appsRefresh: 'Genindlæs'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -857,7 +923,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'A Mac asztala',
     clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1–3. lépés, majd Teszt).',
     loopWarning:
-      'Egérhurok észlelve: az oldal úgy tűnik, a vezérelt számítógépen van megnyitva. Vezérlés feloldva. Kétszer Esc bármikor feloldja.'
+      'Egérhurok észlelve: az oldal úgy tűnik, a vezérelt számítógépen van megnyitva. Vezérlés feloldva. Kétszer Esc bármikor feloldja.',
+    appsSearch: 'Alkalmazások keresése',
+    appsAll: 'Mind',
+    appsInstalledBadge: 'Telepítve',
+    appsUpdate: 'Frissítés',
+    appsNoMatch: 'Nincs találat',
+    appsRefresh: 'Újratöltés'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -928,7 +1000,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Desktop Mac',
     clipNeedsLink: 'Atur dulu tautan Mac di atas (langkah 1 sampai 3, lalu Uji).',
     loopWarning:
-      'Loop mouse terdeteksi: halaman ini tampaknya terbuka di komputer yang dikendalikannya. Kendali dilepas. Tekan Esc dua kali untuk melepasnya kapan saja.'
+      'Loop mouse terdeteksi: halaman ini tampaknya terbuka di komputer yang dikendalikannya. Kendali dilepas. Tekan Esc dua kali untuk melepasnya kapan saja.',
+    appsSearch: 'Cari aplikasi',
+    appsAll: 'Semua',
+    appsInstalledBadge: 'Terpasang',
+    appsUpdate: 'Perbarui',
+    appsNoMatch: 'Tidak ada aplikasi yang cocok',
+    appsRefresh: 'Muat ulang'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -998,7 +1076,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac 데스크탑',
     clipNeedsLink: '먼저 위에서 Mac 연결을 설정하세요 (1~3단계 후 테스트).',
     loopWarning:
-      '마우스 루프 감지: 이 페이지가 제어 중인 컴퓨터에서 열려 있는 것 같습니다. 제어를 해제했습니다. Esc를 두 번 누르면 언제든 해제됩니다.'
+      '마우스 루프 감지: 이 페이지가 제어 중인 컴퓨터에서 열려 있는 것 같습니다. 제어를 해제했습니다. Esc를 두 번 누르면 언제든 해제됩니다.',
+    appsSearch: '앱 검색',
+    appsAll: '전체',
+    appsInstalledBadge: '설치됨',
+    appsUpdate: '업데이트',
+    appsNoMatch: '일치하는 앱 없음',
+    appsRefresh: '새로고침'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1069,7 +1153,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Macens skrivebord',
     clipNeedsLink: 'Sett først opp koblingen til Macen ovenfor (trinn 1 til 3, deretter Test).',
     loopWarning:
-      'Museløkke oppdaget: siden ser ut til å være åpen på datamaskinen den styrer. Styringen er sluppet. Trykk Esc to ganger for å slippe den når som helst.'
+      'Museløkke oppdaget: siden ser ut til å være åpen på datamaskinen den styrer. Styringen er sluppet. Trykk Esc to ganger for å slippe den når som helst.',
+    appsSearch: 'Søk i apper',
+    appsAll: 'Alle',
+    appsInstalledBadge: 'Installert',
+    appsUpdate: 'Oppdater',
+    appsNoMatch: 'Ingen apper samsvarer',
+    appsRefresh: 'Last inn på nytt'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -1139,7 +1229,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'เดสก์ท็อปของ Mac',
     clipNeedsLink: 'ตั้งค่าการเชื่อมต่อกับ Mac ด้านบนก่อน (ขั้นตอน 1 ถึง 3 แล้วกดทดสอบ)',
     loopWarning:
-      'ตรวจพบเมาส์วนซ้ำ: หน้านี้น่าจะเปิดอยู่บนคอมพิวเตอร์ที่กำลังควบคุม ปล่อยการควบคุมแล้ว กด Esc สองครั้งเพื่อปล่อยได้ทุกเมื่อ'
+      'ตรวจพบเมาส์วนซ้ำ: หน้านี้น่าจะเปิดอยู่บนคอมพิวเตอร์ที่กำลังควบคุม ปล่อยการควบคุมแล้ว กด Esc สองครั้งเพื่อปล่อยได้ทุกเมื่อ',
+    appsSearch: 'ค้นหาแอป',
+    appsAll: 'ทั้งหมด',
+    appsInstalledBadge: 'ติดตั้งแล้ว',
+    appsUpdate: 'อัปเดต',
+    appsNoMatch: 'ไม่พบแอปที่ตรงกัน',
+    appsRefresh: 'รีเฟรช'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1210,7 +1306,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Màn hình nền Mac',
     clipNeedsLink: 'Hãy thiết lập liên kết với Mac ở trên trước (bước 1 đến 3, rồi Kiểm tra).',
     loopWarning:
-      'Phát hiện vòng lặp chuột: trang này có vẻ đang mở trên máy tính mà nó điều khiển. Đã nhả điều khiển. Nhấn Esc hai lần để nhả bất cứ lúc nào.'
+      'Phát hiện vòng lặp chuột: trang này có vẻ đang mở trên máy tính mà nó điều khiển. Đã nhả điều khiển. Nhấn Esc hai lần để nhả bất cứ lúc nào.',
+    appsSearch: 'Tìm ứng dụng',
+    appsAll: 'Tất cả',
+    appsInstalledBadge: 'Đã cài',
+    appsUpdate: 'Cập nhật',
+    appsNoMatch: 'Không có ứng dụng phù hợp',
+    appsRefresh: 'Tải lại'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1279,7 +1381,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac 桌面',
     clipNeedsLink: '请先在上方设置与 Mac 的连接（第 1 至 3 步，然后点测试）。',
     loopWarning:
-      '检测到鼠标回环：此页面似乎在被控制的电脑上打开。已释放控制。随时按两次 Esc 也可释放。'
+      '检测到鼠标回环：此页面似乎在被控制的电脑上打开。已释放控制。随时按两次 Esc 也可释放。',
+    appsSearch: '搜索应用',
+    appsAll: '全部',
+    appsInstalledBadge: '已安装',
+    appsUpdate: '更新',
+    appsNoMatch: '没有匹配的应用',
+    appsRefresh: '刷新'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1348,7 +1456,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac 桌面',
     clipNeedsLink: '請先在上方設定與 Mac 的連線（第 1 至 3 步，然後按測試）。',
     loopWarning:
-      '偵測到滑鼠迴圈：此頁面似乎在被控制的電腦上開啟。已釋放控制。隨時按兩次 Esc 也可釋放。'
+      '偵測到滑鼠迴圈：此頁面似乎在被控制的電腦上開啟。已釋放控制。隨時按兩次 Esc 也可釋放。',
+    appsSearch: '搜尋應用程式',
+    appsAll: '全部',
+    appsInstalledBadge: '已安裝',
+    appsUpdate: '更新',
+    appsNoMatch: '沒有符合的應用程式',
+    appsRefresh: '重新整理'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1419,7 +1533,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Рабочий стол Mac',
     clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1–3, затем «Проверить»).',
     loopWarning:
-      'Обнаружена петля мыши: эта страница, похоже, открыта на управляемом компьютере. Управление отпущено. Дважды Esc отпускает его в любой момент.'
+      'Обнаружена петля мыши: эта страница, похоже, открыта на управляемом компьютере. Управление отпущено. Дважды Esc отпускает его в любой момент.',
+    appsSearch: 'Поиск приложений',
+    appsAll: 'Все',
+    appsInstalledBadge: 'Установлено',
+    appsUpdate: 'Обновить',
+    appsNoMatch: 'Нет подходящих приложений',
+    appsRefresh: 'Обновить список'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1490,7 +1610,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Робочий стіл Mac',
     clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1–3, потім «Перевірити»).",
     loopWarning:
-      "Виявлено петлю миші: ця сторінка, схоже, відкрита на керованому комп'ютері. Керування відпущено. Двічі Esc відпускає його будь-коли."
+      "Виявлено петлю миші: ця сторінка, схоже, відкрита на керованому комп'ютері. Керування відпущено. Двічі Esc відпускає його будь-коли.",
+    appsSearch: 'Пошук застосунків',
+    appsAll: 'Усі',
+    appsInstalledBadge: 'Встановлено',
+    appsUpdate: 'Оновити',
+    appsNoMatch: 'Немає відповідних застосунків',
+    appsRefresh: 'Оновити список'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1561,7 +1687,13 @@ const locales: Record<string, RigelKvmMessages> = {
     desktopFiles: 'Mac のデスクトップ',
     clipNeedsLink: '先に上で Mac との接続を設定してください（手順 1〜3、そのあとテスト）。',
     loopWarning:
-      'マウスのループを検出しました。このページは操作中のコンピュータで開かれているようです。操作を解除しました。Esc を 2 回押すといつでも解除できます。'
+      'マウスのループを検出しました。このページは操作中のコンピュータで開かれているようです。操作を解除しました。Esc を 2 回押すといつでも解除できます。',
+    appsSearch: 'アプリを検索',
+    appsAll: 'すべて',
+    appsInstalledBadge: 'インストール済み',
+    appsUpdate: 'アップデート',
+    appsNoMatch: '一致するアプリはありません',
+    appsRefresh: '再読み込み'
   }
 };
 

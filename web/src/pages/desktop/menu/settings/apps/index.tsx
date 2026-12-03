@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Card, Checkbox, Empty, Input, Modal, Popconfirm, Spin, Tabs, Tag } from 'antd';
+import { Button, Card, Checkbox, Empty, Input, Modal, Popconfirm, Spin, Tag } from 'antd';
+import clsx from 'clsx';
 import {
+  CheckIcon,
   CopyIcon,
   DownloadIcon,
   PlusIcon,
   RefreshCwIcon,
+  SearchIcon,
   ServerIcon,
+  Settings2Icon,
   Trash2Icon,
   UploadIcon
 } from 'lucide-react';
@@ -19,7 +23,8 @@ import {
   AppPermissions,
   AppService,
   AppTypes,
-  AppWebLink
+  AppWebLink,
+  typeIcons
 } from '@/components/rigel/app-badges.tsx';
 import { PageHeader } from '@/components/rigel/page.tsx';
 
@@ -57,6 +62,12 @@ export const Apps = () => {
   // Applications vues par Rigel : types, permissions, service, page web.
   const [rigelApps, setRigelApps] = useState<Record<string, RigelApp>>({});
   const [serviceBusy, setServiceBusy] = useState('');
+  // Refonte du 03/12 (Emm : « tout est écrasé à droite ») : la page prend
+  // toute la largeur, Magasin et Installées en segments, recherche, filtre
+  // par type, et des cartes en grille.
+  const [view, setView] = useState<'store' | 'installed'>('store');
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
 
   const refreshRigel = useCallback(async () => {
     try {
@@ -100,6 +111,12 @@ export const Apps = () => {
   useEffect(() => {
     void refreshInstalled();
   }, [refreshInstalled]);
+
+  // Le magasin est la vue d'ouverture : il se charge tout de suite.
+  useEffect(() => {
+    void refreshStores();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     logEnd.current?.scrollIntoView({ block: 'end' });
@@ -290,99 +307,157 @@ export const Apps = () => {
     await refreshStores();
   };
 
-  // Bloc Rigel d'une carte : types, permissions, service, lien de la page.
-  // Pour une application du catalogue (pas encore installée), la section
-  // rigel du manifeste suffit ; installée, l'état vient du serveur.
-  const rigelBlock = (app: AppInfo, remoteServer?: string) => {
+  // Versions installées, par identifiant : la carte du magasin dit
+  // « Installée » ou « Mettre à jour » au lieu de proposer d'installer encore.
+  const installedVersions: Record<string, string> = {};
+  for (const app of installed) installedVersions[app.manifest.app_id] = app.manifest.version;
+
+  // Pastille de l'application : l'initiale sur la couleur d'accent, en
+  // attendant une vraie icône dans les manifestes.
+  const appTile = (name: string) => (
+    <div className="bg-[color-mix(in_srgb,var(--rigel-accent)_15%,transparent)] ring-[color-mix(in_srgb,var(--rigel-accent)_25%,transparent)] flex size-11 shrink-0 items-center justify-center rounded-xl text-[17px] font-semibold text-[var(--rigel-accent)] ring-1 ring-inset">
+      {name.trim().charAt(0).toUpperCase() || '?'}
+    </div>
+  );
+
+  const appCard = (app: AppInfo, remoteServer?: string) => {
+    const installedVersion = installedVersions[app.manifest.app_id];
     const info = remoteServer ? undefined : rigelApps[app.directory];
     const types = info?.types ?? app.manifest.rigel?.types;
     const permissions = info?.permissions ?? app.manifest.rigel?.permissions;
-    if (!types?.length && !info?.error) return null;
     return (
-      <div className="mt-3 space-y-2.5">
-        <AppTypes types={types} />
-        <AppPermissions permissions={permissions} />
-        {info?.error && (
-          <div className="text-[12px] text-red-400">
-            {t('settings.rigelApps.invalid')}: {info.error}
+      <div
+        key={app.manifest.app_id}
+        className="flex flex-col rounded-2xl border border-neutral-700/50 bg-neutral-800/40 p-4 transition-colors hover:border-neutral-600"
+      >
+        <div className="flex items-start gap-3">
+          {appTile(app.manifest.name)}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-medium text-neutral-100">
+              {app.manifest.name}
+            </div>
+            <div className="mt-0.5 truncate text-[12px] text-neutral-500">
+              {app.manifest.creator} · {app.manifest.version}
+            </div>
           </div>
+        </div>
+        {app.manifest.desc && (
+          <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-neutral-300">
+            {app.manifest.desc}
+          </p>
         )}
-        {info && (
-          <AppService
-            app={info}
-            busy={serviceBusy === info.id}
-            onToggle={(enabled) => void toggleService(info.id, enabled)}
-          />
-        )}
-        <AppWebLink href={info?.web} />
-      </div>
-    );
-  };
-
-  const appCard = (app: AppInfo, remoteServer?: string) => (
-    <Card key={app.manifest.app_id} size="small" className="border-neutral-700 bg-neutral-800/60">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate font-medium text-neutral-100">{app.manifest.name}</div>
-          <div className="mt-1 text-xs text-neutral-500">
-            {app.manifest.creator} · {app.manifest.version}
-          </div>
-          {app.manifest.desc && (
-            <div className="mt-2 text-xs text-neutral-300">{app.manifest.desc}</div>
-          )}
-          <div className="mt-2">
-            <Tag>{app.manifest.app_id}</Tag>
+        {(types?.length ||
+          permissions?.length ||
+          app.manifest.pre_script ||
+          app.manifest.post_script) && (
+          <div className="mt-3 space-y-2.5">
+            <AppTypes types={types} />
+            <AppPermissions permissions={permissions} />
             {(app.manifest.pre_script || app.manifest.post_script) && (
               <Tag color="orange">{t('settings.apps.installScripts')}</Tag>
             )}
           </div>
-          {rigelBlock(app, remoteServer)}
-        </div>
-        <div className="flex shrink-0 gap-1">
-          {remoteServer ? (
-            <Button
-              size="small"
-              type="primary"
-              onClick={() => prepareInstall({ source: 'remote', serverID: remoteServer, app })}
-            >
-              {t('settings.apps.install')}
-            </Button>
-          ) : (
-            <>
-              {Object.keys(app.manifest.env ?? {}).length > 0 && (
-                <Button size="small" onClick={() => prepareInstall({ source: 'edit', app })}>
-                  {t('settings.apps.editEnv')}
-                </Button>
-              )}
-              <Button
-                size="small"
-                href={api.downloadURL(app.directory)}
-                icon={<DownloadIcon size={14} />}
-              >
-                {t('settings.apps.download')}
-              </Button>
-              <Popconfirm
-                title={t('settings.apps.removeConfirm')}
-                onConfirm={() => remove(app.directory)}
-              >
+        )}
+        {info?.error && (
+          <div className="mt-2 text-[12px] text-red-400">
+            {t('settings.rigelApps.invalid')}: {info.error}
+          </div>
+        )}
+        {info && (
+          <div className="mt-3">
+            <AppService
+              app={info}
+              busy={serviceBusy === info.id}
+              onToggle={(enabled) => void toggleService(info.id, enabled)}
+            />
+          </div>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+          <span className="truncate font-mono text-[11px] text-neutral-600">
+            {app.manifest.app_id}
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {remoteServer ? (
+              installedVersion === app.manifest.version ? (
+                <span className="inline-flex h-8 items-center gap-1.5 px-2 text-[13px] text-neutral-400">
+                  <CheckIcon size={15} className="text-[var(--rigel-accent)]" />
+                  {t('settings.rigelKvm.appsInstalledBadge')}
+                </span>
+              ) : (
                 <Button
-                  size="small"
-                  danger
-                  icon={<Trash2Icon size={14} />}
-                  aria-label={t('settings.apps.remove')}
+                  type="primary"
+                  onClick={() => prepareInstall({ source: 'remote', serverID: remoteServer, app })}
+                >
+                  {installedVersion
+                    ? t('settings.rigelKvm.appsUpdate')
+                    : t('settings.apps.install')}
+                </Button>
+              )
+            ) : (
+              <>
+                <AppWebLink href={info?.web} />
+                {Object.keys(app.manifest.env ?? {}).length > 0 && (
+                  <Button
+                    icon={<Settings2Icon size={14} />}
+                    aria-label={t('settings.apps.editEnv')}
+                    title={t('settings.apps.editEnv')}
+                    onClick={() => prepareInstall({ source: 'edit', app })}
+                  />
+                )}
+                <Button
+                  href={api.downloadURL(app.directory)}
+                  icon={<DownloadIcon size={14} />}
+                  aria-label={t('settings.apps.download')}
+                  title={t('settings.apps.download')}
                 />
-              </Popconfirm>
-            </>
-          )}
+                <Popconfirm
+                  title={t('settings.apps.removeConfirm')}
+                  onConfirm={() => remove(app.directory)}
+                >
+                  <Button
+                    danger
+                    icon={<Trash2Icon size={14} />}
+                    aria-label={t('settings.apps.remove')}
+                    title={t('settings.apps.remove')}
+                  />
+                </Popconfirm>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </Card>
-  );
+    );
+  };
+
+  // Recherche (nom, description, identifiant) et filtre par type Rigel.
+  const matches = (app: AppInfo) => {
+    const q = query.trim().toLowerCase();
+    if (
+      q &&
+      ![app.manifest.name, app.manifest.desc ?? '', app.manifest.app_id].some((v) =>
+        v.toLowerCase().includes(q)
+      )
+    )
+      return false;
+    if (typeFilter) {
+      const types = rigelApps[app.directory]?.types ?? app.manifest.rigel?.types ?? [];
+      if (!(types as string[]).includes(typeFilter)) return false;
+    }
+    return true;
+  };
+
+  // Grille : 1 colonne étroite, 2 à partir de 720 px, 3 à partir de 1024 px
+  // (cartes de 340 px environ dans la fenêtre de 1240 px des réglages).
+  const grid = 'grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3';
+
+  const visibleInstalled = installed.filter(matches);
+  const visibleCatalog = catalog.filter(matches);
+  const filterTypes = Object.keys(typeIcons);
 
   const installedPane = (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="text-xs text-neutral-500">{t('settings.apps.zipHint')}</div>
+      <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-700/60 px-4 py-3">
+        <div className="text-[13px] text-neutral-400">{t('settings.apps.zipHint')}</div>
         <Button
           type="primary"
           icon={<UploadIcon size={15} />}
@@ -398,74 +473,150 @@ export const Apps = () => {
           onChange={(event) => selectUpload(event.target.files?.[0])}
         />
       </div>
-      <div className="space-y-2">
-        {installed.length ? (
-          installed.map((app) => appCard(app))
-        ) : (
-          <Empty className="pt-20" description={t('settings.apps.empty')} />
-        )}
-      </div>
+      {visibleInstalled.length ? (
+        <div className={grid}>{visibleInstalled.map((app) => appCard(app))}</div>
+      ) : (
+        <Empty
+          className="pt-16"
+          description={
+            installed.length ? t('settings.rigelKvm.appsNoMatch') : t('settings.apps.empty')
+          }
+        />
+      )}
     </div>
   );
 
   const storePane = (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         {servers.map((server) => (
-          <Button
+          <button
             key={server.id}
-            type={selectedServer === server.id ? 'primary' : 'default'}
+            type="button"
             disabled={storeLoading}
             onClick={() => void browse(server.id)}
+            className={clsx(
+              'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 px-3.5 font-[inherit] text-[13px] font-medium transition-colors disabled:opacity-60',
+              selectedServer === server.id
+                ? 'bg-[var(--rigel-accent)] text-[var(--rigel-on-accent)]'
+                : 'bg-transparent text-neutral-300 ring-1 ring-inset ring-neutral-700/60 hover:text-neutral-100'
+            )}
           >
-            {server.official && <Tag color="blue">{t('settings.apps.official')}</Tag>}
             {server.name}
-          </Button>
+            {server.official && (
+              <span
+                className={clsx(
+                  'rounded px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide',
+                  selectedServer === server.id
+                    ? 'bg-black/15'
+                    : 'bg-[color-mix(in_srgb,var(--rigel-accent)_15%,transparent)] text-[var(--rigel-accent)]'
+                )}
+              >
+                {t('settings.apps.official')}
+              </span>
+            )}
+          </button>
         ))}
-        <Button
-          icon={<ServerIcon size={15} />}
-          onClick={() => {
-            setServerDrafts(servers);
-            setServerModal(true);
-          }}
-        >
-          {t('settings.apps.servers')}
-        </Button>
-        <Button
-          icon={<RefreshCwIcon size={15} />}
-          loading={storeLoading}
-          onClick={() => void refreshStores()}
-        />
+        <div className="ml-auto flex items-center gap-1.5">
+          <Button
+            icon={<ServerIcon size={15} />}
+            onClick={() => {
+              setServerDrafts(servers);
+              setServerModal(true);
+            }}
+          >
+            {t('settings.apps.servers')}
+          </Button>
+          <Button
+            icon={<RefreshCwIcon size={15} />}
+            loading={storeLoading}
+            aria-label={t('settings.rigelKvm.appsRefresh')}
+            title={t('settings.rigelKvm.appsRefresh')}
+            onClick={() => void refreshStores()}
+          />
+        </div>
       </div>
       <Spin spinning={storeLoading}>
         {!servers.length ? (
-          <Empty className="pt-20" description={t('settings.apps.noServers')} />
+          <Empty className="pt-16" description={t('settings.apps.noServers')} />
+        ) : visibleCatalog.length ? (
+          <div className={grid}>{visibleCatalog.map((app) => appCard(app, selectedServer))}</div>
         ) : (
-          <div className="space-y-2">
-            {catalog.length ? (
-              catalog.map((app) => appCard(app, selectedServer))
-            ) : (
-              <Empty className="pt-20" description={t('settings.apps.noCatalog')} />
-            )}
-          </div>
+          <Empty
+            className="pt-16"
+            description={
+              catalog.length ? t('settings.rigelKvm.appsNoMatch') : t('settings.apps.noCatalog')
+            }
+          />
         )}
       </Spin>
     </div>
+  );
+
+  const segment = (key: 'store' | 'installed', label: string, count?: number) => (
+    <button
+      type="button"
+      onClick={() => {
+        setView(key);
+        if (key === 'store') void refreshStores();
+      }}
+      className={clsx(
+        'inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border-0 px-3.5 font-[inherit] text-[13px] font-medium transition-colors',
+        view === key
+          ? 'bg-neutral-700/70 text-neutral-50'
+          : 'bg-transparent text-neutral-400 hover:text-neutral-200'
+      )}
+    >
+      {label}
+      {count !== undefined && (
+        <span className="rounded bg-neutral-900/60 px-1.5 text-[11px] tabular-nums text-neutral-400">
+          {count}
+        </span>
+      )}
+    </button>
   );
 
   return (
     <Spin spinning={loading}>
       {modalContextHolder}
       <PageHeader tab="apps" />
-      <Tabs
-        onChange={(key) => {
-          if (key === 'store') void refreshStores();
-        }}
-        items={[
-          { key: 'installed', label: t('settings.apps.installed'), children: installedPane },
-          { key: 'store', label: t('settings.apps.store'), children: storePane }
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg bg-neutral-800/60 p-1 ring-1 ring-inset ring-neutral-700/50">
+          {segment('store', t('settings.apps.store'), catalog.length || undefined)}
+          {segment('installed', t('settings.apps.installed'), installed.length)}
+        </div>
+        <Input
+          allowClear
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          prefix={<SearchIcon size={15} className="text-neutral-500" />}
+          placeholder={t('settings.rigelKvm.appsSearch')}
+          className="h-10 max-w-[320px] flex-1"
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {['', ...filterTypes].map((type) => {
+            const item = type ? typeIcons[type] : undefined;
+            const Icon = item?.icon;
+            return (
+              <button
+                key={type || 'all'}
+                type="button"
+                onClick={() => setTypeFilter(type)}
+                className={clsx(
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 font-[inherit] text-[12.5px] transition-colors',
+                  typeFilter === type
+                    ? 'bg-[color-mix(in_srgb,var(--rigel-accent)_15%,transparent)] ring-[color-mix(in_srgb,var(--rigel-accent)_40%,transparent)] text-[var(--rigel-accent)] ring-1 ring-inset'
+                    : 'bg-transparent text-neutral-400 ring-1 ring-inset ring-neutral-700/50 hover:text-neutral-200'
+                )}
+              >
+                {Icon && <Icon size={13} />}
+                {item ? t(`settings.rigelApps.${item.key}`) : t('settings.rigelKvm.appsAll')}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {view === 'store' ? storePane : installedPane}
 
       <Modal
         open={!!pending}

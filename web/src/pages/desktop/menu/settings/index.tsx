@@ -314,7 +314,10 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                 <span>{t('settings.title')}</span>
               </ButtonBase>
             </div>
-            <AutoColumns key={activeTab.id} single={activeTab.id === 'journal'}>
+            <AutoColumns
+              key={activeTab.id}
+              single={activeTab.id === 'journal' || activeTab.id === 'apps'}
+            >
               {activeTab.component}
             </AutoColumns>
           </>
@@ -448,7 +451,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
 // 1240 px au plus). On ne revient pas à une colonne pendant que la page est
 // ouverte : sinon un contenu qui se charge pourrait la faire basculer sans fin.
 // Si même deux colonnes ne suffisent pas (petit écran), la zone défile.
-// single (le journal) : une colonne pleine largeur, ses lignes reviennent
+// single (le journal, les applications) : une colonne pleine largeur, ses lignes reviennent
 // moins à la ligne et c'est sa liste qui défile.
 function AutoColumns({ children, single }: { children: ReactNode; single?: boolean }) {
   const zone = useRef<HTMLDivElement>(null);
