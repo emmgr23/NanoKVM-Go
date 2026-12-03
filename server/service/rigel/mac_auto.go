@@ -3,8 +3,10 @@ package rigel
 import (
 	"context"
 	"crypto/ed25519"
+	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"NanoKVM-Server/proto"
@@ -72,8 +74,48 @@ func jouerEtapes(ctx context.Context, p *Pont, etapes []etapeMac) error {
 // AutoMac : POST /api/rigel/mac/auto-setup -> {typed, test: {output, code,
 // ms} | error}. Le nom d'utilisateur doit être réglé avant : le boîtier ne
 // peut pas le lire sur le Mac.
+// Frappe dans le Mac (03/12) : le test du clavier a tourné en boucle 20 fois
+// de suite chez Emm. La page était ouverte sur le Mac piloté, le bouton
+// gardait le focus, et l'espace de la ligne tapée le recliquait. Une seule
+// frappe à la fois, et 10 s de repos après chacune : une boucle de ce genre
+// relance en 3,7 s (mesuré dans son journal), elle est donc coupée net.
+var (
+	frappeMu      sync.Mutex
+	frappeEnCours bool
+	frappeFin     time.Time
+)
+
+const frappeRepos = 10 * time.Second
+
+// PrendreFrappe réserve le clavier du Mac ; rend la fonction à appeler à la
+// fin, ou une erreur si une frappe tourne ou vient de finir.
+func PrendreFrappe() (func(), error) {
+	frappeMu.Lock()
+	defer frappeMu.Unlock()
+	if frappeEnCours {
+		return nil, errors.New("the KVM is already typing on the Mac")
+	}
+	if attente := frappeRepos - time.Since(frappeFin); attente > 0 {
+		return nil, fmt.Errorf("typing finished just now, try again in %d s", int(attente.Seconds())+1)
+	}
+	frappeEnCours = true
+	return func() {
+		frappeMu.Lock()
+		frappeEnCours = false
+		frappeFin = time.Now()
+		frappeMu.Unlock()
+	}, nil
+}
+
 func (s *ServiceApplis) AutoMac(c *gin.Context) {
 	var rsp proto.Response
+	fin, err := PrendreFrappe()
+	if err != nil {
+		NoterJournal(s.Journal, "mac", "warn", "automatic Mac link setup refused: "+err.Error())
+		rsp.ErrRsp(c, -3, err.Error())
+		return
+	}
+	defer fin()
 	if s.Mac.Config().Utilisateur == "" {
 		rsp.ErrRsp(c, -2, "enter your macOS short user name first")
 		return

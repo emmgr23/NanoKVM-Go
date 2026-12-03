@@ -189,6 +189,14 @@ func rigelRouter(r *gin.Engine) {
 			rsp.ErrRsp(c, -1, "keyboard not available")
 			return
 		}
+		fin, err := rigel.PrendreFrappe()
+		if err != nil {
+			rigel.NoterJournal(rigel.DefaultDir, "clavier", "warn", "keyboard test refused: "+err.Error())
+			rsp.ErrRsp(c, -3, err.Error())
+			return
+		}
+		defer fin()
+		rigel.NoterJournal(rigel.DefaultDir, "clavier", "info", "keyboard test line typed on the Mac")
 		if err := applis.Pont.Taper(ligneTestClavier); err != nil {
 			rsp.ErrRsp(c, -2, err.Error())
 			return

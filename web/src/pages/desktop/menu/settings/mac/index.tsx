@@ -99,14 +99,25 @@ export const Mac = () => {
     else feedback.error(rsp.msg);
   };
 
+  // Avant de taper dans le Mac, le bouton perd le focus (03/12) : si la page
+  // est ouverte sur ce même Mac, l'espace tapé le recliquait et le test
+  // repartait en boucle (20 fois de suite dans le journal d'Emm).
+  const [typing, setTyping] = useState(false);
   const typeTest = async () => {
-    const rsp = await api.typeKeyboardTest();
-    if (rsp.code !== 0) {
-      feedback.error(rsp.msg);
-      return;
+    lacherFocus();
+    if (typing) return;
+    setTyping(true);
+    try {
+      const rsp = await api.typeKeyboardTest();
+      if (rsp.code !== 0) {
+        feedback.error(rsp.msg);
+        return;
+      }
+      setTyped(true);
+      window.setTimeout(() => setTyped(false), 2000);
+    } finally {
+      setTyping(false);
     }
-    setTyped(true);
-    window.setTimeout(() => setTyped(false), 2000);
   };
 
   const load = useCallback(async () => {
@@ -177,6 +188,7 @@ export const Mac = () => {
   // C2 : le boîtier tape la commande dans le Terminal du Mac (Spotlight),
   // puis lance le même test. Le nom d'utilisateur est enregistré avant.
   const autoSetup = async () => {
+    lacherFocus();
     setTesting(true);
     setError('');
     setResult(undefined);
@@ -335,7 +347,7 @@ export const Mac = () => {
             <code className="box-border min-w-0 flex-1 break-all rounded-lg border border-neutral-700/50 bg-neutral-950/60 px-3 py-2 font-mono text-[12px] text-neutral-300">
               {layout.test}
             </code>
-            <ButtonBase className={buttonClass} onClick={typeTest}>
+            <ButtonBase className={buttonClass} disabled={typing} onClick={typeTest}>
               {typed ? <CheckIcon size={14} /> : <KeyboardIcon size={14} />}
               {typed ? t('settings.rigelApps.kbSent') : t('settings.rigelApps.kbTest')}
             </ButtonBase>
@@ -361,3 +373,9 @@ export const Mac = () => {
     </div>
   );
 };
+
+// Le focus quitte la page des réglages avant toute frappe dans le Mac.
+function lacherFocus() {
+  const actif = document.activeElement;
+  if (actif instanceof HTMLElement) actif.blur();
+}
