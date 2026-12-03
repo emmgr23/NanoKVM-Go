@@ -19,8 +19,14 @@ import { ButtonBase } from '@/components/ui/button-base.tsx';
 // Presse-papiers (C5) et fichiers (C6) du Mac par le lien SSH du câble.
 // Le Bureau est relu après chaque envoi ; 10 Mo au plus par fichier.
 
+// 03/12 : Emm ne voyait pas « Get the Mac clipboard », le gris sur gris du
+// thème Cyberpunk ne se lisait pas comme un bouton. Lire est l'action
+// principale (pleine, couleur d'accent) ; les deux autres ont un contour
+// d'accent.
 const buttonClass =
-  'box-border inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-700/60 bg-neutral-800/60 px-3.5 text-[13px] font-medium text-neutral-200 transition-colors hover:border-neutral-500 hover:text-neutral-50 disabled:cursor-default disabled:opacity-50';
+  'box-border inline-flex h-9 items-center gap-2 rounded-lg bg-transparent px-3.5 ring-1 ring-inset ring-[var(--rigel-accent)] text-[13px] font-medium text-[var(--rigel-accent)] transition-opacity hover:opacity-85 disabled:cursor-default disabled:opacity-40';
+const primaryClass =
+  'box-border inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--rigel-accent)] px-4 text-[13px] font-semibold text-[var(--rigel-on-accent)] transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40';
 
 function taille(n: number) {
   if (n < 1024) return `${n} o`;
@@ -90,7 +96,7 @@ export const ClipboardFiles = ({ ready }: { ready: boolean }) => {
         onChange={(e) => setText(e.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <ButtonBase className={buttonClass} disabled={!ready || busy} onClick={read}>
+        <ButtonBase className={primaryClass} disabled={!ready || busy} onClick={read}>
           <ClipboardPasteIcon size={15} />
           {k('clipRead')}
         </ButtonBase>
