@@ -87,7 +87,8 @@ export const Absolute = () => {
   const isDraggingRef = useRef(false);
   const pressedButtonRef = useRef<MouseButton | null>(null);
   const touchStartPosRef = useRef({ x: 0, y: 0 });
-  // Rigel (02/12) : la souris ne pilote qu'après un clic dans l'image, et
+  // Rigel (02/12, double clic depuis le 03/12) : la souris ne pilote qu'après
+  // un double clic dans l'image (voir premierClicRef), et
   // jusqu'à ce que le pointeur en sorte. Survoler la page ne fait plus bouger
   // le vrai pointeur. Sans ça, une page ouverte sur l'ordinateur piloté
   // renvoyait chaque mouvement, et le pointeur était repoussé hors de la
@@ -103,6 +104,13 @@ export const Absolute = () => {
   const sautsRef = useRef<number[]>([]);
   const dernierMouvementRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const echapRef = useRef(0);
+  // Prise du pilotage par un double clic (03/12, idée d'Emm) : tant que la
+  // page ne pilote pas, un clic simple n'est pas envoyé ; deux clics à moins
+  // de 400 ms et 12 px l'un de l'autre téléportent le vrai pointeur à cet
+  // endroit et ouvrent le pilotage. 400 ms : le délai de double clic par
+  // défaut de macOS est de 0,5 s, un double clic franc tient dedans.
+  const premierClicRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const clicIgnoreRef = useRef(false);
 
   mouseModeRef.current = mouseMode;
   sendPointerStateRef.current = sendPointerState;
@@ -209,8 +217,27 @@ export const Absolute = () => {
           return;
         }
         if (event.pointerType === 'touch' && activePointerIdRef.current !== null) return;
+        if (event.pointerType !== 'touch' && !pilotageRef.current) {
+          const t = performance.now();
+          const premier = premierClicRef.current;
+          clicIgnoreRef.current = true;
+          if (
+            premier &&
+            t - premier.t < 400 &&
+            Math.hypot(event.clientX - premier.x, event.clientY - premier.y) < 12
+          ) {
+            premierClicRef.current = null;
+            pilotageRef.current = true;
+            freezeScreenArea(event.target);
+            updateLastPosition(event);
+            const { x, y } = getCoordinate(event);
+            handleMouseEvent({ type: 'move', x, y }, event.source);
+          } else {
+            premierClicRef.current = { x: event.clientX, y: event.clientY, t };
+          }
+          return;
+        }
         activePointerIdRef.current = event.pointerId;
-        if (event.pointerType !== 'touch') pilotageRef.current = true;
         freezeScreenArea(event.target);
         updateLastPosition(event);
         if (event.pointerType === 'touch') {
@@ -227,8 +254,8 @@ export const Absolute = () => {
           moveTouchPointer(event);
           return;
         }
-        // Pas encore de clic dans l'image : le survol n'est pas envoyé.
-        if (!pilotageRef.current && event.buttons === 0) return;
+        // Pilotage pas encore pris (double clic) : ni survol ni glisser envoyés.
+        if (!pilotageRef.current) return;
         if (detecterBoucle(event.clientX, event.clientY)) {
           relacherTout();
           feedback.warning(i18n.t('settings.rigelKvm.loopWarning'));
@@ -240,6 +267,11 @@ export const Absolute = () => {
         return;
       }
 
+      // Relâchement d'un clic qui n'a pas été envoyé (prise du pilotage).
+      if (event.pointerType !== 'touch' && clicIgnoreRef.current) {
+        clicIgnoreRef.current = false;
+        return;
+      }
       if (event.pointerType === 'touch' && activePointerIdRef.current !== event.pointerId) return;
       updateLastPosition(event);
       if (event.pointerType === 'touch') {
