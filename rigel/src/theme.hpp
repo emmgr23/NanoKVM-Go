@@ -59,6 +59,17 @@ inline void format_choisir(bool en_portrait)
 // Marge extérieure : 12 px, trois pas de grille, assez pour que le
 // bord arrondi de la vitre ne mange pas les contenus.
 constexpr int32_t MARGE = 12;
+// Coins du haut (photo d'Emm du 03/12) : la vitre est un rectangle aux coins
+// très arrondis, qui rentre d'environ 20 px à la hauteur de l'heure (y 13) et
+// encore de 16 px à y 16 (mesure sur la photo, 1 px d'écran pour 3,8 px de
+// photo). Avec 12 px, l'heure et l'icône de droite tombaient sur la courbe.
+// La barre d'état se décale de 10 px vers l'intérieur et de 3 px vers le bas :
+// 14 px d'écart à la courbe à gauche, 11 px à droite.
+constexpr int32_t MARGE_ETAT = MARGE + 10;
+constexpr int32_t Y_ETAT = 3;
+// Bouton retour des sous-pages : 6 px de plus vers l'intérieur pour que son
+// rond de 30 px ne touche plus la courbe du coin (même mesure).
+constexpr int32_t X_RETOUR = MARGE + 2;
 // Rayon des cartes : 16 px, proche de l'arrondi du boîtier sans l'imiter.
 constexpr int32_t RAYON = 16;
 // Rayon des tuiles et boutons : 12 px.

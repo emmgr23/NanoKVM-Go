@@ -327,21 +327,21 @@ lv_obj_t *ecran_vide()
 // la cible, appareil connecté). 14 px d'icône, 8 px d'écart.
 void barre_etat(lv_obj_t *s, bool app_connectee)
 {
-	texte_(s, heure_texte(), F_600_13(), texte(), MARGE, 8);
-	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE - 14 - 22 - 22, 9);
-	icone(s, &ic_cable_s, texte2(), W - MARGE - 14 - 22, 9);
-	icone(s, &ic_phone_s, app_connectee ? vert() : texte3(), W - MARGE - 14, 9);
+	texte_(s, heure_texte(), F_600_13(), texte(), MARGE_ETAT, 8 + Y_ETAT);
+	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE_ETAT - 14 - 22 - 22, 9 + Y_ETAT);
+	icone(s, &ic_cable_s, texte2(), W - MARGE_ETAT - 14 - 22, 9 + Y_ETAT);
+	icone(s, &ic_phone_s, app_connectee ? vert() : texte3(), W - MARGE_ETAT - 14, 9 + Y_ETAT);
 	// Mise à jour disponible : pastille couleur d'accent entre l'heure et les
-	// icônes, qui ouvre la page Mises à jour. Elle a de la place de x 60
-	// (après « 10:42 ») jusqu'à 8 px avant l'icône Wi-Fi ; si le libellé n'y
+	// icônes, qui ouvre la page Mises à jour. Elle a de la place de x 70
+	// (après « 10:42 », décalé avec l'heure) jusqu'à 8 px avant l'icône Wi-Fi ; si le libellé n'y
 	// tient pas, la flèche seule.
 	if (!g_maj.empty()) {
-		const int32_t x0 = 60, x1 = W - MARGE - 14 - 44 - 8;
+		const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = W - MARGE_ETAT - 14 - 44 - 8;
 		const char *mot = tr(T::MAJ_COURT);
 		const int32_t lt = lv_text_get_width(mot, lv_strlen(mot), F_600_13(), 0);
 		const bool avec_mot = 8 + 12 + 5 + lt + 10 <= x1 - x0;
 		const int32_t lp = avec_mot ? 8 + 12 + 5 + lt + 10 : 28;
-		lv_obj_t *p = boite(s, x0, 6, lp, 22, accent(), 11);
+		lv_obj_t *p = boite(s, x0, 6 + Y_ETAT, lp, 22, accent(), 11);
 		icone(p, &ic_download_s, sur_accent(), 8, 5);
 		if (avec_mot)
 			texte_(p, mot, F_600_13(), sur_accent(), 8 + 12 + 5, 2);
@@ -351,7 +351,7 @@ void barre_etat(lv_obj_t *s, bool app_connectee)
 	// L'icône d'appareil ouvre la page Appareils (demande d'Emm le 30/11) :
 	// zone de 40 x 32 autour d'elle, la cible minimale au doigt, sans
 	// déborder sur la première carte (y 34).
-	zone(s, W - MARGE - 14 - 13, 0, 40, 32, RAYON_PETIT, Action::OUVRIR_APPAREILS);
+	zone(s, W - MARGE_ETAT - 14 - 13, 0, 40, 32, RAYON_PETIT, Action::OUVRIR_APPAREILS);
 }
 
 // Points de pagination : la page active est une pilule de 14 px, les autres
@@ -1133,12 +1133,14 @@ void en_tete(lv_obj_t *s, const char *titre)
 	// selon l'endroit (journal du 02/12, « raw » contre « corrected ») : la
 	// marge autour du dessin couvre cet écart.
 	const int32_t lt = lv_text_get_width(titre, lv_strlen(titre), F_600_18(), 0);
-	const int32_t x_titre = MARGE + 32;
+	const int32_t x_titre = X_RETOUR + 36;
 	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 40, RAYON_PETIT, Action::RETOUR);
-	lv_obj_t *rond = boite(s, MARGE - 4, 3, 30, 30, surface2(), LV_RADIUS_CIRCLE);
+	// Rond en x X_RETOUR, y 5 : loin de la courbe du coin, et son bas (35)
+	// reste au-dessus du contenu (38).
+	lv_obj_t *rond = boite(s, X_RETOUR, 5, 30, 30, surface2(), LV_RADIUS_CIRCLE);
 	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
 	icone(rond, &ic_back, texte(), 6, 6);
-	borner(texte_(s, titre, F_600_18(), theme::titre(), x_titre, 6), W - x_titre - MARGE);
+	borner(texte_(s, titre, F_600_18(), theme::titre(), x_titre, 8), W - x_titre - MARGE);
 }
 
 namespace {
@@ -1784,9 +1786,10 @@ lv_obj_t *page_ecran()
 	// Même bouton retour que en_tete (03/12), en 28 px : du bord gauche à
 	// 12 px après le titre, sur 32 px (la zone qui défile commence à 32).
 	const int32_t lt = lv_text_get_width(tr(T::ECRAN_TITRE), lv_strlen(tr(T::ECRAN_TITRE)), F_600_15(), 0);
-	const int32_t x_titre = MARGE + 30;
+	const int32_t x_titre = X_RETOUR + 34;
 	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 32, RAYON_PETIT, Action::RETOUR);
-	lv_obj_t *rond = boite(s, MARGE - 4, 2, 28, 28, surface2(), LV_RADIUS_CIRCLE);
+	// Rond en x X_RETOUR, y 3 : bas à 31, avant la zone qui défile (32).
+	lv_obj_t *rond = boite(s, X_RETOUR, 3, 28, 28, surface2(), LV_RADIUS_CIRCLE);
 	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
 	icone(rond, &ic_back, texte(), 5, 5);
 	texte_(s, tr(T::ECRAN_TITRE), F_600_15(), texte(), x_titre, 7);
