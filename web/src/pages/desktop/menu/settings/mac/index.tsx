@@ -69,11 +69,18 @@ export const Mac = () => {
   const [typed, setTyped] = useState(false);
   const [trust, setTrustState] = useState<TrustLevel>();
 
+  // Relu toutes les 2 s (03/12) : un changement fait sur l'écran du boîtier
+  // apparaît ici sans recharger, comme l'écran suit déjà la page web (il relit
+  // son état une fois par seconde).
   useEffect(() => {
-    api
-      .getTrust()
-      .then((rsp) => rsp.code === 0 && setTrustState(rsp.data.level as TrustLevel))
-      .catch(() => {});
+    const lire = () =>
+      api
+        .getTrust()
+        .then((rsp) => rsp.code === 0 && setTrustState(rsp.data.level as TrustLevel))
+        .catch(() => {});
+    lire();
+    const minuterie = window.setInterval(lire, 2000);
+    return () => window.clearInterval(minuterie);
   }, []);
 
   const chooseTrust = async (value: TrustLevel) => {
