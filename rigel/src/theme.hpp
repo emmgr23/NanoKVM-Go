@@ -75,18 +75,20 @@ struct Palette {
 	// sélectionné : la couleur qui reconnaît le thème d'un coup d'œil.
 	uint32_t titre, choisi, sur_choisi;
 };
-enum class Theme { SOMBRE, CLAIR, CYBERPUNK, NEON };
+enum class Theme { SOMBRE, ANTHRACITE, CYBERPUNK, NEON };
 constexpr int NB_THEMES = 4;
 inline constexpr Palette PALETTES[NB_THEMES] = {
 	// Sombre
 	{ 0x000000, 0x121214, 0x1C1C1F, 0x2A2A2E, 0xF4F4F6, 0x9A9AA3, 0x5E5E66, 0x3DD68C, 0xF2B544, 0xF2555A, 0x7C8CFF,
 	  0xFFFFFF, 0xF4F4F6, 0xF4F4F6, 0x000000 },
-	// Clair, adouci (01/12, Emm : « ça fait trop blanc ») : fond gris #DCDCE1
-	// et cartes #EDEDF0 au lieu du blanc, qui éblouissait sur un écran posé à
-	// côté de soi ; texte #1C1C1F. Texte secondaire #55555E sur #EDEDF0 :
-	// contraste 6,3:1, mesuré (WCAG AA à 4,5).
-	{ 0xDCDCE1, 0xEDEDF0, 0xE2E2E7, 0xC9C9D0, 0x1C1C1F, 0x55555E, 0x83838D, 0x1E9E5E, 0xB7791F, 0xD93B40, 0x4C5BDB,
-	  0xFFFFFF, 0x1C1C1F, 0x1C1C1F, 0xEDEDF0 },
+	// Anthracite (03/12, à la place du thème clair : Emm trouvait le fond
+	// blanc bizarre sur l'écran posé à côté de soi). Fond #26282D, gris
+	// anthracite plus clair que le noir du thème Sombre ; cartes #32353B.
+	// Contrastes mesurés (WCAG AA à 4,5) : texte #F2F2F4 sur le fond 13,2:1,
+	// texte secondaire #B4B7BF sur les cartes 6,1:1, accent #8C9BFF sur le
+	// fond 5,8:1 et texte #15161A sur l'accent 7,1:1.
+	{ 0x26282D, 0x32353B, 0x3C3F46, 0x4A4E56, 0xF2F2F4, 0xB4B7BF, 0x8A8E97, 0x3DD68C, 0xF2B544, 0xF2555A, 0x8C9BFF,
+	  0x15161A, 0xF2F2F4, 0xF2F2F4, 0x26282D },
 	// Cyberpunk : accent jaune, texte noir dessus (le blanc sur jaune ne se lit pas).
 	{ 0x07070A, 0x13131A, 0x1D1D27, 0x2D2D3B, 0xF4F4F6, 0xA6A6B8, 0x62627A, 0x3DD68C, 0xF5FF3D, 0xFF2A6D, 0xF5FF3D,
 	  0x07070A, 0xF5FF3D, 0xF5FF3D, 0x07070A },

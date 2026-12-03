@@ -70,6 +70,8 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::CALIB: return page_calibrer();
 	case Ecran::CALIB_VERIF: return page_calib_verif();
 	case Ecran::PIN: return page_pin();
+	case Ecran::IA: return page_ia();
+	case Ecran::MEMOIRE: return page_memoire();
 	}
 	return page_accueil();
 }
@@ -420,6 +422,26 @@ void executer(void *p)
 		break;
 	}
 	case Action::OUVRIR_PLUS: ouvrir(Ecran::PLUS); break;
+	case Action::OUVRIR_IA: ouvrir(Ecran::IA); break;
+	case Action::OUVRIR_MEMOIRE: ouvrir(Ecran::MEMOIRE); break;
+	case Action::IA_CONFIANCE: {
+		static const char *NIVEAUX[3] = { "lecture", "approuve", "autonome" };
+		const int i = d.arg < 0 || d.arg > 2 ? 1 : d.arg;
+		journal(Niveau::INFO, "ia", "trust level %s chosen on the screen", NIVEAUX[i]);
+		if (g_hote.ia_demander)
+			g_hote.ia_demander(std::string("confiance=") + NIVEAUX[i]);
+		break;
+	}
+	case Action::IA_MCP_COUPER:
+		journal(Niveau::INFO, "ia", "MCP service turned off on the screen");
+		if (g_hote.ia_demander)
+			g_hote.ia_demander("mcp=0");
+		break;
+	case Action::IA_MEMFAB:
+		journal(Niveau::INFO, "ia", "Memory Fabric %s on the screen", d.arg ? "turned on" : "turned off");
+		if (g_hote.ia_demander)
+			g_hote.ia_demander(d.arg ? "memfab=1" : "memfab=0");
+		break;
 	case Action::FUSEAU: {
 		const bool automatique = d.arg == 0;
 		if (g_hote.fuseau_mode)
@@ -671,6 +693,8 @@ const char *nom_ecran(Ecran e)
 	case Ecran::CALIB: return "calib";
 	case Ecran::CALIB_VERIF: return "calib_verif";
 	case Ecran::PIN: return "pin";
+	case Ecran::IA: return "ia";
+	case Ecran::MEMOIRE: return "memoire";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -825,6 +849,18 @@ void app_alerte(const std::string &type, const std::string &detail)
 	// demande d'accord), elle attend le retour à l'accueil, dans ses 8 s.
 	if (g_ecran == Ecran::ACCUEIL)
 		afficher(Ecran::ACCUEIL, 0);
+}
+
+void app_etat_ia(const EtatIA &e)
+{
+	static EtatIA avant;
+	const bool change = e.lu != avant.lu || e.mcp != avant.mcp || e.memfab != avant.memfab ||
+			    e.confiance != avant.confiance || e.derniere_t != avant.derniere_t ||
+			    e.memfab_octets / 1048576 != avant.memfab_octets / 1048576 || e.memfab_derniere != avant.memfab_derniere;
+	ia_etat_choisir(e);
+	avant = e;
+	if (change && !g_en_veille && (g_ecran == Ecran::IA || g_ecran == Ecran::MEMOIRE))
+		afficher(g_ecran, 0);
 }
 
 void app_ia(const std::string &texte, long long instant)

@@ -199,8 +199,14 @@ func rigelRouter(r *gin.Engine) {
 	api.GET("/tasks", applis.Taches)
 	api.POST("/tasks", applis.RegleTaches) // {tasks} (V5)
 	api.POST("/tasks/run", applis.LancerTache)
-	api.POST("/wake", applis.Reveil)            // Q9
-	api.POST("/mac/auto-setup", applis.AutoMac) // C2
+	api.POST("/wake", applis.Reveil)                // Q9
+	api.POST("/mac/auto-setup", applis.AutoMac)     // C2
+	api.GET("/mac/clipboard", applis.PressePapiers) // C5
+	api.POST("/mac/clipboard", applis.ReglePressePapiers)
+	api.GET("/mac/ui", applis.InterfaceMac)         // C3
+	api.GET("/mac/files", applis.FichiersMac)       // C6 : ?path=, Bureau par défaut
+	api.POST("/mac/upload", applis.EnvoiMac)        // fichier « file », dossier « path »
+	api.GET("/mac/download", applis.TelechargerMac) // ?path=
 	api.GET("/alerts", applis.Pont.Alertes.Liste)
 	api.POST("/alerts/read", applis.Pont.Alertes.Lues) // {id?} ; sans id : toutes
 	api.GET("/away", applis.Absence)
@@ -225,7 +231,8 @@ func rigelRouter(r *gin.Engine) {
 			"features": []string{"journal", "devices", "certificate", "host", "apps", "app_services",
 				"app_tools", "app_web", "mac_link", "keyboard_layout", "trust", "screen_approval",
 				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
-				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup"},
+				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup",
+				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
@@ -237,6 +244,15 @@ func rigelRouter(r *gin.Engine) {
 	})
 	api.GET("/trust", applis.Confiance)
 	api.POST("/trust", applis.RegleConfiance) // {level}
+	// Pages IA et Mémoire de l'écran (03/12) : état écrit chaque seconde,
+	// demandes de l'écran appliquées (couper le MCP, Memory Fabric, confiance).
+	go rigel.HooksIA{
+		Etat:       ai.RigelEtatServices,
+		CouperMCP:  ai.RigelCouperMCP,
+		MemFab:     ai.RigelMemoryFabric,
+		Journal:    rigel.DefaultDir,
+		FichierAct: rigel.FichierActiviteIA,
+	}.Boucle(context.Background())
 	natifs := applis.IA.Outils()
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool

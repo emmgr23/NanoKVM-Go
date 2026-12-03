@@ -180,6 +180,10 @@ type OutilNatif struct {
 }
 
 func (ia *IA) Outils() []OutilNatif {
+	return append(ia.outilsBase(), ia.outilsMac()...)
+}
+
+func (ia *IA) outilsBase() []OutilNatif {
 	return []OutilNatif{
 		{
 			Nom: "mac_run",

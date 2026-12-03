@@ -131,6 +131,20 @@ void journal(Niveau n, const char *source, const char *format, ...)
 
 	timeval tv;
 	gettimeofday(&tv, nullptr);
+	// Horloge remise à l'heure après le démarrage (03/12 : lignes datées
+	// 12:08 avant la synchronisation, 13:41 après, dans le désordre) : écart
+	// entre l'heure murale et l'horloge monotone. S'il change de plus de 60 s,
+	// une ligne le signale avant celle-ci.
+	timespec mono {};
+	clock_gettime(CLOCK_MONOTONIC, &mono);
+	static long long ecart_horloge = 0;
+	static bool ecart_connu = false;
+	const long long ecart = static_cast<long long>(tv.tv_sec) - static_cast<long long>(mono.tv_sec);
+	long long saut = 0;
+	if (ecart_connu && (ecart - ecart_horloge > 60 || ecart_horloge - ecart > 60))
+		saut = ecart - ecart_horloge;
+	ecart_horloge = ecart;
+	ecart_connu = true;
 	std::tm m {};
 	localtime_r(&tv.tv_sec, &m);
 	fichier_du_jour(m);
@@ -155,6 +169,16 @@ void journal(Niveau n, const char *source, const char *format, ...)
 		std::fflush(g_f);
 		g_plein = true;
 		return;
+	}
+	if (saut != 0) {
+		char note[220];
+		const int ln = std::snprintf(note, sizeof note,
+					     "{\"t\":\"%s.%03ld%.3s:%s\",\"src\":\"horloge\",\"lvl\":\"info\",\"msg\":\"clock changed by %+lld s: earlier lines carry the old time\"}\n",
+					     quand, static_cast<long>(tv.tv_usec / 1000), zone, zone + 3, saut);
+		if (ln > 0) {
+			std::fwrite(note, 1, static_cast<size_t>(std::min<int>(ln, sizeof note - 1)), g_f);
+			g_taille += ln;
+		}
 	}
 	std::fwrite(ligne, 1, static_cast<size_t>(l), g_f);
 	std::fflush(g_f);

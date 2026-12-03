@@ -265,3 +265,29 @@ export function getTrust() {
 export function setTrust(level: TrustLevel) {
   return http.post('/api/rigel/trust', { level });
 }
+
+// Presse-papiers, interface en texte et fichiers du Mac (mac_fichiers.go).
+export type MacEntry = { name: string; size: number; dir: boolean };
+
+export function getMacClipboard() {
+  return http.get('/api/rigel/mac/clipboard');
+}
+
+export function setMacClipboard(text: string) {
+  return http.post('/api/rigel/mac/clipboard', { text });
+}
+
+export function getMacFiles(path = '~/Desktop') {
+  return http.get('/api/rigel/mac/files', { path });
+}
+
+export function uploadToMac(file: File, path = '~/Desktop') {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('path', path);
+  return http.post('/api/rigel/mac/upload', form);
+}
+
+export function macDownloadUrl(path: string) {
+  return `/api/rigel/mac/download?path=${encodeURIComponent(path)}`;
+}

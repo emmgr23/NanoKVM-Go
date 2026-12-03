@@ -5,6 +5,7 @@
 #include "pages.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <cstdlib>
 #include <initializer_list>
 #include <vector>
@@ -1042,8 +1043,8 @@ lv_obj_t *page_reglages()
 	const Action rien = Action::RETOUR;
 	const Tuile tuiles[9] = {
 		{ &ic_wifi, tr(T::T_WIFI), true, Action::OUVRIR_WIFI },	{ &ic_usb, tr(T::T_USB), true, Action::OUVRIR_USB },
-		{ &ic_terminal, tr(T::T_SSH), true, Action::OUVRIR_SSH },		{ &ic_sparkles, tr(T::T_IA), true, rien },
-		{ &ic_history, tr(T::T_MEMOIRE), false, rien },		{ &ic_sun, tr(T::T_ECRAN), false, Action::OUVRIR_ECRAN },
+		{ &ic_terminal, tr(T::T_SSH), true, Action::OUVRIR_SSH },		{ &ic_sparkles, tr(T::T_IA), true, Action::OUVRIR_IA },
+		{ &ic_history, tr(T::T_MEMOIRE), false, Action::OUVRIR_MEMOIRE },		{ &ic_sun, tr(T::T_ECRAN), false, Action::OUVRIR_ECRAN },
 		{ &ic_globe, tr(T::T_DISTANCE), true, Action::OUVRIR_DISTANCE },		{ &ic_grid, tr(T::T_APPS), false, Action::OUVRIR_APPLIS },
 		{ &ic_more, tr(T::T_PLUS), false, Action::OUVRIR_PLUS },
 	};
@@ -1124,10 +1125,20 @@ lv_obj_t *page_wifi()
 // viser la flèche de 16 px au doigt serait pénible.
 void en_tete(lv_obj_t *s, const char *titre)
 {
+	// Retour (03/12, Emm : « dur à attraper », et on vise le chevron) : le
+	// chevron est maintenant un vrai bouton rond de 30 px, et toute la bande
+	// du bouton et du titre revient en arrière, du bord gauche de l'écran à
+	// 12 px après le titre, sur 40 px de haut (le contenu commence à 38 et
+	// passe par-dessus sur les 2 derniers). Le tactile se décale de 4 à 9 px
+	// selon l'endroit (journal du 02/12, « raw » contre « corrected ») : la
+	// marge autour du dessin couvre cet écart.
 	const int32_t lt = lv_text_get_width(titre, lv_strlen(titre), F_600_18(), 0);
-	zone(s, MARGE - 8, 2, LV_MIN(W - 2 * MARGE, 8 + 20 + lt + 10), 32, RAYON_PETIT, Action::RETOUR);
-	icone(s, &ic_back, texte(), MARGE - 2, 9);
-	texte_(s, titre, F_600_18(), theme::titre(), MARGE + 20, 6);
+	const int32_t x_titre = MARGE + 32;
+	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 40, RAYON_PETIT, Action::RETOUR);
+	lv_obj_t *rond = boite(s, MARGE - 4, 3, 30, 30, surface2(), LV_RADIUS_CIRCLE);
+	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	icone(rond, &ic_back, texte(), 6, 6);
+	borner(texte_(s, titre, F_600_18(), theme::titre(), x_titre, 6), W - x_titre - MARGE);
 }
 
 namespace {
@@ -1307,7 +1318,10 @@ struct Info {
 	int etat; // -1 : pas de point ; 0 : gris ; 1 : vert ; 2 : ambre
 };
 
-lv_obj_t *page_infos(const char *titre, const Info *l, int n, const char *aide)
+// apres : contrôles posés sous la carte (pages IA et Mémoire), reçoit la
+// zone qui défile et le y sous la carte, rend le y suivant.
+lv_obj_t *page_infos(const char *titre, const Info *l, int n, const char *aide,
+		     const std::function<int32_t(lv_obj_t *, int32_t)> &apres = nullptr)
 {
 	lv_obj_t *s = ecran_vide();
 	en_tete(s, titre);
@@ -1369,8 +1383,11 @@ lv_obj_t *page_infos(const char *titre, const Info *l, int n, const char *aide)
 		if (i < n - 1)
 			boite(c, 14, p.y + p.haut - 1, w - 28, 1, filet(), 0);
 	}
+	int32_t y_suite = total;
+	if (apres)
+		y_suite = apres(z, total + 10);
 	if (aide) {
-		lv_obj_t *a = texte_(z, aide, F_500_11(), texte3(), MARGE + 2, total + 10);
+		lv_obj_t *a = texte_(z, aide, F_500_11(), texte3(), MARGE + 2, y_suite + 10);
 		lv_obj_set_width(a, w - 4);
 		lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
 	}
@@ -1393,6 +1410,112 @@ lv_obj_t *page_ordinateur()
 		{ tr(T::LIAISON_USB), g_usb.lu ? tr(g_usb.hote ? T::RELIE : T::NON_RELIE) : "-", g_usb.lu ? (g_usb.hote ? 1 : 0) : -1 },
 	};
 	return page_infos(tr(T::ORDINATEUR), l, 4, nullptr);
+}
+
+// ---- IA et Mémoire (03/12) : état lu dans /run/rigel/ia_etat ----
+namespace {
+EtatIA g_ia;
+
+// « il y a 3 min », « il y a 2 h 5 min » ; « - » sans date.
+std::string il_y_a(long long t)
+{
+	if (t <= 0)
+		return "-";
+	long long d = static_cast<long long>(std::time(nullptr)) - t;
+	if (d < 0)
+		d = 0;
+	char duree[32], b[48];
+	if (d < 3600)
+		std::snprintf(duree, sizeof duree, "%lld min", d / 60);
+	else if (d < 86400)
+		std::snprintf(duree, sizeof duree, tr(T::DUREE_HM), static_cast<int>(d / 3600), static_cast<int>(d % 3600 / 60));
+	else
+		std::snprintf(duree, sizeof duree, tr(T::DUREE_JH), static_cast<int>(d / 86400), static_cast<int>(d % 86400 / 3600));
+	std::snprintf(b, sizeof b, tr(T::IL_Y_A), duree);
+	return b;
+}
+
+// Bouton pleine largeur de 44 px (cible minimale au doigt), texte centré.
+int32_t bouton_large(lv_obj_t *z, int32_t y, const char *t, lv_color_t couleur, Action a, int arg)
+{
+	const int32_t w = W - 2 * MARGE;
+	lv_obj_t *o = boite(z, MARGE, y, w, 44, surface(), RAYON_PETIT);
+	cible(o, a, arg, surface2());
+	lv_obj_t *l = texte_(o, t, F_600_13(), couleur, 0, 0);
+	lv_obj_center(l);
+	return y + 44;
+}
+} // namespace
+
+void ia_etat_choisir(const EtatIA &e) { g_ia = e; }
+
+// IA : service MCP, niveau de confiance (ia.go) et dernier geste de l'IA.
+lv_obj_t *page_ia()
+{
+	static std::string derniere;
+	derniere = g_ia.derniere.empty() ? std::string("-") : g_ia.derniere + "  ·  " + il_y_a(g_ia.derniere_t);
+	const Info l[2] = {
+		{ tr(T::IA_MCP), g_ia.lu ? tr(g_ia.mcp ? T::ACTIVE : T::DESACTIVE) : "-", g_ia.lu ? (g_ia.mcp ? 1 : 0) : -1 },
+		{ tr(T::IA_DERNIERE), derniere.c_str(), -1 },
+	};
+	return page_infos(tr(T::T_IA), l, 2, g_ia.mcp ? nullptr : tr(T::IA_WEB), [](lv_obj_t *z, int32_t y) {
+		texte_(z, tr(T::IA_CONFIANCE), F_500_12(), texte3(), MARGE, y);
+		y += 18;
+		// Trois tuiles de 44 px : lecture seule, demander sur cet écran, autonome.
+		static const T NOMS[3] = { T::CONF_LECTURE, T::CONF_DEMANDER, T::CONF_AUTONOME };
+		const int choisi = g_ia.confiance == "lecture" ? 0 : g_ia.confiance == "autonome" ? 2 : 1;
+		const int32_t w = W - 2 * MARGE, ecart = 6, tw = (w - 2 * ecart) / 3;
+		// Une seule police pour les trois, la plus grande qui laisse 6 px de
+		// chaque côté du plus long mot (contrôle BORD) : 13, 12 puis 11 px.
+		const lv_font_t *polices[3] = { F_600_13(), F_500_12(), F_500_11() };
+		const lv_font_t *f = polices[2];
+		for (const lv_font_t *essai : polices) {
+			bool tient = true;
+			for (int i = 0; i < 3; ++i)
+				tient = tient && lv_text_get_width(tr(NOMS[i]), lv_strlen(tr(NOMS[i])), essai, 0) <= tw - 12;
+			if (tient) {
+				f = essai;
+				break;
+			}
+		}
+		for (int i = 0; i < 3; ++i) {
+			const bool on = i == choisi;
+			lv_obj_t *o = boite(z, MARGE + i * (tw + ecart), y, tw, 44, on ? theme::choisi() : surface(), RAYON_PETIT);
+			if (!on)
+				cible(o, Action::IA_CONFIANCE, i, surface2());
+			lv_obj_t *t = texte_(o, tr(NOMS[i]), f, on ? sur_choisi() : texte(), 0, 0);
+			lv_obj_center(t);
+		}
+		y += 44;
+		// Couper le MCP d'ici ; l'allumer demande le mot de passe sur la page
+		// web (action sensible de Sipeed), donc pas depuis l'écran.
+		if (g_ia.mcp)
+			y = bouton_large(z, y + 10, tr(T::IA_COUPER), rouge(), Action::IA_MCP_COUPER, 0);
+		return y;
+	});
+}
+
+// MÉMOIRE : Memory Fabric (memfab), sa taille sur la carte et sa dernière écriture.
+lv_obj_t *page_memoire()
+{
+	static char taille[32];
+	static std::string derniere;
+	if (g_ia.memfab_octets >= 0)
+		std::snprintf(taille, sizeof taille, "%lld %s", (g_ia.memfab_octets + 524288) / 1048576, tr(T::UNITE_MO));
+	else
+		std::snprintf(taille, sizeof taille, "-");
+	derniere = il_y_a(g_ia.memfab_derniere);
+	const Info l[3] = {
+		{ "Memory Fabric", g_ia.lu ? tr(g_ia.memfab ? T::ACTIVE : T::DESACTIVE) : "-", g_ia.lu ? (g_ia.memfab ? 1 : 0) : -1 },
+		{ tr(T::MEM_TAILLE), taille, -1 },
+		{ tr(T::MEM_DERNIERE), derniere.c_str(), -1 },
+	};
+	return page_infos(tr(T::T_MEMOIRE), l, 3, nullptr, [](lv_obj_t *z, int32_t y) {
+		if (!g_ia.lu)
+			return y;
+		return bouton_large(z, y, tr(g_ia.memfab ? T::MEM_COUPER : T::MEM_ACTIVER), g_ia.memfab ? rouge() : texte(),
+				    Action::IA_MEMFAB, g_ia.memfab ? 0 : 1);
+	});
 }
 
 // USB : ce que le boîtier présente à l'ordinateur par le câble USB.
@@ -1658,10 +1781,15 @@ lv_obj_t *page_ecran()
 	lv_obj_t *s = ecran_vide();
 	// En-tête compact : la place va aux boutons (demande d'Emm le 28/11 :
 	// les segments de 24 px demandaient 4 ou 5 essais au doigt).
+	// Même bouton retour que en_tete (03/12), en 28 px : du bord gauche à
+	// 12 px après le titre, sur 32 px (la zone qui défile commence à 32).
 	const int32_t lt = lv_text_get_width(tr(T::ECRAN_TITRE), lv_strlen(tr(T::ECRAN_TITRE)), F_600_15(), 0);
-	zone(s, MARGE - 8, 0, LV_MIN(W - 2 * MARGE, 8 + 20 + lt + 10), 32, RAYON_PETIT, Action::RETOUR);
-	icone(s, &ic_back, texte(), MARGE - 2, 8);
-	texte_(s, tr(T::ECRAN_TITRE), F_600_15(), texte(), MARGE + 20, 7);
+	const int32_t x_titre = MARGE + 30;
+	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 32, RAYON_PETIT, Action::RETOUR);
+	lv_obj_t *rond = boite(s, MARGE - 4, 2, 28, 28, surface2(), LV_RADIUS_CIRCLE);
+	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	icone(rond, &ic_back, texte(), 5, 5);
+	texte_(s, tr(T::ECRAN_TITRE), F_600_15(), texte(), x_titre, 7);
 
 	// Contenu dans une zone qui défile sous l'en-tête (y 32 à H) : trois
 	// rangées de tuiles de 52 px ne tiennent pas dans 240 px (il en faudrait

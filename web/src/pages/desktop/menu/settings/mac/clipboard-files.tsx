@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Input } from 'antd';
+import {
+  ClipboardPasteIcon,
+  DownloadIcon,
+  FileIcon,
+  FolderIcon,
+  SendIcon,
+  UploadIcon
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import * as api from '@/api/rigel.ts';
+import type { MacEntry } from '@/api/rigel.ts';
+import { feedback } from '@/lib/feedback.tsx';
+import { Card } from '@/components/rigel/surfaces.tsx';
+import { ButtonBase } from '@/components/ui/button-base.tsx';
+
+// Presse-papiers (C5) et fichiers (C6) du Mac par le lien SSH du câble.
+// Le Bureau est relu après chaque envoi ; 10 Mo au plus par fichier.
+
+const buttonClass =
+  'box-border inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-700/60 bg-neutral-800/60 px-3.5 text-[13px] font-medium text-neutral-200 transition-colors hover:border-neutral-500 hover:text-neutral-50 disabled:cursor-default disabled:opacity-50';
+
+function taille(n: number) {
+  if (n < 1024) return `${n} o`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} Ko`;
+  return `${(n / 1024 / 1024).toFixed(1)} Mo`;
+}
+
+export const ClipboardFiles = () => {
+  const { t } = useTranslation();
+  const k = (key: string) => t(`settings.rigelKvm.${key}`);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [entries, setEntries] = useState<MacEntry[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const loadDesktop = useCallback(() => {
+    api
+      .getMacFiles()
+      .then((rsp) => rsp.code === 0 && setEntries(rsp.data.entries))
+      .catch(() => {});
+  }, []);
+
+  useEffect(loadDesktop, [loadDesktop]);
+
+  const read = async () => {
+    setBusy(true);
+    const rsp = await api.getMacClipboard().catch(() => undefined);
+    setBusy(false);
+    if (!rsp || rsp.code !== 0) feedback.error(rsp?.msg ?? '');
+    else setText(rsp.data.text);
+  };
+
+  const send = async () => {
+    setBusy(true);
+    const rsp = await api.setMacClipboard(text).catch(() => undefined);
+    setBusy(false);
+    if (!rsp || rsp.code !== 0) feedback.error(rsp?.msg ?? '');
+    else feedback.success(k('clipSend'));
+  };
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    const rsp = await api.uploadToMac(file).catch(() => undefined);
+    setBusy(false);
+    if (fileRef.current) fileRef.current.value = '';
+    if (!rsp || rsp.code !== 0) {
+      feedback.error(rsp?.msg ?? '');
+      return;
+    }
+    feedback.success(`${k('fileSent')} ${rsp.data.name}`);
+    loadDesktop();
+  };
+
+  return (
+    <Card className="mt-6 flex flex-col gap-3 p-4">
+      <div className="text-[14px] text-neutral-200">{k('clipTitle')}</div>
+      <Input.TextArea
+        value={text}
+        maxLength={65536}
+        autoSize={{ minRows: 2, maxRows: 6 }}
+        placeholder={k('clipPlaceholder')}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <ButtonBase className={buttonClass} disabled={busy} onClick={read}>
+          <ClipboardPasteIcon size={15} />
+          {k('clipRead')}
+        </ButtonBase>
+        <ButtonBase className={buttonClass} disabled={busy || text === ''} onClick={send}>
+          <SendIcon size={15} />
+          {k('clipSend')}
+        </ButtonBase>
+        <ButtonBase
+          className={buttonClass}
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+        >
+          <UploadIcon size={15} />
+          {k('fileSend')}
+        </ButtonBase>
+        <input
+          ref={fileRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+        />
+      </div>
+      {entries.length > 0 && (
+        <div className="flex flex-col">
+          <div className="mb-1 text-[12px] text-neutral-500">{k('desktopFiles')}</div>
+          <div className="max-h-56 divide-y divide-neutral-800 overflow-y-auto rounded-lg border border-neutral-800">
+            {entries.map((e) => (
+              <div key={e.name} className="flex items-center gap-2 px-3 py-2 text-[13px]">
+                {e.dir ? (
+                  <FolderIcon size={14} className="shrink-0 text-neutral-500" />
+                ) : (
+                  <FileIcon size={14} className="shrink-0 text-neutral-500" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-neutral-200">{e.name}</span>
+                {!e.dir && (
+                  <>
+                    <span className="shrink-0 font-mono text-[11.5px] text-neutral-500">
+                      {taille(e.size)}
+                    </span>
+                    <a
+                      href={api.macDownloadUrl(`~/Desktop/${e.name}`)}
+                      className="shrink-0 text-neutral-400 hover:text-neutral-100"
+                      aria-label={e.name}
+                    >
+                      <DownloadIcon size={14} />
+                    </a>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+};

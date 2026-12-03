@@ -58,7 +58,14 @@ export type RigelKvmMessages = Record<
   | 'macAuto'
   | 'macAutoHint'
   | 'loginFork'
-  | 'basedOn',
+  | 'basedOn'
+  | 'clipTitle'
+  | 'clipRead'
+  | 'clipSend'
+  | 'clipPlaceholder'
+  | 'fileSend'
+  | 'fileSent'
+  | 'desktopFiles',
   string
 >;
 
@@ -74,7 +81,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientation',
     theme: 'Theme',
     dark: 'Dark',
-    light: 'Light',
+    light: 'Anthracite',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Home screen',
@@ -122,7 +129,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'The KVM opens Terminal with Spotlight and types this command. Remote Login must be on, and your user name saved.',
     loginFork: "Open source fork of Sipeed's NanoKVM",
-    basedOn: 'Based on Sipeed NanoKVM {{version}}'
+    basedOn: 'Based on Sipeed NanoKVM {{version}}',
+    clipTitle: 'Clipboard and files',
+    clipRead: 'Get the Mac clipboard',
+    clipSend: 'Send to the Mac clipboard',
+    clipPlaceholder: 'Text to put on the Mac clipboard',
+    fileSend: 'Send a file to the Mac desktop',
+    fileSent: 'Sent to the desktop:',
+    desktopFiles: 'Mac desktop'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -135,7 +149,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientation',
     theme: 'Thème',
     dark: 'Sombre',
-    light: 'Clair',
+    light: 'Anthracite',
     cyberpunk: 'Cyberpunk',
     neon: 'Néon',
     home: 'Accueil',
@@ -183,7 +197,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       "Le KVM ouvre le Terminal par Spotlight et tape cette commande. La Session à distance doit être activée et votre nom d'utilisateur enregistré.",
     loginFork: 'Fork open source du NanoKVM de Sipeed',
-    basedOn: 'Basé sur le NanoKVM {{version}} de Sipeed'
+    basedOn: 'Basé sur le NanoKVM {{version}} de Sipeed',
+    clipTitle: 'Presse-papiers et fichiers',
+    clipRead: 'Lire le presse-papiers du Mac',
+    clipSend: 'Envoyer au presse-papiers du Mac',
+    clipPlaceholder: 'Texte à mettre dans le presse-papiers du Mac',
+    fileSend: 'Envoyer un fichier sur le Bureau du Mac',
+    fileSent: 'Envoyé sur le Bureau :',
+    desktopFiles: 'Bureau du Mac'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -196,7 +217,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientación',
     theme: 'Tema',
     dark: 'Oscuro',
-    light: 'Claro',
+    light: 'Antracita',
     cyberpunk: 'Cyberpunk',
     neon: 'Neón',
     home: 'Inicio',
@@ -245,7 +266,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'El KVM abre Terminal con Spotlight y escribe este comando. Sesión remota debe estar activada y tu nombre de usuario guardado.',
     loginFork: 'Fork de código abierto del NanoKVM de Sipeed',
-    basedOn: 'Basado en NanoKVM {{version}} de Sipeed'
+    basedOn: 'Basado en NanoKVM {{version}} de Sipeed',
+    clipTitle: 'Portapapeles y archivos',
+    clipRead: 'Leer el portapapeles del Mac',
+    clipSend: 'Enviar al portapapeles del Mac',
+    clipPlaceholder: 'Texto para el portapapeles del Mac',
+    fileSend: 'Enviar un archivo al escritorio del Mac',
+    fileSent: 'Enviado al escritorio:',
+    desktopFiles: 'Escritorio del Mac'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -258,7 +286,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Ausrichtung',
     theme: 'Design',
     dark: 'Dunkel',
-    light: 'Hell',
+    light: 'Anthrazit',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Startseite',
@@ -307,7 +335,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'Der KVM öffnet das Terminal über Spotlight und tippt diesen Befehl. Entfernte Anmeldung muss aktiv und dein Benutzername gespeichert sein.',
     loginFork: 'Open-Source-Fork des NanoKVM von Sipeed',
-    basedOn: 'Basiert auf NanoKVM {{version}} von Sipeed'
+    basedOn: 'Basiert auf NanoKVM {{version}} von Sipeed',
+    clipTitle: 'Zwischenablage und Dateien',
+    clipRead: 'Zwischenablage des Mac lesen',
+    clipSend: 'In die Zwischenablage des Mac',
+    clipPlaceholder: 'Text für die Zwischenablage des Mac',
+    fileSend: 'Datei auf den Mac-Schreibtisch senden',
+    fileSent: 'Auf den Schreibtisch gesendet:',
+    desktopFiles: 'Mac-Schreibtisch'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -320,7 +355,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientamento',
     theme: 'Tema',
     dark: 'Scuro',
-    light: 'Chiaro',
+    light: 'Antracite',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Home',
@@ -369,7 +404,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'Il KVM apre il Terminale con Spotlight e digita questo comando. Login remoto deve essere attivo e il nome utente salvato.',
     loginFork: 'Fork open source del NanoKVM di Sipeed',
-    basedOn: 'Basato su NanoKVM {{version}} di Sipeed'
+    basedOn: 'Basato su NanoKVM {{version}} di Sipeed',
+    clipTitle: 'Appunti e file',
+    clipRead: 'Leggi gli appunti del Mac',
+    clipSend: 'Invia agli appunti del Mac',
+    clipPlaceholder: 'Testo per gli appunti del Mac',
+    fileSend: 'Invia un file alla scrivania del Mac',
+    fileSent: 'Inviato alla scrivania:',
+    desktopFiles: 'Scrivania del Mac'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -382,7 +424,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientação',
     theme: 'Tema',
     dark: 'Escuro',
-    light: 'Claro',
+    light: 'Antracite',
     cyberpunk: 'Cyberpunk',
     neon: 'Néon',
     home: 'Início',
@@ -431,7 +473,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'O KVM abre o Terminal pelo Spotlight e escreve este comando. O Início de sessão remoto tem de estar ativo e o nome de utilizador guardado.',
     loginFork: 'Fork de código aberto do NanoKVM da Sipeed',
-    basedOn: 'Baseado no NanoKVM {{version}} da Sipeed'
+    basedOn: 'Baseado no NanoKVM {{version}} da Sipeed',
+    clipTitle: 'Área de transferência e ficheiros',
+    clipRead: 'Ler a área de transferência do Mac',
+    clipSend: 'Enviar para a área de transferência do Mac',
+    clipPlaceholder: 'Texto para a área de transferência do Mac',
+    fileSend: 'Enviar um ficheiro para a secretária do Mac',
+    fileSent: 'Enviado para a secretária:',
+    desktopFiles: 'Secretária do Mac'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -444,7 +493,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Stand',
     theme: 'Thema',
     dark: 'Donker',
-    light: 'Licht',
+    light: 'Antraciet',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Startscherm',
@@ -493,7 +542,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'De KVM opent Terminal via Spotlight en typt deze opdracht. Inloggen op afstand moet aan staan en je gebruikersnaam bewaard zijn.',
     loginFork: 'Open-source fork van de NanoKVM van Sipeed',
-    basedOn: 'Gebaseerd op NanoKVM {{version}} van Sipeed'
+    basedOn: 'Gebaseerd op NanoKVM {{version}} van Sipeed',
+    clipTitle: 'Klembord en bestanden',
+    clipRead: 'Klembord van de Mac lezen',
+    clipSend: 'Naar het klembord van de Mac',
+    clipPlaceholder: 'Tekst voor het klembord van de Mac',
+    fileSend: 'Bestand naar het Mac-bureaublad sturen',
+    fileSent: 'Naar het bureaublad gestuurd:',
+    desktopFiles: 'Mac-bureaublad'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -506,7 +562,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientacja',
     theme: 'Motyw',
     dark: 'Ciemny',
-    light: 'Jasny',
+    light: 'Antracyt',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Ekran główny',
@@ -554,7 +610,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM otwiera Terminal przez Spotlight i wpisuje to polecenie. Logowanie zdalne musi być włączone, a nazwa użytkownika zapisana.',
     loginFork: 'Otwartoźródłowy fork NanoKVM firmy Sipeed',
-    basedOn: 'Oparty na NanoKVM {{version}} firmy Sipeed'
+    basedOn: 'Oparty na NanoKVM {{version}} firmy Sipeed',
+    clipTitle: 'Schowek i pliki',
+    clipRead: 'Odczytaj schowek Maca',
+    clipSend: 'Wyślij do schowka Maca',
+    clipPlaceholder: 'Tekst do schowka Maca',
+    fileSend: 'Wyślij plik na biurko Maca',
+    fileSent: 'Wysłano na biurko:',
+    desktopFiles: 'Biurko Maca'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -567,7 +630,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientace',
     theme: 'Motiv',
     dark: 'Tmavý',
-    light: 'Světlý',
+    light: 'Antracit',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Úvodní obrazovka',
@@ -615,7 +678,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM otevře Terminál přes Spotlight a napíše tento příkaz. Vzdálené přihlášení musí být zapnuté a uživatelské jméno uložené.',
     loginFork: 'Open source fork NanoKVM od Sipeed',
-    basedOn: 'Založeno na NanoKVM {{version}} od Sipeed'
+    basedOn: 'Založeno na NanoKVM {{version}} od Sipeed',
+    clipTitle: 'Schránka a soubory',
+    clipRead: 'Přečíst schránku Macu',
+    clipSend: 'Poslat do schránky Macu',
+    clipPlaceholder: 'Text do schránky Macu',
+    fileSend: 'Poslat soubor na plochu Macu',
+    fileSent: 'Odesláno na plochu:',
+    desktopFiles: 'Plocha Macu'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -628,7 +698,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Retning',
     theme: 'Tema',
     dark: 'Mørkt',
-    light: 'Lyst',
+    light: 'Antracit',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Startskærm',
@@ -676,7 +746,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       "KVM'en åbner Terminal via Spotlight og skriver denne kommando. Fjernlogin skal være slået til og dit brugernavn gemt.",
     loginFork: 'Open source-fork af Sipeeds NanoKVM',
-    basedOn: 'Baseret på Sipeeds NanoKVM {{version}}'
+    basedOn: 'Baseret på Sipeeds NanoKVM {{version}}',
+    clipTitle: 'Udklipsholder og filer',
+    clipRead: "Læs Mac'ens udklipsholder",
+    clipSend: "Send til Mac'ens udklipsholder",
+    clipPlaceholder: "Tekst til Mac'ens udklipsholder",
+    fileSend: "Send en fil til Mac'ens skrivebord",
+    fileSent: 'Sendt til skrivebordet:',
+    desktopFiles: "Mac'ens skrivebord"
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -689,7 +766,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Tájolás',
     theme: 'Téma',
     dark: 'Sötét',
-    light: 'Világos',
+    light: 'Antracit',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Kezdőképernyő',
@@ -737,7 +814,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'A KVM a Spotlighttal megnyitja a Terminált, és beírja ezt a parancsot. A Távoli bejelentkezésnek bekapcsolva, a felhasználónévnek mentve kell lennie.',
     loginFork: 'A Sipeed NanoKVM nyílt forráskódú forkja',
-    basedOn: 'A Sipeed NanoKVM {{version}} alapján'
+    basedOn: 'A Sipeed NanoKVM {{version}} alapján',
+    clipTitle: 'Vágólap és fájlok',
+    clipRead: 'A Mac vágólapjának olvasása',
+    clipSend: 'Küldés a Mac vágólapjára',
+    clipPlaceholder: 'Szöveg a Mac vágólapjára',
+    fileSend: 'Fájl küldése a Mac asztalára',
+    fileSent: 'Elküldve az asztalra:',
+    desktopFiles: 'A Mac asztala'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -750,7 +834,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Orientasi',
     theme: 'Tema',
     dark: 'Gelap',
-    light: 'Terang',
+    light: 'Antrasit',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Beranda',
@@ -798,7 +882,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM membuka Terminal lewat Spotlight dan mengetik perintah ini. Login Jarak Jauh harus aktif dan nama pengguna Anda tersimpan.',
     loginFork: 'Fork sumber terbuka dari NanoKVM milik Sipeed',
-    basedOn: 'Berbasis NanoKVM {{version}} dari Sipeed'
+    basedOn: 'Berbasis NanoKVM {{version}} dari Sipeed',
+    clipTitle: 'Papan klip dan file',
+    clipRead: 'Baca papan klip Mac',
+    clipSend: 'Kirim ke papan klip Mac',
+    clipPlaceholder: 'Teks untuk papan klip Mac',
+    fileSend: 'Kirim file ke desktop Mac',
+    fileSent: 'Terkirim ke desktop:',
+    desktopFiles: 'Desktop Mac'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -811,7 +902,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: '방향',
     theme: '테마',
     dark: '다크',
-    light: '라이트',
+    light: '차콜',
     cyberpunk: '사이버펑크',
     neon: '네온',
     home: '홈 화면',
@@ -858,7 +949,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM이 Spotlight로 터미널을 열고 이 명령을 입력합니다. 원격 로그인이 켜져 있고 사용자 이름이 저장되어 있어야 합니다.',
     loginFork: 'Sipeed NanoKVM의 오픈 소스 포크',
-    basedOn: 'Sipeed NanoKVM {{version}} 기반'
+    basedOn: 'Sipeed NanoKVM {{version}} 기반',
+    clipTitle: '클립보드와 파일',
+    clipRead: 'Mac 클립보드 읽기',
+    clipSend: 'Mac 클립보드로 보내기',
+    clipPlaceholder: 'Mac 클립보드에 넣을 텍스트',
+    fileSend: 'Mac 데스크탑으로 파일 보내기',
+    fileSent: '데스크탑으로 보냄:',
+    desktopFiles: 'Mac 데스크탑'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -871,7 +969,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Retning',
     theme: 'Tema',
     dark: 'Mørkt',
-    light: 'Lyst',
+    light: 'Antrasitt',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Startskjerm',
@@ -919,7 +1017,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM-en åpner Terminal med Spotlight og skriver denne kommandoen. Ekstern pålogging må være på og brukernavnet lagret.',
     loginFork: 'Åpen kildekode-fork av Sipeeds NanoKVM',
-    basedOn: 'Basert på Sipeeds NanoKVM {{version}}'
+    basedOn: 'Basert på Sipeeds NanoKVM {{version}}',
+    clipTitle: 'Utklippstavle og filer',
+    clipRead: 'Les Macens utklippstavle',
+    clipSend: 'Send til Macens utklippstavle',
+    clipPlaceholder: 'Tekst til Macens utklippstavle',
+    fileSend: 'Send en fil til Macens skrivebord',
+    fileSent: 'Sendt til skrivebordet:',
+    desktopFiles: 'Macens skrivebord'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -932,7 +1037,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'การวางแนว',
     theme: 'ธีม',
     dark: 'มืด',
-    light: 'สว่าง',
+    light: 'ชาร์โคล',
     cyberpunk: 'ไซเบอร์พังก์',
     neon: 'นีออน',
     home: 'หน้าแรก',
@@ -979,7 +1084,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM จะเปิด Terminal ด้วย Spotlight แล้วพิมพ์คำสั่งนี้ ต้องเปิดการเข้าสู่ระบบระยะไกลและบันทึกชื่อผู้ใช้ไว้ก่อน',
     loginFork: 'ฟอร์กโอเพนซอร์สของ NanoKVM จาก Sipeed',
-    basedOn: 'พัฒนาจาก NanoKVM {{version}} ของ Sipeed'
+    basedOn: 'พัฒนาจาก NanoKVM {{version}} ของ Sipeed',
+    clipTitle: 'คลิปบอร์ดและไฟล์',
+    clipRead: 'อ่านคลิปบอร์ดของ Mac',
+    clipSend: 'ส่งไปยังคลิปบอร์ดของ Mac',
+    clipPlaceholder: 'ข้อความสำหรับคลิปบอร์ดของ Mac',
+    fileSend: 'ส่งไฟล์ไปยังเดสก์ท็อปของ Mac',
+    fileSent: 'ส่งไปที่เดสก์ท็อปแล้ว:',
+    desktopFiles: 'เดสก์ท็อปของ Mac'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -992,7 +1104,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Hướng',
     theme: 'Chủ đề',
     dark: 'Tối',
-    light: 'Sáng',
+    light: 'Than chì',
     cyberpunk: 'Cyberpunk',
     neon: 'Neon',
     home: 'Màn hình chính',
@@ -1040,7 +1152,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM mở Terminal bằng Spotlight và gõ lệnh này. Đăng nhập từ xa phải được bật và tên người dùng đã được lưu.',
     loginFork: 'Bản fork mã nguồn mở của NanoKVM từ Sipeed',
-    basedOn: 'Dựa trên NanoKVM {{version}} của Sipeed'
+    basedOn: 'Dựa trên NanoKVM {{version}} của Sipeed',
+    clipTitle: 'Bộ nhớ tạm và tệp',
+    clipRead: 'Đọc bộ nhớ tạm của Mac',
+    clipSend: 'Gửi vào bộ nhớ tạm của Mac',
+    clipPlaceholder: 'Văn bản cho bộ nhớ tạm của Mac',
+    fileSend: 'Gửi tệp lên màn hình nền Mac',
+    fileSent: 'Đã gửi lên màn hình nền:',
+    desktopFiles: 'Màn hình nền Mac'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1053,7 +1172,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: '方向',
     theme: '主题',
     dark: '深色',
-    light: '浅色',
+    light: '石墨灰',
     cyberpunk: '赛博朋克',
     neon: '霓虹',
     home: '主屏幕',
@@ -1099,7 +1218,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAuto: '替我在 Mac 上输入',
     macAutoHint: 'KVM 用 Spotlight 打开终端并输入此命令。须先打开远程登录并保存你的用户名。',
     loginFork: '基于 Sipeed NanoKVM 的开源分支',
-    basedOn: '基于 Sipeed NanoKVM {{version}}'
+    basedOn: '基于 Sipeed NanoKVM {{version}}',
+    clipTitle: '剪贴板和文件',
+    clipRead: '读取 Mac 剪贴板',
+    clipSend: '发送到 Mac 剪贴板',
+    clipPlaceholder: '要放入 Mac 剪贴板的文字',
+    fileSend: '发送文件到 Mac 桌面',
+    fileSent: '已发送到桌面：',
+    desktopFiles: 'Mac 桌面'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1112,7 +1238,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: '方向',
     theme: '主題',
     dark: '深色',
-    light: '淺色',
+    light: '石墨灰',
     cyberpunk: '賽博龐克',
     neon: '霓虹',
     home: '主畫面',
@@ -1158,7 +1284,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAuto: '替我在 Mac 上輸入',
     macAutoHint: 'KVM 用 Spotlight 開啟終端機並輸入此指令。須先開啟遠端登入並儲存你的使用者名稱。',
     loginFork: '基於 Sipeed NanoKVM 的開源分支',
-    basedOn: '基於 Sipeed NanoKVM {{version}}'
+    basedOn: '基於 Sipeed NanoKVM {{version}}',
+    clipTitle: '剪貼簿和檔案',
+    clipRead: '讀取 Mac 剪貼簿',
+    clipSend: '傳送到 Mac 剪貼簿',
+    clipPlaceholder: '要放入 Mac 剪貼簿的文字',
+    fileSend: '傳送檔案到 Mac 桌面',
+    fileSent: '已傳送到桌面：',
+    desktopFiles: 'Mac 桌面'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1171,7 +1304,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Ориентация',
     theme: 'Тема',
     dark: 'Тёмная',
-    light: 'Светлая',
+    light: 'Антрацит',
     cyberpunk: 'Киберпанк',
     neon: 'Неон',
     home: 'Главный экран',
@@ -1219,7 +1352,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM откроет Терминал через Spotlight и напечатает эту команду. «Удалённый вход» должен быть включён, а имя пользователя сохранено.',
     loginFork: 'Открытый форк NanoKVM от Sipeed',
-    basedOn: 'На основе NanoKVM {{version}} от Sipeed'
+    basedOn: 'На основе NanoKVM {{version}} от Sipeed',
+    clipTitle: 'Буфер обмена и файлы',
+    clipRead: 'Прочитать буфер Mac',
+    clipSend: 'Отправить в буфер Mac',
+    clipPlaceholder: 'Текст для буфера Mac',
+    fileSend: 'Отправить файл на рабочий стол Mac',
+    fileSent: 'Отправлено на рабочий стол:',
+    desktopFiles: 'Рабочий стол Mac'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1232,7 +1372,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: 'Орієнтація',
     theme: 'Тема',
     dark: 'Темна',
-    light: 'Світла',
+    light: 'Антрацит',
     cyberpunk: 'Кіберпанк',
     neon: 'Неон',
     home: 'Головний екран',
@@ -1280,7 +1420,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       "KVM відкриє Термінал через Spotlight і надрукує цю команду. «Віддалений вхід» має бути ввімкнено, а ім'я користувача збережено.",
     loginFork: 'Відкритий форк NanoKVM від Sipeed',
-    basedOn: 'На основі NanoKVM {{version}} від Sipeed'
+    basedOn: 'На основі NanoKVM {{version}} від Sipeed',
+    clipTitle: 'Буфер обміну та файли',
+    clipRead: 'Прочитати буфер Mac',
+    clipSend: 'Надіслати в буфер Mac',
+    clipPlaceholder: 'Текст для буфера Mac',
+    fileSend: 'Надіслати файл на робочий стіл Mac',
+    fileSent: 'Надіслано на робочий стіл:',
+    desktopFiles: 'Робочий стіл Mac'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1293,7 +1440,7 @@ const locales: Record<string, RigelKvmMessages> = {
     orientation: '向き',
     theme: 'テーマ',
     dark: 'ダーク',
-    light: 'ライト',
+    light: 'チャコール',
     cyberpunk: 'サイバーパンク',
     neon: 'ネオン',
     home: 'ホーム画面',
@@ -1341,7 +1488,14 @@ const locales: Record<string, RigelKvmMessages> = {
     macAutoHint:
       'KVM が Spotlight でターミナルを開き、このコマンドを入力します。リモートログインをオンにし、ユーザ名を保存しておく必要があります。',
     loginFork: 'Sipeed の NanoKVM のオープンソース フォーク',
-    basedOn: 'Sipeed NanoKVM {{version}} ベース'
+    basedOn: 'Sipeed NanoKVM {{version}} ベース',
+    clipTitle: 'クリップボードとファイル',
+    clipRead: 'Mac のクリップボードを読む',
+    clipSend: 'Mac のクリップボードへ送る',
+    clipPlaceholder: 'Mac のクリップボードに入れるテキスト',
+    fileSend: 'Mac のデスクトップへファイルを送る',
+    fileSent: 'デスクトップへ送信：',
+    desktopFiles: 'Mac のデスクトップ'
   }
 };
 

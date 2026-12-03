@@ -1,6 +1,6 @@
 {
-  "name": "NanoKVM",
-  "short_name": "NanoKVM",
+  "name": "KVM Rigel",
+  "short_name": "KVM Rigel",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

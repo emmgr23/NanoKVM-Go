@@ -431,6 +431,43 @@ lv_obj_t *page_accueil_theme(int t)
 	return s;
 }
 lv_obj_t *page_accueil_clair() { return page_accueil_theme(1); }
+// Pages IA et Mémoire (03/12), avec un état d'exemple.
+EtatIA etat_ia_demo(bool mcp)
+{
+	EtatIA e;
+	e.lu = true;
+	e.mcp = mcp;
+	e.memfab = true;
+	e.confiance = "approuve";
+	e.derniere = "mac_run: ls ~/Desktop";
+	e.derniere_t = static_cast<long long>(std::time(nullptr)) - 300;
+	e.memfab_octets = 214LL * 1048576;
+	e.memfab_derniere = static_cast<long long>(std::time(nullptr)) - 120;
+	return e;
+}
+lv_obj_t *page_ia_demo()
+{
+	ia_etat_choisir(etat_ia_demo(true));
+	return page_ia();
+}
+lv_obj_t *page_ia_coupe()
+{
+	ia_etat_choisir(etat_ia_demo(false));
+	return page_ia();
+}
+lv_obj_t *page_memoire_demo()
+{
+	ia_etat_choisir(etat_ia_demo(true));
+	return page_memoire();
+}
+// Thème Anthracite (03/12) sur une page à en-tête : bouton retour et liste.
+lv_obj_t *page_wifi_anthracite()
+{
+	theme::theme_choisir(1);
+	lv_obj_t *s = page_wifi();
+	theme::theme_choisir(0);
+	return s;
+}
 lv_obj_t *page_accueil_cyberpunk() { return page_accueil_theme(2); }
 lv_obj_t *page_accueil_neon() { return page_accueil_theme(3); }
 // Accueil comme sur le boîtier : pas de nom de machine, une entrée HDMI.
@@ -1162,6 +1199,10 @@ int main(int argc, char **argv)
 			rendre(page_associer, d, "3_associer");
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");
+			rendre(page_wifi_anthracite, d, "5_wifi_anthracite");
+			rendre(page_ia_demo, d, "25_ia");
+			rendre(page_ia_coupe, d, "25_ia_coupe");
+			rendre(page_memoire_demo, d, "26_memoire");
 			rendre(page_accueil_horloge, d, "1_accueil_horloge");
 			rendre(page_ordinateur_demo, d, "20_ordinateur");
 			rendre(page_ordinateur, d, "20_ordinateur_vide");

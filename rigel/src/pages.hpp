@@ -154,6 +154,19 @@ void ia_activite_choisir(const std::string &texte, long long instant);
 // message (0 rien, 1 code faux, 2 trop d'essais : attendre).
 void pin_etat(const std::string &saisie, int longueur, int message, int attente_s);
 lv_obj_t *page_pin();
+// État de l'IA et de Memory Fabric, écrit par le serveur dans
+// /run/rigel/ia_etat (service/rigel/ia_ecran.go).
+struct EtatIA {
+	bool lu = false, mcp = false, memfab = false;
+	std::string confiance = "approuve";
+	std::string derniere;           // dernier geste de l'IA
+	long long derniere_t = 0;       // son instant (secondes Unix)
+	long long memfab_octets = -1;   // taille de /var/lib/memfab
+	long long memfab_derniere = 0;  // dernière écriture de la mémoire
+};
+void ia_etat_choisir(const EtatIA &e);
+lv_obj_t *page_ia();
+lv_obj_t *page_memoire();
 bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();
@@ -236,6 +249,11 @@ enum class Action : int {
 	OUVRIR_DISTANCE,
 	OUVRIR_APPAREIL,  // arg = rang dans la liste
 	OUBLIER_APPAREIL, // confirmé : effacer la fiche de l'appareil ouvert
+	OUVRIR_IA,        // page IA (03/12)
+	OUVRIR_MEMOIRE,   // page Mémoire (03/12)
+	IA_CONFIANCE,     // arg = 0 lecture, 1 demander, 2 autonome
+	IA_MCP_COUPER,    // coupe le service MCP
+	IA_MEMFAB,        // arg = 1 allumer, 0 couper Memory Fabric
 	PIN_CHIFFRE,      // arg = chiffre (0 à 9) du code du boîtier
 	PIN_EFFACER,      // efface le dernier chiffre
 };

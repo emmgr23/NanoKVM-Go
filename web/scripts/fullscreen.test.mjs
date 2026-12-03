@@ -270,8 +270,9 @@ test('ships standalone manifest and keeps the existing favicon without adding a 
   );
   const html = fs.readFileSync(path.join(webRoot, 'index.html'), 'utf8');
 
-  assert.equal(manifest.name, 'NanoKVM');
-  assert.equal(manifest.short_name, 'NanoKVM');
+  // Rigel (03/12) : nom et icône d'onglet de Rigel, plus ceux de Sipeed.
+  assert.equal(manifest.name, 'KVM Rigel');
+  assert.equal(manifest.short_name, 'KVM Rigel');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.display, 'standalone');
@@ -281,9 +282,9 @@ test('ships standalone manifest and keeps the existing favicon without adding a 
 
   assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
   assert.doesNotMatch(html, /apple-touch-icon/);
-  assert.match(html, /<link rel="icon" type="image\/x-icon" href="\/sipeed\.ico" \/>/);
+  assert.match(html, /<link rel="icon" type="image\/x-icon" href="\/rigel\.ico" \/>/);
   assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes" \/>/);
   assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="black" \/>/);
   assert.match(html, /<meta name="theme-color" content="#000000" \/>/);
-  assert.equal(fs.existsSync(path.join(webRoot, 'public/sipeed.ico')), true);
+  assert.equal(fs.existsSync(path.join(webRoot, 'public/rigel.ico')), true);
 });

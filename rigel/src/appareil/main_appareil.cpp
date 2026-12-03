@@ -220,6 +220,55 @@ void lire_tactile(lv_indev_t *, lv_indev_data_t *d)
 }
 
 // ---- Hôte de la navigation ----
+// Demande au serveur pour l'IA : une ligne dans /run/rigel/ia_demande, lue
+// et effacée par service/rigel/ia_ecran.go (une seconde au plus).
+void ia_demander(const std::string &ligne)
+{
+	mkdir("/run/rigel", 0755);
+	const char *tmp = "/run/rigel/ia_demande.tmp";
+	if (FILE *f = std::fopen(tmp, "w")) {
+		std::fprintf(f, "%s\n", ligne.c_str());
+		std::fclose(f);
+		std::rename(tmp, "/run/rigel/ia_demande");
+	}
+}
+
+// État de l'IA écrit par le serveur : lignes « clé=valeur ».
+EtatIA lire_etat_ia()
+{
+	EtatIA e;
+	FILE *f = std::fopen("/run/rigel/ia_etat", "r");
+	if (!f)
+		return e;
+	char b[256];
+	while (std::fgets(b, sizeof b, f)) {
+		std::string l = b;
+		while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
+			l.pop_back();
+		const size_t eg = l.find('=');
+		if (eg == std::string::npos)
+			continue;
+		const std::string k = l.substr(0, eg), v = l.substr(eg + 1);
+		if (k == "mcp")
+			e.mcp = v == "1";
+		else if (k == "memfab")
+			e.memfab = v == "1";
+		else if (k == "confiance")
+			e.confiance = v;
+		else if (k == "derniere")
+			e.derniere = v;
+		else if (k == "derniere_t")
+			e.derniere_t = std::atoll(v.c_str());
+		else if (k == "memfab_octets")
+			e.memfab_octets = std::atoll(v.c_str());
+		else if (k == "memfab_derniere")
+			e.memfab_derniere = std::atoll(v.c_str());
+	}
+	std::fclose(f);
+	e.lu = true;
+	return e;
+}
+
 // Code du boîtier (Q8), écrit par la page web : 4 à 8 chiffres, rien sinon.
 std::string pin_lire()
 {
@@ -392,6 +441,10 @@ void demandes_serveur()
 				app_alerte(l.substr(t1 + 1, t2 - t1 - 1), l.substr(t2 + 1));
 			}
 		}
+	// État de l'IA et de la mémoire : une lecture par seconde (1 tour sur 3).
+	static int tour_ia = 0;
+	if (++tour_ia % 3 == 0)
+		app_etat_ia(lire_etat_ia());
 	// Activité de l'IA : « instant<TAB>texte » (service/rigel/ia.go).
 	{
 		std::string texte;
@@ -1110,6 +1163,7 @@ int main(int argc, char **argv)
 	h.lancer_appli = demo ? nullptr : lancer_appli;
 	h.accord_repondre = demo ? nullptr : accord_repondre;
 	h.pin_lire = demo ? nullptr : pin_lire;
+	h.ia_demander = demo ? nullptr : ia_demander;
 	h.animations = true;
 	if (calibration)
 		calibrer();

@@ -74,7 +74,9 @@ const allowedSameAsEnglish = new Set([
   'settings.rigelKvm.min1',
   'settings.rigelKvm.min5',
   'settings.rigelKvm.cyberpunk',
-  'settings.rigelKvm.neon'
+  'settings.rigelKvm.neon',
+  // « Anthracite » (03/12) : même mot en anglais et en français.
+  'settings.rigelKvm.light'
 ]);
 
 const allowedSameAsEnglishByLanguage = {

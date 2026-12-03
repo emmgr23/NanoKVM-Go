@@ -20,6 +20,8 @@ import { feedback } from '@/lib/feedback.tsx';
 import { Card, StatusDot } from '@/components/rigel/surfaces.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
+import { ClipboardFiles } from './clipboard-files.tsx';
+
 // Lien avec le Mac par le câble USB (B5) : trois étapes numérotées, une
 // carte chacune, puis un test qui montre ce que le Mac répond vraiment.
 
@@ -284,6 +286,8 @@ export const Mac = () => {
           )}
         </Card>
       )}
+
+      {link?.user && <ClipboardFiles />}
 
       {trust && (
         <Card className="mt-6 p-4">

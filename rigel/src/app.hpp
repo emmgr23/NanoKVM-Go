@@ -12,6 +12,7 @@ enum class Ecran {
 	WIFI, ECRAN, PLUS, LANGUE, MAJ, A_PROPOS, BASCULER, REINIT, CALIB, CALIB_VERIF, APPLIS, APPAREILS,
 	APPAREIL, ORDINATEUR, USB, SSH, DISTANCE, // sous-pages
 	PIN, // code du boîtier, avant toute page autre que l'accueil (Q8)
+	IA, MEMOIRE, // pages IA et Mémoire des Réglages (03/12)
 };
 const char *nom_ecran(Ecran e);
 
@@ -62,6 +63,9 @@ struct Hote {
 	// Code du boîtier (Q8, réglé depuis la page web) : chaîne vide = aucun.
 	// Boîtier : /etc/kvm/rigel_pin.
 	std::string (*pin_lire)() = nullptr;
+	// Demande au serveur pour l'IA (« confiance=lecture », « mcp=0 »,
+	// « memfab=1 ») : /run/rigel/ia_demande sur le boîtier.
+	void (*ia_demander)(const std::string &ligne) = nullptr;
 	// Glissements animés entre pages (boîtier) ou instantanés (test).
 	bool animations = true;
 };
@@ -89,3 +93,5 @@ void app_reglages_externes(Langue l, const Reglages &r);
 void app_alerte(const std::string &type, const std::string &detail);
 // Activité de l'IA (/run/rigel/ia_activite), relue toutes les 300 ms.
 void app_ia(const std::string &texte, long long instant);
+// État de l'IA et de Memory Fabric (/run/rigel/ia_etat), relu chaque seconde.
+void app_etat_ia(const EtatIA &e);

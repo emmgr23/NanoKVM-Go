@@ -1300,15 +1300,15 @@
    "ja": "ダーク"
   },
   "THEME_CLAIR": {
-   "en": "Light",
-   "fr": "Clair",
-   "es": "Claro",
-   "zh": "浅色",
-   "pt": "Claro",
-   "de": "Hell",
-   "ru": "Светлая",
-   "uk": "Світла",
-   "ja": "ライト"
+   "en": "Anthracite",
+   "fr": "Anthracite",
+   "es": "Antracita",
+   "zh": "石墨灰",
+   "pt": "Antracite",
+   "de": "Anthrazit",
+   "ru": "Антрацит",
+   "uk": "Антрацит",
+   "ja": "チャコール"
   },
   "THEME_NEON": {
    "en": "Neon",
@@ -1859,6 +1859,149 @@
    "ru": "Много попыток, ждите %d с",
    "uk": "Забагато спроб, зачекайте %d с",
    "ja": "試行回数超過、%d 秒待ってください"
+  },
+  "IA_MCP": {
+   "en": "MCP service",
+   "fr": "Service MCP",
+   "es": "Servicio MCP",
+   "zh": "MCP 服务",
+   "pt": "Serviço MCP",
+   "de": "MCP-Dienst",
+   "ru": "Служба MCP",
+   "uk": "Служба MCP",
+   "ja": "MCP サービス"
+  },
+  "IA_DERNIERE": {
+   "en": "Last action",
+   "fr": "Dernière action",
+   "es": "Última acción",
+   "zh": "最近操作",
+   "pt": "Última ação",
+   "de": "Letzte Aktion",
+   "ru": "Последнее действие",
+   "uk": "Остання дія",
+   "ja": "最後の操作"
+  },
+  "IA_CONFIANCE": {
+   "en": "Trust",
+   "fr": "Confiance",
+   "es": "Confianza",
+   "zh": "信任",
+   "pt": "Confiança",
+   "de": "Vertrauen",
+   "ru": "Доверие",
+   "uk": "Довіра",
+   "ja": "信頼"
+  },
+  "CONF_LECTURE": {
+   "en": "Read",
+   "fr": "Lecture",
+   "es": "Lectura",
+   "zh": "只读",
+   "pt": "Leitura",
+   "de": "Lesen",
+   "ru": "Чтение",
+   "uk": "Читання",
+   "ja": "読取"
+  },
+  "CONF_DEMANDER": {
+   "en": "Ask",
+   "fr": "Demander",
+   "es": "Preguntar",
+   "zh": "询问",
+   "pt": "Perguntar",
+   "de": "Fragen",
+   "ru": "Спросить",
+   "uk": "Питати",
+   "ja": "確認"
+  },
+  "CONF_AUTONOME": {
+   "en": "Free",
+   "fr": "Autonome",
+   "es": "Libre",
+   "zh": "自主",
+   "pt": "Livre",
+   "de": "Frei",
+   "ru": "Сам",
+   "uk": "Сам",
+   "ja": "自律"
+  },
+  "IA_COUPER": {
+   "en": "Turn off MCP",
+   "fr": "Couper le MCP",
+   "es": "Apagar MCP",
+   "zh": "关闭 MCP",
+   "pt": "Desligar MCP",
+   "de": "MCP aus",
+   "ru": "Выключить MCP",
+   "uk": "Вимкнути MCP",
+   "ja": "MCP をオフ"
+  },
+  "IA_WEB": {
+   "en": "Turn it on from the web page",
+   "fr": "S'active depuis la page web",
+   "es": "Se activa desde la página web",
+   "zh": "在网页中开启",
+   "pt": "Ativa-se na página web",
+   "de": "Auf der Webseite einschalten",
+   "ru": "Включается на веб-странице",
+   "uk": "Вмикається на вебсторінці",
+   "ja": "Web ページでオン"
+  },
+  "MEM_TAILLE": {
+   "en": "Size",
+   "fr": "Taille",
+   "es": "Tamaño",
+   "zh": "大小",
+   "pt": "Tamanho",
+   "de": "Größe",
+   "ru": "Размер",
+   "uk": "Розмір",
+   "ja": "サイズ"
+  },
+  "MEM_DERNIERE": {
+   "en": "Last memory",
+   "fr": "Dernière mémoire",
+   "es": "Último recuerdo",
+   "zh": "最近记忆",
+   "pt": "Última memória",
+   "de": "Letzte Erinnerung",
+   "ru": "Последняя запись",
+   "uk": "Останній запис",
+   "ja": "最新の記憶"
+  },
+  "MEM_ACTIVER": {
+   "en": "Turn on",
+   "fr": "Activer",
+   "es": "Activar",
+   "zh": "开启",
+   "pt": "Ativar",
+   "de": "Einschalten",
+   "ru": "Включить",
+   "uk": "Увімкнути",
+   "ja": "オン"
+  },
+  "MEM_COUPER": {
+   "en": "Turn off",
+   "fr": "Couper",
+   "es": "Apagar",
+   "zh": "关闭",
+   "pt": "Desligar",
+   "de": "Ausschalten",
+   "ru": "Выключить",
+   "uk": "Вимкнути",
+   "ja": "オフ"
+  },
+  "IL_Y_A": {
+   "en": "%s ago",
+   "fr": "il y a %s",
+   "es": "hace %s",
+   "zh": "%s前",
+   "pt": "há %s",
+   "de": "vor %s",
+   "ru": "%s назад",
+   "uk": "%s тому",
+   "ja": "%s前"
   }
  }
 }
