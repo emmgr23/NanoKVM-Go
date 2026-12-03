@@ -73,7 +73,9 @@ export type RigelKvmMessages = Record<
   | 'appsInstalledBadge'
   | 'appsUpdate'
   | 'appsNoMatch'
-  | 'appsRefresh',
+  | 'appsRefresh'
+  | 'engageHint'
+  | 'engaged',
   string
 >;
 
@@ -153,7 +155,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installed',
     appsUpdate: 'Update',
     appsNoMatch: 'No app matches',
-    appsRefresh: 'Refresh'
+    appsRefresh: 'Refresh',
+    engageHint: 'Double-click the screen to take control. Press Esc twice to give it back.',
+    engaged: 'You have control. Press Esc twice to give it back.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -230,7 +234,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installée',
     appsUpdate: 'Mettre à jour',
     appsNoMatch: 'Aucune application ne correspond',
-    appsRefresh: 'Actualiser'
+    appsRefresh: 'Actualiser',
+    engageHint: "Double-clique sur l'écran pour prendre la main. Échap deux fois la rend.",
+    engaged: 'Tu as la main. Échap deux fois pour la rendre.'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -308,7 +314,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Instalada',
     appsUpdate: 'Actualizar',
     appsNoMatch: 'Ninguna aplicación coincide',
-    appsRefresh: 'Recargar'
+    appsRefresh: 'Recargar',
+    engageHint:
+      'Haz doble clic en la pantalla para tomar el control. Pulsa Esc dos veces para devolverlo.',
+    engaged: 'Tienes el control. Pulsa Esc dos veces para devolverlo.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -386,7 +395,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installiert',
     appsUpdate: 'Aktualisieren',
     appsNoMatch: 'Keine passende App',
-    appsRefresh: 'Neu laden'
+    appsRefresh: 'Neu laden',
+    engageHint:
+      'Doppelklicke auf den Bildschirm, um die Steuerung zu übernehmen. Zweimal Esc gibt sie zurück.',
+    engaged: 'Du hast die Steuerung. Zweimal Esc gibt sie zurück.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -465,7 +477,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installata',
     appsUpdate: 'Aggiorna',
     appsNoMatch: 'Nessuna app corrisponde',
-    appsRefresh: 'Ricarica'
+    appsRefresh: 'Ricarica',
+    engageHint:
+      'Fai doppio clic sullo schermo per prendere il controllo. Premi Esc due volte per restituirlo.',
+    engaged: 'Hai il controllo. Premi Esc due volte per restituirlo.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -543,7 +558,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Instalada',
     appsUpdate: 'Atualizar',
     appsNoMatch: 'Nenhuma aplicação corresponde',
-    appsRefresh: 'Recarregar'
+    appsRefresh: 'Recarregar',
+    engageHint:
+      'Faça duplo clique no ecrã para assumir o controlo. Prima Esc duas vezes para o devolver.',
+    engaged: 'Tem o controlo. Prima Esc duas vezes para o devolver.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -621,7 +639,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Geïnstalleerd',
     appsUpdate: 'Bijwerken',
     appsNoMatch: 'Geen app gevonden',
-    appsRefresh: 'Vernieuwen'
+    appsRefresh: 'Vernieuwen',
+    engageHint:
+      'Dubbelklik op het scherm om de besturing over te nemen. Twee keer Esc geeft haar terug.',
+    engaged: 'Je hebt de besturing. Twee keer Esc geeft haar terug.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -698,7 +719,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Zainstalowana',
     appsUpdate: 'Aktualizuj',
     appsNoMatch: 'Brak pasujących aplikacji',
-    appsRefresh: 'Odśwież'
+    appsRefresh: 'Odśwież',
+    engageHint: 'Kliknij dwukrotnie ekran, aby przejąć sterowanie. Dwa razy Esc je oddaje.',
+    engaged: 'Masz sterowanie. Dwa razy Esc je oddaje.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -775,7 +798,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Nainstalováno',
     appsUpdate: 'Aktualizovat',
     appsNoMatch: 'Žádná aplikace neodpovídá',
-    appsRefresh: 'Obnovit'
+    appsRefresh: 'Obnovit',
+    engageHint: 'Dvakrát klikněte na obrazovku a převezměte ovládání. Dvakrát Esc ho vrátí.',
+    engaged: 'Máte ovládání. Dvakrát Esc ho vrátí.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -852,7 +877,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installeret',
     appsUpdate: 'Opdater',
     appsNoMatch: 'Ingen apps matcher',
-    appsRefresh: 'Genindlæs'
+    appsRefresh: 'Genindlæs',
+    engageHint:
+      'Dobbeltklik på skærmen for at tage styringen. Tryk Esc to gange for at give den tilbage.',
+    engaged: 'Du har styringen. Tryk Esc to gange for at give den tilbage.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -929,7 +957,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Telepítve',
     appsUpdate: 'Frissítés',
     appsNoMatch: 'Nincs találat',
-    appsRefresh: 'Újratöltés'
+    appsRefresh: 'Újratöltés',
+    engageHint: 'Kattints duplán a képernyőre a vezérlés átvételéhez. Kétszer Esc visszaadja.',
+    engaged: 'Nálad a vezérlés. Kétszer Esc visszaadja.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -1006,7 +1036,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Terpasang',
     appsUpdate: 'Perbarui',
     appsNoMatch: 'Tidak ada aplikasi yang cocok',
-    appsRefresh: 'Muat ulang'
+    appsRefresh: 'Muat ulang',
+    engageHint:
+      'Klik dua kali layar untuk mengambil kendali. Tekan Esc dua kali untuk mengembalikannya.',
+    engaged: 'Kendali ada padamu. Tekan Esc dua kali untuk mengembalikannya.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -1082,7 +1115,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: '설치됨',
     appsUpdate: '업데이트',
     appsNoMatch: '일치하는 앱 없음',
-    appsRefresh: '새로고침'
+    appsRefresh: '새로고침',
+    engageHint: '화면을 두 번 클릭하면 제어를 가져옵니다. Esc를 두 번 누르면 돌려줍니다.',
+    engaged: '제어 중입니다. Esc를 두 번 누르면 돌려줍니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1159,7 +1194,10 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Installert',
     appsUpdate: 'Oppdater',
     appsNoMatch: 'Ingen apper samsvarer',
-    appsRefresh: 'Last inn på nytt'
+    appsRefresh: 'Last inn på nytt',
+    engageHint:
+      'Dobbeltklikk på skjermen for å ta styringen. Trykk Esc to ganger for å gi den tilbake.',
+    engaged: 'Du har styringen. Trykk Esc to ganger for å gi den tilbake.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -1235,7 +1273,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'ติดตั้งแล้ว',
     appsUpdate: 'อัปเดต',
     appsNoMatch: 'ไม่พบแอปที่ตรงกัน',
-    appsRefresh: 'รีเฟรช'
+    appsRefresh: 'รีเฟรช',
+    engageHint: 'ดับเบิลคลิกที่หน้าจอเพื่อเริ่มควบคุม กด Esc สองครั้งเพื่อคืนการควบคุม',
+    engaged: 'คุณกำลังควบคุมอยู่ กด Esc สองครั้งเพื่อคืนการควบคุม'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1312,7 +1352,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Đã cài',
     appsUpdate: 'Cập nhật',
     appsNoMatch: 'Không có ứng dụng phù hợp',
-    appsRefresh: 'Tải lại'
+    appsRefresh: 'Tải lại',
+    engageHint: 'Nhấp đúp vào màn hình để nắm quyền điều khiển. Nhấn Esc hai lần để trả lại.',
+    engaged: 'Bạn đang điều khiển. Nhấn Esc hai lần để trả lại.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1387,7 +1429,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: '已安装',
     appsUpdate: '更新',
     appsNoMatch: '没有匹配的应用',
-    appsRefresh: '刷新'
+    appsRefresh: '刷新',
+    engageHint: '双击屏幕以接管控制。按两次 Esc 交还。',
+    engaged: '你已接管控制。按两次 Esc 交还。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1462,7 +1506,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: '已安裝',
     appsUpdate: '更新',
     appsNoMatch: '沒有符合的應用程式',
-    appsRefresh: '重新整理'
+    appsRefresh: '重新整理',
+    engageHint: '雙擊螢幕以接管控制。按兩次 Esc 交還。',
+    engaged: '你已接管控制。按兩次 Esc 交還。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1539,7 +1585,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Установлено',
     appsUpdate: 'Обновить',
     appsNoMatch: 'Нет подходящих приложений',
-    appsRefresh: 'Обновить список'
+    appsRefresh: 'Обновить список',
+    engageHint: 'Дважды щёлкните по экрану, чтобы взять управление. Дважды Esc возвращает его.',
+    engaged: 'Управление у вас. Дважды Esc возвращает его.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1616,7 +1664,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'Встановлено',
     appsUpdate: 'Оновити',
     appsNoMatch: 'Немає відповідних застосунків',
-    appsRefresh: 'Оновити список'
+    appsRefresh: 'Оновити список',
+    engageHint: 'Двічі клацніть на екрані, щоб узяти керування. Двічі Esc повертає його.',
+    engaged: 'Керування у вас. Двічі Esc повертає його.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1693,7 +1743,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsInstalledBadge: 'インストール済み',
     appsUpdate: 'アップデート',
     appsNoMatch: '一致するアプリはありません',
-    appsRefresh: '再読み込み'
+    appsRefresh: '再読み込み',
+    engageHint: '画面をダブルクリックすると操作を開始します。Esc を 2 回押すと戻します。',
+    engaged: '操作中です。Esc を 2 回押すと戻します。'
   }
 };
 

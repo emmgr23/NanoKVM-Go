@@ -193,3 +193,49 @@ func TestGarderBonjourMemeAppareil(t *testing.T) {
 		t.Fatalf("modèle perdu pour le même Mac : %+v", h)
 	}
 }
+
+// iPad (03/12) : pas de _device-info, le modèle vient du TXT « rpMd= » de
+// _companion-link, le nom du PTR.
+func TestLireCompanionLink(t *testing.T) {
+	var b bytes.Buffer
+	_ = binary.Write(&b, binary.BigEndian, [6]uint16{0, 0x8400, 0, 2, 0, 0})
+	nomService := b.Len()
+	for _, p := range []string{"_companion-link", "_tcp", "local"} {
+		b.WriteByte(byte(len(p)))
+		b.WriteString(p)
+	}
+	b.WriteByte(0)
+	_ = binary.Write(&b, binary.BigEndian, [3]uint16{12, 1, 0})
+	_ = binary.Write(&b, binary.BigEndian, uint16(4500))
+	instance := "iPad de Emm"
+	_ = binary.Write(&b, binary.BigEndian, uint16(1+len(instance)+2))
+	debutInstance := b.Len()
+	b.WriteByte(byte(len(instance)))
+	b.WriteString(instance)
+	_ = binary.Write(&b, binary.BigEndian, uint16(0xc000|nomService))
+	_ = binary.Write(&b, binary.BigEndian, uint16(0xc000|debutInstance))
+	_ = binary.Write(&b, binary.BigEndian, [3]uint16{16, 1, 0})
+	_ = binary.Write(&b, binary.BigEndian, uint16(4500))
+	txt := []string{"rpFl=0x20000", "rpMd=iPad13,8"}
+	lg := 0
+	for _, s := range txt {
+		lg += 1 + len(s)
+	}
+	_ = binary.Write(&b, binary.BigEndian, uint16(lg))
+	for _, s := range txt {
+		b.WriteByte(byte(len(s)))
+		b.WriteString(s)
+	}
+	nom, modele, err := LireDeviceInfo(b.Bytes())
+	if err != nil || nom != "iPad de Emm" || modele != "iPad13,8" {
+		t.Fatalf("nom %q modèle %q err %v", nom, modele, err)
+	}
+	if n, s := AffichageHote(Hote{IP: "10.47.127.101", Modele: modele}); n != "iPad" || s != "iPadOS" {
+		t.Fatalf("affichage %q %q", n, s)
+	}
+	// La requête porte les deux questions.
+	q := requeteDeviceInfo(1)
+	if binary.BigEndian.Uint16(q[4:]) != 2 || !bytes.Contains(q, []byte("_companion-link")) {
+		t.Fatal("question _companion-link absente")
+	}
+}

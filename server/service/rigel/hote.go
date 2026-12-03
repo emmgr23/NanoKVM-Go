@@ -41,6 +41,7 @@ var (
 	// Baux de udhcpd (gen_udhcpd_conf de usbdev.sh) ; %s : l'interface.
 	ModeleBaux = "/var/lib/misc/udhcpd.%s.leases"
 	FichierARP = "/proc/net/arp"
+	DossierNet = "/sys/class/net"
 )
 
 const (
@@ -177,16 +178,22 @@ func voisinsARP(contenu, iface string) []string {
 	return ips
 }
 
-// requeteDeviceInfo : question DNS « PTR _device-info._tcp.local ».
+// requeteDeviceInfo : deux questions DNS dans un paquet, « PTR
+// _device-info._tcp.local » (un Mac y donne « model=MacBookPro18,2 ») et
+// « PTR _companion-link._tcp.local » (03/12 : service de Continuité d'Apple,
+// annoncé aussi par l'iPad et l'iPhone ; son TXT « rpMd= » porte le modèle,
+// à confirmer sur l'iPad d'Emm par la ligne « hote » du journal).
 func requeteDeviceInfo(id uint16) []byte {
 	var b bytes.Buffer
-	_ = binary.Write(&b, binary.BigEndian, [6]uint16{id, 0, 1, 0, 0, 0})
-	for _, part := range []string{"_device-info", "_tcp", "local"} {
-		b.WriteByte(byte(len(part)))
-		b.WriteString(part)
+	_ = binary.Write(&b, binary.BigEndian, [6]uint16{id, 0, 2, 0, 0, 0})
+	for _, service := range []string{"_device-info", "_companion-link"} {
+		for _, part := range []string{service, "_tcp", "local"} {
+			b.WriteByte(byte(len(part)))
+			b.WriteString(part)
+		}
+		b.WriteByte(0)
+		_ = binary.Write(&b, binary.BigEndian, [2]uint16{12, 1}) // PTR, IN
 	}
-	b.WriteByte(0)
-	_ = binary.Write(&b, binary.BigEndian, [2]uint16{12, 1}) // PTR, IN
 	return b.Bytes()
 }
 
@@ -228,6 +235,14 @@ func lireNom(p []byte, off int) (string, int, error) {
 // LireDeviceInfo : nom de l'instance (PTR) et modèle (TXT « model= ») d'une
 // réponse Bonjour.
 func LireDeviceInfo(p []byte) (nom, modele string, err error) {
+	// modeleMobile : « rpMd= » de _companion-link, pris si _device-info
+	// n'a pas donné de modèle.
+	var modeleMobile string
+	defer func() {
+		if modele == "" {
+			modele = modeleMobile
+		}
+	}()
 	if len(p) < 12 {
 		return "", "", errors.New("short packet")
 	}
@@ -257,7 +272,11 @@ func LireDeviceInfo(p []byte) (nom, modele string, err error) {
 		switch typ {
 		case 12: // PTR : « Nom de l'ordinateur._device-info._tcp.local »
 			if cible, _, e := lireNom(p, donnees); e == nil {
-				nom = imprimable(strings.TrimSuffix(cible, "._device-info._tcp.local"))
+				for _, suffixe := range []string{"._device-info._tcp.local", "._companion-link._tcp.local"} {
+					if strings.HasSuffix(cible, suffixe) && (nom == "" || suffixe == "._device-info._tcp.local") {
+						nom = imprimable(strings.TrimSuffix(cible, suffixe))
+					}
+				}
 			}
 		case 16: // TXT : chaînes « clé=valeur »
 			if strings.HasSuffix(proprietaire, "_device-info._tcp.local") {
@@ -268,6 +287,17 @@ func LireDeviceInfo(p []byte) (nom, modele string, err error) {
 					}
 					if kv := string(p[t+1 : t+1+n]); strings.HasPrefix(kv, "model=") {
 						modele = imprimable(strings.TrimPrefix(kv, "model="))
+					}
+					t += 1 + n
+				}
+			} else if strings.HasSuffix(proprietaire, "_companion-link._tcp.local") && modeleMobile == "" {
+				for t := donnees; t < donnees+lg; {
+					n := int(p[t])
+					if t+1+n > donnees+lg {
+						break
+					}
+					if kv := string(p[t+1 : t+1+n]); strings.HasPrefix(kv, "rpMd=") {
+						modeleMobile = imprimable(strings.TrimPrefix(kv, "rpMd="))
 					}
 					t += 1 + n
 				}
@@ -333,7 +363,13 @@ func Sonder() (Hote, string) {
 		}
 	}
 	if h.IP == "" {
-		return h, strings.Join(append(notes, "no host on "+iface), ", ")
+		// État du lien (03/12) : distingue « l'appareil n'a pas ouvert le
+		// réseau USB » (operstate down) de « ouvert mais sans adresse ».
+		etat := "?"
+		if b, err := os.ReadFile(filepath.Join(DossierNet, iface, "operstate")); err == nil {
+			etat = strings.TrimSpace(string(b))
+		}
+		return h, strings.Join(append(notes, "no host on "+iface+" (link "+etat+")"), ", ")
 	}
 	// Groupe multicast d'abord (ce que macOS écoute), puis l'adresse directe.
 	nom, modele, err := demanderBonjourGroupe(iface, h.IP)
@@ -364,9 +400,12 @@ func SurveillerHote(ctx context.Context, journal string) {
 			derniere = ligne
 			_ = os.MkdirAll(filepath.Dir(FichierHote), 0o755)
 			_ = ecrireCertificat(FichierHote, []byte(ligne), 0o644)
-			NoterJournal(journal, "hote", "info", fmt.Sprintf(
-				"usb host: ip %q, dhcp name %q, bonjour name %q, model %q (%s)",
-				h.IP, h.NomDHCP, h.NomBonjour, h.Modele, notes))
+			msg := fmt.Sprintf("usb host: ip %q, dhcp name %q, bonjour name %q, model %q (%s)",
+				h.IP, h.NomDHCP, h.NomBonjour, h.Modele, notes)
+			NoterJournal(journal, "hote", "info", msg)
+			// Aussi dans le Live (03/12) : la ligne manquait au journal copié
+			// quand l'iPad restait « HDMI ».
+			DefaultActivite.Noter("hote", "info", msg)
 		}
 		select {
 		case <-ctx.Done():

@@ -50,6 +50,11 @@ func TestAffichageHote(t *testing.T) {
 		{Hote{IP: "10.47.127.100", NomDHCP: "MBPeter"}, "", ""},
 		{Hote{IP: "10.47.127.100", NomDHCP: "LAPTOP-AB12CD3"}, "PC Windows", "Windows"},
 		{Hote{IP: "10.47.127.100", NomDHCP: "ubuntu"}, "", ""},
+		{Hote{IP: "10.47.127.100", Modele: "iPad13,8"}, "iPad", "iPadOS"},
+		{Hote{IP: "10.47.127.100", Modele: "iPhone18,2"}, "iPhone", "iOS"},
+		{Hote{IP: "10.47.127.100", NomDHCP: "iPad"}, "iPad", "iPadOS"},
+		{Hote{IP: "10.47.127.100", NomDHCP: "iPhone-de-Emm"}, "iPhone", "iOS"},
+		{Hote{IP: "10.47.127.100", NomBonjour: "iPad de Emm"}, "iPad", "iPadOS"},
 		{Hote{IP: "10.47.127.100"}, "", ""},
 		{Hote{}, "", ""},
 	}

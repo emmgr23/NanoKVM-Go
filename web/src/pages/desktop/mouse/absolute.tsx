@@ -111,6 +111,10 @@ export const Absolute = () => {
   // défaut de macOS est de 0,5 s, un double clic franc tient dedans.
   const premierClicRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const clicIgnoreRef = useRef(false);
+  // Indice « double-clique pour prendre la main » : minuteur en attente et
+  // instant du dernier affichage.
+  const indiceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dernierIndiceRef = useRef(-Infinity);
 
   mouseModeRef.current = mouseMode;
   sendPointerStateRef.current = sendPointerState;
@@ -181,6 +185,8 @@ export const Absolute = () => {
     window.addEventListener('blur', lacher);
     window.addEventListener('keydown', surTouche, true);
     return () => {
+      if (indiceRef.current) clearTimeout(indiceRef.current);
+      indiceRef.current = null;
       window.removeEventListener('blur', lacher);
       window.removeEventListener('keydown', surTouche, true);
       unsubscribe();
@@ -197,9 +203,9 @@ export const Absolute = () => {
       }
 
       if (event.type === 'pointerleave') {
-        if (event.pointerType !== 'touch' && activePointerIdRef.current === null) {
-          pilotageRef.current = false;
-        }
+        // Sortir de l'image ne rend plus la main (03/12) : il fallait
+        // redouble-cliquer à chaque passage sur la barre d'outils, et l'iPad
+        // ne recevait rien (journal : aucun envoi absolute-pointer).
         if (activePointerIdRef.current === null && event.pointerType !== 'touch') {
           releaseAbsolutePointer();
           inputRouter.sendPointerRelease(event.source, relinquishPointerRoutes());
@@ -227,13 +233,27 @@ export const Absolute = () => {
             Math.hypot(event.clientX - premier.x, event.clientY - premier.y) < 12
           ) {
             premierClicRef.current = null;
+            if (indiceRef.current) clearTimeout(indiceRef.current);
+            indiceRef.current = null;
             pilotageRef.current = true;
+            feedback.info(i18n.t('settings.rigelKvm.engaged'), 3);
             freezeScreenArea(event.target);
             updateLastPosition(event);
             const { x, y } = getCoordinate(event);
             handleMouseEvent({ type: 'move', x, y }, event.source);
           } else {
             premierClicRef.current = { x: event.clientX, y: event.clientY, t };
+            // Clic seul sans pilotage : rien ne part vers l'ordinateur ; le
+            // dire après 450 ms (fenêtre du double clic, 400 ms, plus une
+            // marge), au plus une fois toutes les 8 s.
+            if (indiceRef.current) clearTimeout(indiceRef.current);
+            indiceRef.current = setTimeout(() => {
+              indiceRef.current = null;
+              if (pilotageRef.current || performance.now() - dernierIndiceRef.current < 8000)
+                return;
+              dernierIndiceRef.current = performance.now();
+              feedback.info(i18n.t('settings.rigelKvm.engageHint'), 4);
+            }, 450);
           }
           return;
         }

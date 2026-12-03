@@ -104,10 +104,28 @@ func FamilleMac(modele string) string {
 	return ""
 }
 
-// AffichageHote : nom court et système (« macOS », « Windows », ou vide).
+// Appareils mobiles d'Apple (03/12, l'iPad d'Emm affichait « HDMI ») :
+// identifiant de modèle « iPad16,3 », « iPhone18,2 » (même forme que
+// « MacBookPro18,2 »), ou nom donné par iOS (« iPad », « iPhone-de-Emm »).
+var reIdentifiantMobile = regexp.MustCompile(`^(iPad|iPhone)\d+,\d+$`)
+
+var mobilesApple = []struct{ mot, nom, systeme string }{
+	{"ipad", "iPad", "iPadOS"},
+	{"iphone", "iPhone", "iOS"},
+}
+
+// AffichageHote : nom court et système (« macOS », « iPadOS », « iOS »,
+// « Windows », ou vide).
 func AffichageHote(h Hote) (nom, systeme string) {
 	if n := FamilleMac(h.Modele); n != "" {
 		return n, "macOS"
+	}
+	if m := reIdentifiantMobile.FindStringSubmatch(strings.TrimSpace(h.Modele)); m != nil {
+		for _, a := range mobilesApple {
+			if strings.EqualFold(m[1], a.mot) {
+				return a.nom, a.systeme
+			}
+		}
 	}
 	d := strings.ToLower(strings.TrimSpace(h.NomDHCP))
 	if d == "" {
@@ -119,6 +137,11 @@ func AffichageHote(h Hote) (nom, systeme string) {
 	}
 	if reWindows.MatchString(d) {
 		return "PC Windows", "Windows"
+	}
+	for _, a := range mobilesApple {
+		if strings.Contains(d, a.mot) {
+			return a.nom, a.systeme
+		}
 	}
 	for _, m := range motsDHCP {
 		if strings.Contains(d, m.mots) {
