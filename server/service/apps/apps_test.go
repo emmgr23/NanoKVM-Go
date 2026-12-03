@@ -244,13 +244,16 @@ func TestInstallRejectsDuplicateAppIDInDifferentDirectory(t *testing.T) {
 func TestBuiltinSipeedServerIsAlwaysPresentAndDeduplicated(t *testing.T) {
 	service := newService(t.TempDir())
 	servers, err := service.readServers()
-	if err != nil || len(servers) != 1 || !servers[0].Builtin ||
-		servers[0].Name != "Sipeed" || servers[0].URL != "https://github.com/sipeed/NanoKVM-Go-Apps" {
+	// Rigel : le dépôt de Rigel d'abord, puis celui de Sipeed.
+	if err != nil || len(servers) != 2 || !servers[0].Builtin || !servers[1].Builtin ||
+		servers[0].ID != "rigel" || servers[0].URL != "https://github.com/emmgr23/rigel-apps" ||
+		servers[1].Name != "Sipeed" || servers[1].URL != "https://github.com/sipeed/NanoKVM-Go-Apps" {
 		t.Fatalf("unexpected built-in servers: %#v, %v", servers, err)
 	}
 
 	stored := []Server{
 		{ID: "legacy-sipeed", Name: "Old Sipeed", URL: "https://github.com/sipeed/NanoKVM-Go-Apps/", Official: true},
+		{ID: "old-rigel", Name: "Old Rigel", URL: "https://github.com/emmgr23/rigel-apps"},
 		{ID: "community", Name: "Community", URL: "https://example.com/apps"},
 	}
 	data, err := json.Marshal(stored)
@@ -261,8 +264,8 @@ func TestBuiltinSipeedServerIsAlwaysPresentAndDeduplicated(t *testing.T) {
 		t.Fatal(err)
 	}
 	servers, err = service.readServers()
-	if err != nil || len(servers) != 2 || servers[0].ID != "sipeed" ||
-		!servers[0].Builtin || servers[1].ID != "community" || servers[1].Builtin {
+	if err != nil || len(servers) != 3 || servers[0].ID != "rigel" || servers[1].ID != "sipeed" ||
+		!servers[1].Builtin || servers[2].ID != "community" || servers[2].Builtin {
 		t.Fatalf("unexpected merged servers: %#v, %v", servers, err)
 	}
 }
@@ -279,7 +282,7 @@ func TestBuiltinSipeedServerSurvivesInvalidCustomConfiguration(t *testing.T) {
 			t.Fatal(err)
 		}
 		servers, err := service.readServers()
-		if err != nil || len(servers) != 1 || servers[0] != builtinSipeedServer {
+		if err != nil || len(servers) != 2 || servers[0] != builtinRigelServer || servers[1] != builtinSipeedServer {
 			t.Fatalf("built-in server lost for invalid config %q: %#v, %v", data, servers, err)
 		}
 	}

@@ -30,6 +30,31 @@ var builtinSipeedServer = Server{
 	URL: "https://github.com/sipeed/NanoKVM-Go-Apps", Official: true, Builtin: true,
 }
 
+// Rigel (03/12) : le dépôt des applications de Rigel est un serveur intégré,
+// affiché en premier. Une application poussée sur ce dépôt apparaît dans la
+// page Apps de chaque boîtier, sans rien régler. Même format que celui de
+// Sipeed : un dossier par application à la racine, avec app.json et main.py.
+var builtinRigelServer = Server{
+	ID: "rigel", Name: "Rigel",
+	URL: "https://github.com/emmgr23/rigel-apps", Official: true, Builtin: true,
+}
+
+// builtinServers : une copie neuve à chaque appel, pour qu'un appelant qui
+// ajoute ses serveurs ne touche jamais la liste intégrée.
+func builtinServers() []Server {
+	return []Server{builtinRigelServer, builtinSipeedServer}
+}
+
+func isBuiltinServer(server Server) bool {
+	url := strings.TrimRight(strings.ToLower(server.URL), "/")
+	for _, builtin := range builtinServers() {
+		if server.ID == builtin.ID || url == strings.TrimRight(strings.ToLower(builtin.URL), "/") {
+			return true
+		}
+	}
+	return false
+}
+
 var readAppInstallRandom = rand.Read
 
 var appIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
@@ -218,7 +243,7 @@ func (s *Service) PutServers(c *gin.Context) {
 	data, _ := json.MarshalIndent(servers, "", "  ")
 	if err := os.MkdirAll(s.root, 0o755); err == nil {
 		err = writeAtomic(filepath.Join(s.root, "_servers.json"), append(data, '\n'), 0o600)
-		respond(c, append([]Server{builtinSipeedServer}, servers...), err)
+		respond(c, append(builtinServers(), servers...), err)
 	} else {
 		respond(c, nil, err)
 	}
@@ -483,28 +508,26 @@ func respond(c *gin.Context, data interface{}, err error) {
 func (s *Service) readServers() ([]Server, error) {
 	data, err := os.ReadFile(filepath.Join(s.root, "_servers.json"))
 	if os.IsNotExist(err) {
-		return []Server{builtinSipeedServer}, nil
+		return builtinServers(), nil
 	}
 	if err != nil {
-		return []Server{builtinSipeedServer}, nil
+		return builtinServers(), nil
 	}
 	var servers []Server
 	if err := json.Unmarshal(data, &servers); err != nil {
-		return []Server{builtinSipeedServer}, nil
+		return builtinServers(), nil
 	}
 	servers = customServers(servers)
 	if err := validateServers(servers); err != nil {
-		return []Server{builtinSipeedServer}, nil
+		return builtinServers(), nil
 	}
-	return append([]Server{builtinSipeedServer}, servers...), nil
+	return append(builtinServers(), servers...), nil
 }
 
 func customServers(servers []Server) []Server {
 	custom := make([]Server, 0, len(servers))
-	builtinURL := strings.TrimRight(strings.ToLower(builtinSipeedServer.URL), "/")
 	for _, server := range servers {
-		if server.ID == builtinSipeedServer.ID ||
-			strings.TrimRight(strings.ToLower(server.URL), "/") == builtinURL {
+		if isBuiltinServer(server) {
 			continue
 		}
 		server.Builtin = false
