@@ -260,24 +260,27 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       footer={null}
       destroyOnHidden={true}
       onCancel={closeModal}
-      style={{ maxWidth: '820px' }}
+      style={{ maxWidth: '900px' }}
       styles={{ content: { padding: 0 } }}
     >
       {/* Refonte du 01/12 : accueil en tuiles à icône rangées en quatre
           groupes, comme les Réglages de l'écran du boîtier ; une tuile ouvre
-          sa page, avec un retour en haut à gauche. Contenu centré sur 680 px,
-          quatre tuiles de 160 px par ligne. */}
-      <div className="flex h-[min(80vh,720px)] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
+          sa page, avec un retour en haut à gauche. Depuis le 03/12 (demande
+          d'Emm : tout voir sans faire défiler) : cinq tuiles par ligne sur
+          760 px, et 760 px de haut au plus. L'accueil (titre et quatre
+          groupes d'une ligne) mesure 673 px au rendu : il tient sans
+          défilement dès que la fenêtre fait 732 px de haut (92 %). */}
+      <div className="flex h-[min(92vh,760px)] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
         {onHome ? (
           <ScrollArea className="h-full min-h-0 flex-1">
-            <div className="mx-auto box-border w-full max-w-[680px] px-8 pb-10 pt-8">
+            <div className="mx-auto box-border w-full max-w-[760px] px-8 pb-10 pt-8">
               <div className="mb-6 text-[19px] font-semibold tracking-tight text-neutral-50">
                 {t('settings.title')}
               </div>
               {groupedTabs.map((group) => (
                 <div key={group.id} className="[&:first-of-type>div:first-child]:mt-0">
                   <SectionLabel>{t(`settings.groups.${group.id}`)}</SectionLabel>
-                  <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4">
+                  <div className="grid grid-cols-3 gap-2.5 md:grid-cols-5">
                     {group.tabs.map((tab) => (
                       <Tile
                         key={tab.id}

@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/application.ts';
 import type { ApplicationUpdateStatus } from '@/api/application.ts';
+import { RIGEL_VERSION, useRigelBuild } from '@/lib/rigel-version.ts';
 import { isNewerVersion, normalizeVersion } from '@/lib/version.ts';
 import { client } from '@/lib/websocket.ts';
 import { PageHeader } from '@/components/rigel/page.tsx';
@@ -72,6 +73,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
   const [pageStatus, setPageStatus] = useState<PageStatus>('');
   const [updateStatus, setUpdateStatus] = useState<ApplicationUpdateStatus>(initialUpdateStatus);
   const [currentVersion, setCurrentVersion] = useState('');
+  const rigelBuild = useRigelBuild();
   const [latestVersion, setLatestVersion] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [tipMsg, setTipMsg] = useState('');
@@ -830,8 +832,13 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
           <Result
             status="success"
             icon={<SmileOutlined />}
-            title={currentVersion}
-            subTitle={t('settings.update.isLatest')}
+            title={`Rigel ${RIGEL_VERSION}${rigelBuild ? ` · build ${rigelBuild.build}` : ''}`}
+            subTitle={
+              <>
+                <div>{t('settings.rigelKvm.basedOn', { version: currentVersion })}</div>
+                <div>{t('settings.update.isLatest')}</div>
+              </>
+            }
             extra={[
               <Button key="confirm" disabled={isBusy} onClick={() => void checkForUpdates()}>
                 {t('settings.update.title')}
