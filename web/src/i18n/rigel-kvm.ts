@@ -132,7 +132,10 @@ export type RigelKvmMessages = Record<
   | 'backupSave'
   | 'backupRestore'
   | 'backupRestored'
-  | 'backupBad',
+  | 'backupBad'
+  | 'guideTitle'
+  | 'guideSearch'
+  | 'guideNone',
   string
 >;
 
@@ -277,7 +280,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Save to a file',
     backupRestore: 'Restore a file',
     backupRestored: 'Restored: {{list}}',
-    backupBad: 'This file is not a Rigel settings file.'
+    backupBad: 'This file is not a Rigel settings file.',
+    guideTitle: 'Rigel guide',
+    guideSearch: 'Search the guide',
+    guideNone: 'Nothing matches.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -419,7 +425,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Enregistrer dans un fichier',
     backupRestore: 'Restaurer un fichier',
     backupRestored: 'Restauré : {{list}}',
-    backupBad: "Ce fichier n'est pas une sauvegarde de Rigel."
+    backupBad: "Ce fichier n'est pas une sauvegarde de Rigel.",
+    guideTitle: 'Guide de Rigel',
+    guideSearch: 'Chercher dans le guide',
+    guideNone: 'Rien ne correspond.'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -563,7 +572,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Guardar en un archivo',
     backupRestore: 'Restaurar un archivo',
     backupRestored: 'Restaurado: {{list}}',
-    backupBad: 'Este archivo no es una copia de Rigel.'
+    backupBad: 'Este archivo no es una copia de Rigel.',
+    guideTitle: 'Guía de Rigel',
+    guideSearch: 'Buscar en la guía',
+    guideNone: 'Nada coincide.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -707,7 +719,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'In Datei speichern',
     backupRestore: 'Datei wiederherstellen',
     backupRestored: 'Wiederhergestellt: {{list}}',
-    backupBad: 'Diese Datei ist keine Rigel-Sicherung.'
+    backupBad: 'Diese Datei ist keine Rigel-Sicherung.',
+    guideTitle: 'Rigel-Handbuch',
+    guideSearch: 'Im Handbuch suchen',
+    guideNone: 'Keine Treffer.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -853,7 +868,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Salva in un file',
     backupRestore: 'Ripristina un file',
     backupRestored: 'Ripristinato: {{list}}',
-    backupBad: 'Questo file non è un backup di Rigel.'
+    backupBad: 'Questo file non è un backup di Rigel.',
+    guideTitle: 'Guida di Rigel',
+    guideSearch: 'Cerca nella guida',
+    guideNone: 'Nessun risultato.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -997,7 +1015,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Guardar num ficheiro',
     backupRestore: 'Restaurar um ficheiro',
     backupRestored: 'Restaurado: {{list}}',
-    backupBad: 'Este ficheiro não é uma cópia do Rigel.'
+    backupBad: 'Este ficheiro não é uma cópia do Rigel.',
+    guideTitle: 'Guia do Rigel',
+    guideSearch: 'Pesquisar no guia',
+    guideNone: 'Nada corresponde.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -1141,7 +1162,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Opslaan in een bestand',
     backupRestore: 'Bestand terugzetten',
     backupRestored: 'Teruggezet: {{list}}',
-    backupBad: 'Dit bestand is geen Rigel-back-up.'
+    backupBad: 'Dit bestand is geen Rigel-back-up.',
+    guideTitle: 'Rigel-gids',
+    guideSearch: 'Zoeken in de gids',
+    guideNone: 'Niets gevonden.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -1284,7 +1308,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Zapisz do pliku',
     backupRestore: 'Przywróć z pliku',
     backupRestored: 'Przywrócono: {{list}}',
-    backupBad: 'Ten plik nie jest kopią Rigel.'
+    backupBad: 'Ten plik nie jest kopią Rigel.',
+    guideTitle: 'Przewodnik Rigel',
+    guideSearch: 'Szukaj w przewodniku',
+    guideNone: 'Brak wyników.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -1426,7 +1453,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Uložit do souboru',
     backupRestore: 'Obnovit ze souboru',
     backupRestored: 'Obnoveno: {{list}}',
-    backupBad: 'Tento soubor není zálohou Rigel.'
+    backupBad: 'Tento soubor není zálohou Rigel.',
+    guideTitle: 'Průvodce Rigel',
+    guideSearch: 'Hledat v průvodci',
+    guideNone: 'Nic neodpovídá.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -1569,7 +1599,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Gem i en fil',
     backupRestore: 'Gendan en fil',
     backupRestored: 'Gendannet: {{list}}',
-    backupBad: 'Denne fil er ikke en Rigel-sikkerhedskopi.'
+    backupBad: 'Denne fil er ikke en Rigel-sikkerhedskopi.',
+    guideTitle: 'Rigel-guide',
+    guideSearch: 'Søg i guiden',
+    guideNone: 'Intet passer.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -1711,7 +1744,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Mentés fájlba',
     backupRestore: 'Visszaállítás fájlból',
     backupRestored: 'Visszaállítva: {{list}}',
-    backupBad: 'Ez a fájl nem Rigel-mentés.'
+    backupBad: 'Ez a fájl nem Rigel-mentés.',
+    guideTitle: 'Rigel útmutató',
+    guideSearch: 'Keresés az útmutatóban',
+    guideNone: 'Nincs találat.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -1854,7 +1890,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Simpan ke berkas',
     backupRestore: 'Pulihkan berkas',
     backupRestored: 'Dipulihkan: {{list}}',
-    backupBad: 'Berkas ini bukan cadangan Rigel.'
+    backupBad: 'Berkas ini bukan cadangan Rigel.',
+    guideTitle: 'Panduan Rigel',
+    guideSearch: 'Cari di panduan',
+    guideNone: 'Tidak ada yang cocok.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -1994,7 +2033,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: '파일로 저장',
     backupRestore: '파일에서 복원',
     backupRestored: '복원됨: {{list}}',
-    backupBad: 'Rigel 설정 파일이 아닙니다.'
+    backupBad: 'Rigel 설정 파일이 아닙니다.',
+    guideTitle: 'Rigel 안내서',
+    guideSearch: '안내서 검색',
+    guideNone: '일치하는 항목이 없습니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -2137,7 +2179,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Lagre i en fil',
     backupRestore: 'Gjenopprett en fil',
     backupRestored: 'Gjenopprettet: {{list}}',
-    backupBad: 'Denne filen er ikke en Rigel-sikkerhetskopi.'
+    backupBad: 'Denne filen er ikke en Rigel-sikkerhetskopi.',
+    guideTitle: 'Rigel-veiledning',
+    guideSearch: 'Søk i veiledningen',
+    guideNone: 'Ingen treff.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -2277,7 +2322,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'บันทึกเป็นไฟล์',
     backupRestore: 'กู้คืนจากไฟล์',
     backupRestored: 'กู้คืนแล้ว: {{list}}',
-    backupBad: 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Rigel'
+    backupBad: 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Rigel',
+    guideTitle: 'คู่มือ Rigel',
+    guideSearch: 'ค้นหาในคู่มือ',
+    guideNone: 'ไม่พบรายการที่ตรงกัน'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -2419,7 +2467,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Lưu vào tệp',
     backupRestore: 'Khôi phục từ tệp',
     backupRestored: 'Đã khôi phục: {{list}}',
-    backupBad: 'Tệp này không phải bản sao lưu của Rigel.'
+    backupBad: 'Tệp này không phải bản sao lưu của Rigel.',
+    guideTitle: 'Hướng dẫn Rigel',
+    guideSearch: 'Tìm trong hướng dẫn',
+    guideNone: 'Không có kết quả.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -2556,7 +2607,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: '保存到文件',
     backupRestore: '从文件恢复',
     backupRestored: '已恢复：{{list}}',
-    backupBad: '此文件不是 Rigel 设置备份。'
+    backupBad: '此文件不是 Rigel 设置备份。',
+    guideTitle: 'Rigel 指南',
+    guideSearch: '在指南中搜索',
+    guideNone: '没有匹配项。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -2694,7 +2748,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: '儲存到檔案',
     backupRestore: '從檔案還原',
     backupRestored: '已還原：{{list}}',
-    backupBad: '此檔案不是 Rigel 設定備份。'
+    backupBad: '此檔案不是 Rigel 設定備份。',
+    guideTitle: 'Rigel 指南',
+    guideSearch: '在指南中搜尋',
+    guideNone: '沒有符合的項目。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -2836,7 +2893,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Сохранить в файл',
     backupRestore: 'Восстановить из файла',
     backupRestored: 'Восстановлено: {{list}}',
-    backupBad: 'Этот файл не является копией Rigel.'
+    backupBad: 'Этот файл не является копией Rigel.',
+    guideTitle: 'Руководство Rigel',
+    guideSearch: 'Поиск по руководству',
+    guideNone: 'Ничего не найдено.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -2979,7 +3039,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'Зберегти у файл',
     backupRestore: 'Відновити з файлу',
     backupRestored: 'Відновлено: {{list}}',
-    backupBad: 'Цей файл не є копією Rigel.'
+    backupBad: 'Цей файл не є копією Rigel.',
+    guideTitle: 'Посібник Rigel',
+    guideSearch: 'Пошук у посібнику',
+    guideNone: 'Нічого не знайдено.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -3123,7 +3186,10 @@ const locales: Record<string, RigelKvmMessages> = {
     backupSave: 'ファイルに保存',
     backupRestore: 'ファイルから復元',
     backupRestored: '復元しました：{{list}}',
-    backupBad: 'このファイルは Rigel の設定ファイルではありません。'
+    backupBad: 'このファイルは Rigel の設定ファイルではありません。',
+    guideTitle: 'Rigel ガイド',
+    guideSearch: 'ガイドを検索',
+    guideNone: '一致するものはありません。'
   }
 };
 

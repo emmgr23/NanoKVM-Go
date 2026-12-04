@@ -61,7 +61,6 @@ export const About = () => {
       <Information information={information} />
       <Hostname />
 
-      <SectionLabel>{t('settings.rigelKvm.diagTitle')}</SectionLabel>
       <Diagnostic />
 
       <SectionLabel>{t('settings.aboutRigel.links')}</SectionLabel>

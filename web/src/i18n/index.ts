@@ -125,6 +125,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
         watch: { title: rigelKvmMessages(language).watchTitle },
         automations: { title: rigelKvmMessages(language).autoTitle },
+        guide: { title: rigelKvmMessages(language).guideTitle },
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)

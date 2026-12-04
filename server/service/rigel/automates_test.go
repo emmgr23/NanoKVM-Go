@@ -194,3 +194,32 @@ func jpegGris(t *testing.T, gris uint8) []byte {
 	}
 	return b.Bytes()
 }
+
+// Pont : l'app Macros de l'écran liste et joue les macros (permission
+// clavier_souris) ; sans la permission, refus.
+func TestPontMacros(t *testing.T) {
+	a, frappes, _, _ := automatesDeTest(t)
+	_ = ecrireListe(FichierMacros, []Macro{{ID: "ok", Nom: "Valider", Combos: [][]string{{"Enter"}}}})
+	r := t.TempDir()
+	ancien := DossierJetons
+	DossierJetons = t.TempDir()
+	defer func() { DossierJetons = ancien }()
+	ecrireAppli(t, r, "boutons", manif("boutons", `,"rigel":{"types":["ecran"],"permissions":["clavier_souris"]}`), nil)
+	ecrireAppli(t, r, "etat", manif("etat", `,"rigel":{"types":["ecran"]}`), nil)
+	p := a.Pont
+	p.Racine, p.Journal, p.jetons, p.parAppli = r, t.TempDir(), map[string]string{}, map[string]string{}
+	h := p.Handler()
+	jb, je := p.Jeton("boutons"), p.Jeton("etat")
+	if code, corps := appelPont(t, h, "GET", "/v1/macros", jb, ""); code != 200 || !strings.Contains(corps, `"Valider"`) {
+		t.Fatalf("liste : %d %s", code, corps)
+	}
+	if code, _ := appelPont(t, h, "POST", "/v1/macros/run", je, `{"id":"ok"}`); code != 403 {
+		t.Fatalf("sans permission : %d", code)
+	}
+	if code, _ := appelPont(t, h, "POST", "/v1/macros/run", jb, `{"id":"ok"}`); code != 200 || strings.Join(*frappes, ",") != "Enter" {
+		t.Fatalf("jouer : %d %v", code, *frappes)
+	}
+	if code, _ := appelPont(t, h, "POST", "/v1/macros/run", jb, `{"id":"absente"}`); code != 502 {
+		t.Fatalf("absente : %d", code)
+	}
+}

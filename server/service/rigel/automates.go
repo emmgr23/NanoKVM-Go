@@ -289,7 +289,18 @@ type etatGuetteur struct {
 }
 
 func NouveauxAutomates(p *Pont, a *Alertes) *Automates {
-	return &Automates{Pont: p, Alertes: a, etats: map[string]*etatGuetteur{}}
+	au := &Automates{Pont: p, Alertes: a, etats: map[string]*etatGuetteur{}}
+	if p != nil {
+		p.JouerMacro = func(ctx context.Context, id string) error {
+			m, ok := trouverMacro(id)
+			if !ok {
+				return fmt.Errorf("macro %s not found", id)
+			}
+			DefaultActivite.Noter("macro", "info", fmt.Sprintf("macro %q played from the KVM screen", m.Nom))
+			return au.JouerMacro(ctx, m)
+		}
+	}
+	return au
 }
 
 func (a *Automates) texte(ctx context.Context, z Zone) (string, error) {

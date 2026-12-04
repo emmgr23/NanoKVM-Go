@@ -5,6 +5,7 @@ import { useAtom, useSetAtom, useStore } from 'jotai';
 import {
   ArrowLeftIcon,
   BadgeInfoIcon,
+  BookOpenIcon,
   BotIcon,
   CalendarClockIcon,
   ChevronLeftIcon,
@@ -52,6 +53,7 @@ import { Apps } from './apps';
 import { Automations } from './automations';
 import { Device } from './device';
 import { Devices } from './devices';
+import { Guide } from './guide';
 import { Journal } from './journal';
 import { KvmScreen } from './kvm-screen';
 import { Mac } from './mac';
@@ -140,6 +142,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       icon: <WorkflowIcon size={22} strokeWidth={1.6} />,
       component: <Automations />
     },
+    { id: 'guide', icon: <BookOpenIcon size={22} strokeWidth={1.6} />, component: <Guide /> },
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
@@ -232,7 +235,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     id: 'general' | 'connection' | 'tools' | 'system';
     ids: SettingTab[];
   }> = [
-    { id: 'general', ids: ['about', 'appearance', 'screen', 'kvmScreen', 'device'] },
+    { id: 'general', ids: ['guide', 'about', 'appearance', 'screen', 'kvmScreen', 'device'] },
     { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch'] },
     { id: 'tools', ids: ['ai', 'automations', 'apps'] },
     { id: 'system', ids: ['update', 'journal', 'account'] }
@@ -326,7 +329,8 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
               single={
                 activeTab.id === 'journal' ||
                 activeTab.id === 'apps' ||
-                activeTab.id === 'automations'
+                activeTab.id === 'automations' ||
+                activeTab.id === 'guide'
               }
             >
               {activeTab.component}

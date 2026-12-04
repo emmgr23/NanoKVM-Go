@@ -52,7 +52,9 @@ type Pont struct {
 	Souris func(dx, dy int) error
 	// Clic gauche absolu, position en fractions de l'écran (scénarios).
 	Cliquer func(x, y float64) error
-	Mac     *Mac
+	// Joue une macro enregistrée (automates.go), pour l'app Macros de l'écran.
+	JouerMacro func(ctx context.Context, id string) error
+	Mac        *Mac
 	// Accord sur l'écran du boîtier (accord.go) ; nil = pas d'écran.
 	Accords  *Accords
 	Alertes  *Alertes
@@ -269,6 +271,37 @@ func (p *Pont) Handler() http.Handler {
 			return
 		}
 		if err := p.Touches(req.Touches); err != nil {
+			erreurPont(w, 502, err.Error())
+			return
+		}
+		repondre(w, 200, map[string]bool{"ok": true})
+	}))
+	// Macros de l'utilisateur (04/12) : liste et lecture, pour l'app Macros
+	// de l'écran du boîtier.
+	mux.HandleFunc("GET /v1/macros", avec("clavier_souris", func(w http.ResponseWriter, _ *http.Request, _ Appli) {
+		type court struct {
+			ID  string `json:"id"`
+			Nom string `json:"name"`
+		}
+		out := []court{}
+		for _, m := range lireListe[Macro](FichierMacros) {
+			out = append(out, court{m.ID, m.Nom})
+		}
+		repondre(w, 200, map[string]any{"macros": out})
+	}))
+	mux.HandleFunc("POST /v1/macros/run", avec("clavier_souris", func(w http.ResponseWriter, r *http.Request, a Appli) {
+		var req struct {
+			ID string `json:"id"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || !valideID(req.ID) {
+			erreurPont(w, 400, "macro id expected")
+			return
+		}
+		if p.JouerMacro == nil {
+			erreurPont(w, 503, "keyboard not available")
+			return
+		}
+		if err := p.JouerMacro(r.Context(), req.ID); err != nil {
 			erreurPont(w, 502, err.Error())
 			return
 		}
