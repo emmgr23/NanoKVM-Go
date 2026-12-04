@@ -19,6 +19,7 @@ import { client } from '@/lib/websocket.ts';
 import { PageHeader } from '@/components/rigel/page.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
+import { Backup } from './backup.tsx';
 import {
   createAuthoritativeStatusRefresh,
   createSettingsBusyLock,
@@ -823,6 +824,10 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         <span>{t('settings.update.offlineTitle')}</span>
         <ChevronRightIcon size={18} aria-hidden="true" className="shrink-0 text-neutral-500" />
       </ButtonBase>
+      <div className="mb-2 mt-5 text-[12px] font-medium text-neutral-500">
+        {t('settings.rigelKvm.backupTitle')}
+      </div>
+      <Backup />
       <Divider className="opacity-50" />
 
       <div className="flex min-h-[400px] flex-col justify-between">

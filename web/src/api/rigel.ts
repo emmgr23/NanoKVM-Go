@@ -410,3 +410,18 @@ export type Upstream = {
 export function getUpstream() {
   return http.get('/api/rigel/upstream');
 }
+
+// Diagnostic, état et sauvegarde du boîtier (passés des apps au firmware, 04/12).
+export type DiagnosticCheck = { name: string; ok: boolean; detail: string };
+export function getDiagnostic() {
+  return http.get('/api/rigel/diagnostic');
+}
+export function getKvmStatus() {
+  return http.get('/api/rigel/status');
+}
+export function getBackup() {
+  return http.get('/api/rigel/backup');
+}
+export function restoreBackup(settings: unknown) {
+  return http.post('/api/rigel/backup', settings);
+}

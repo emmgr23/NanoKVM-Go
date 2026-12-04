@@ -228,6 +228,7 @@ func rigelRouter(r *gin.Engine) {
 	// Texte de l'écran (F1), macros, scénarios, guetteurs (F2, A1, A2), suivi
 	// des versions de Sipeed (04/12).
 	api.POST("/screen-text", applis.Pont.HandlerTexteEcran) // {x, y, w, h} en fractions
+	rigel.RoutesBoitier(api)                                // diagnostic, état, sauvegarde (ex apps)
 	automates := rigel.NouveauxAutomates(applis.Pont, applis.Pont.Alertes)
 	automates.Routes(api)
 	go automates.Boucle(context.Background())
@@ -254,7 +255,8 @@ func rigelRouter(r *gin.Engine) {
 				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
 				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup",
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
-				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text"},
+				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
+				"diagnostic", "status", "backup"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",

@@ -534,6 +534,33 @@ export function createRigelHandlers(origin: string) {
     http.get(`${origin}/api/rigel/watchers/status`, () =>
       ok({ export: { last_check: new Date().toISOString(), text_seen: false } })
     ),
+    http.get(`${origin}/api/rigel/diagnostic`, () =>
+      ok([
+        { name: 'Network', ok: true, detail: '192.168.8.114' },
+        { name: 'Router', ok: true, detail: '192.168.8.1' },
+        { name: 'DNS', ok: true, detail: '18 ms' },
+        { name: 'Internet', ok: true, detail: '41 ms' },
+        { name: 'Video input', ok: true, detail: '2560x1440 60 fps' },
+        { name: 'USB link', ok: true, detail: 'configured' },
+        { name: 'Computer', ok: true, detail: 'MacBook Pro (macOS)' },
+        { name: 'Storage', ok: true, detail: '51.3 GB free' },
+        { name: 'Text reader (NPU)', ok: true, detail: '/kvmcomm/ocr/nano_ocr_app' },
+        { name: 'Bluetooth', ok: false, detail: 'no Bluetooth controller seen by the kernel' }
+      ])
+    ),
+    http.get(`${origin}/api/rigel/backup`, () =>
+      ok({
+        rigel_settings: 2,
+        saved: Math.floor(Date.now() / 1000),
+        screen: { langue: 'fr' },
+        services: [],
+        macros: automates.macros,
+        scenarios: automates.scenarios,
+        watchers: automates.watchers,
+        tasks: []
+      })
+    ),
+    http.post(`${origin}/api/rigel/backup`, () => ok({ restored: ['screen', 'macros'] })),
     http.get(`${origin}/api/rigel/upstream`, () =>
       ok({
         base: '0.2.7',

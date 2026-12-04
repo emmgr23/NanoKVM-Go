@@ -123,7 +123,16 @@ export type RigelKvmMessages = Record<
   | 'statsDecode'
   | 'statsSize'
   | 'upstreamNew'
-  | 'offlineWarn',
+  | 'offlineWarn'
+  | 'diagTitle'
+  | 'diagHint'
+  | 'diagRun'
+  | 'backupTitle'
+  | 'backupHint'
+  | 'backupSave'
+  | 'backupRestore'
+  | 'backupRestored'
+  | 'backupBad',
   string
 >;
 
@@ -257,7 +266,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Picture',
     upstreamNew:
       "Sipeed published version {{v}}. Installing Sipeed's package removes Rigel: wait for the Rigel built on it.",
-    offlineWarn: 'Only install Rigel packages here: a package from Sipeed replaces Rigel.'
+    offlineWarn: 'Only install Rigel packages here: a package from Sipeed replaces Rigel.',
+    diagTitle: 'Diagnostic',
+    diagHint:
+      'Network, router, Internet, video input, USB link, computer, storage, text reader and Bluetooth, one line each.',
+    diagRun: 'Run',
+    backupTitle: 'Settings backup',
+    backupHint:
+      'Screen, time zone, services, Mac user, AI trust, macros, scenarios, watchers and tasks. No password and no key.',
+    backupSave: 'Save to a file',
+    backupRestore: 'Restore a file',
+    backupRestored: 'Restored: {{list}}',
+    backupBad: 'This file is not a Rigel settings file.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -388,7 +408,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Image',
     upstreamNew:
       'Sipeed a publié la version {{v}}. Installer le paquet de Sipeed enlève Rigel : attendez la Rigel construite dessus.',
-    offlineWarn: "N'installez ici que des paquets Rigel : un paquet de Sipeed remplace Rigel."
+    offlineWarn: "N'installez ici que des paquets Rigel : un paquet de Sipeed remplace Rigel.",
+    diagTitle: 'Diagnostic',
+    diagHint:
+      'Réseau, box, Internet, entrée vidéo, lien USB, ordinateur, stockage, lecteur de texte et Bluetooth, une ligne chacun.',
+    diagRun: 'Lancer',
+    backupTitle: 'Sauvegarde des réglages',
+    backupHint:
+      "Écran, fuseau, services, utilisateur du Mac, confiance de l'IA, macros, scénarios, guetteurs et tâches. Ni mot de passe, ni clé.",
+    backupSave: 'Enregistrer dans un fichier',
+    backupRestore: 'Restaurer un fichier',
+    backupRestored: 'Restauré : {{list}}',
+    backupBad: "Ce fichier n'est pas une sauvegarde de Rigel."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -521,7 +552,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Imagen',
     upstreamNew:
       'Sipeed publicó la versión {{v}}. Instalar el paquete de Sipeed quita Rigel: espere a la Rigel basada en ella.',
-    offlineWarn: 'Instale aquí solo paquetes Rigel: un paquete de Sipeed reemplaza Rigel.'
+    offlineWarn: 'Instale aquí solo paquetes Rigel: un paquete de Sipeed reemplaza Rigel.',
+    diagTitle: 'Diagnóstico',
+    diagHint:
+      'Red, router, Internet, entrada de vídeo, enlace USB, ordenador, almacenamiento, lector de texto y Bluetooth, una línea cada uno.',
+    diagRun: 'Ejecutar',
+    backupTitle: 'Copia de los ajustes',
+    backupHint:
+      'Pantalla, zona horaria, servicios, usuario del Mac, confianza de la IA, macros, escenarios, vigilantes y tareas. Sin contraseñas ni claves.',
+    backupSave: 'Guardar en un archivo',
+    backupRestore: 'Restaurar un archivo',
+    backupRestored: 'Restaurado: {{list}}',
+    backupBad: 'Este archivo no es una copia de Rigel.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -654,7 +696,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Bild',
     upstreamNew:
       'Sipeed hat Version {{v}} veröffentlicht. Das Paket von Sipeed entfernt Rigel: warte auf die Rigel auf dieser Basis.',
-    offlineWarn: 'Installiere hier nur Rigel-Pakete: ein Paket von Sipeed ersetzt Rigel.'
+    offlineWarn: 'Installiere hier nur Rigel-Pakete: ein Paket von Sipeed ersetzt Rigel.',
+    diagTitle: 'Diagnose',
+    diagHint:
+      'Netzwerk, Router, Internet, Videoeingang, USB-Verbindung, Computer, Speicher, Texterkennung und Bluetooth, je eine Zeile.',
+    diagRun: 'Starten',
+    backupTitle: 'Sicherung der Einstellungen',
+    backupHint:
+      'Bildschirm, Zeitzone, Dienste, Mac-Benutzer, KI-Vertrauen, Makros, Abläufe, Wächter und Aufgaben. Keine Passwörter, keine Schlüssel.',
+    backupSave: 'In Datei speichern',
+    backupRestore: 'Datei wiederherstellen',
+    backupRestored: 'Wiederhergestellt: {{list}}',
+    backupBad: 'Diese Datei ist keine Rigel-Sicherung.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -789,7 +842,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Immagine',
     upstreamNew:
       'Sipeed ha pubblicato la versione {{v}}. Installare il pacchetto di Sipeed rimuove Rigel: attendi la Rigel basata su di essa.',
-    offlineWarn: 'Installa qui solo pacchetti Rigel: un pacchetto di Sipeed sostituisce Rigel.'
+    offlineWarn: 'Installa qui solo pacchetti Rigel: un pacchetto di Sipeed sostituisce Rigel.',
+    diagTitle: 'Diagnostica',
+    diagHint:
+      'Rete, router, Internet, ingresso video, collegamento USB, computer, spazio, lettore di testo e Bluetooth, una riga ciascuno.',
+    diagRun: 'Avvia',
+    backupTitle: 'Backup delle impostazioni',
+    backupHint:
+      "Schermo, fuso orario, servizi, utente del Mac, fiducia dell'IA, macro, scenari, sentinelle e attività. Niente password né chiavi.",
+    backupSave: 'Salva in un file',
+    backupRestore: 'Ripristina un file',
+    backupRestored: 'Ripristinato: {{list}}',
+    backupBad: 'Questo file non è un backup di Rigel.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -922,7 +986,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Imagem',
     upstreamNew:
       'A Sipeed publicou a versão {{v}}. Instalar o pacote da Sipeed remove o Rigel: aguarde o Rigel baseado nela.',
-    offlineWarn: 'Instale aqui apenas pacotes Rigel: um pacote da Sipeed substitui o Rigel.'
+    offlineWarn: 'Instale aqui apenas pacotes Rigel: um pacote da Sipeed substitui o Rigel.',
+    diagTitle: 'Diagnóstico',
+    diagHint:
+      'Rede, router, Internet, entrada de vídeo, ligação USB, computador, armazenamento, leitor de texto e Bluetooth, uma linha cada.',
+    diagRun: 'Executar',
+    backupTitle: 'Cópia das definições',
+    backupHint:
+      'Ecrã, fuso horário, serviços, utilizador do Mac, confiança da IA, macros, cenários, vigias e tarefas. Sem palavras-passe nem chaves.',
+    backupSave: 'Guardar num ficheiro',
+    backupRestore: 'Restaurar um ficheiro',
+    backupRestored: 'Restaurado: {{list}}',
+    backupBad: 'Este ficheiro não é uma cópia do Rigel.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -1055,7 +1130,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Beeld',
     upstreamNew:
       'Sipeed heeft versie {{v}} uitgebracht. Het pakket van Sipeed verwijdert Rigel: wacht op de Rigel die erop gebouwd is.',
-    offlineWarn: 'Installeer hier alleen Rigel-pakketten: een pakket van Sipeed vervangt Rigel.'
+    offlineWarn: 'Installeer hier alleen Rigel-pakketten: een pakket van Sipeed vervangt Rigel.',
+    diagTitle: 'Diagnose',
+    diagHint:
+      'Netwerk, router, internet, video-ingang, USB-verbinding, computer, opslag, tekstlezer en Bluetooth, elk één regel.',
+    diagRun: 'Starten',
+    backupTitle: 'Back-up van instellingen',
+    backupHint:
+      "Scherm, tijdzone, diensten, Mac-gebruiker, AI-vertrouwen, macro's, scenario's, wachters en taken. Geen wachtwoorden of sleutels.",
+    backupSave: 'Opslaan in een bestand',
+    backupRestore: 'Bestand terugzetten',
+    backupRestored: 'Teruggezet: {{list}}',
+    backupBad: 'Dit bestand is geen Rigel-back-up.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -1187,7 +1273,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Obraz',
     upstreamNew:
       'Sipeed wydał wersję {{v}}. Instalacja pakietu Sipeed usuwa Rigel: poczekaj na Rigel oparty na niej.',
-    offlineWarn: 'Instaluj tu tylko pakiety Rigel: pakiet Sipeed zastępuje Rigel.'
+    offlineWarn: 'Instaluj tu tylko pakiety Rigel: pakiet Sipeed zastępuje Rigel.',
+    diagTitle: 'Diagnostyka',
+    diagHint:
+      'Sieć, router, Internet, wejście wideo, łącze USB, komputer, pamięć, czytnik tekstu i Bluetooth, po jednym wierszu.',
+    diagRun: 'Uruchom',
+    backupTitle: 'Kopia ustawień',
+    backupHint:
+      'Ekran, strefa czasowa, usługi, użytkownik Maca, zaufanie AI, makra, scenariusze, strażnicy i zadania. Bez haseł i kluczy.',
+    backupSave: 'Zapisz do pliku',
+    backupRestore: 'Przywróć z pliku',
+    backupRestored: 'Przywrócono: {{list}}',
+    backupBad: 'Ten plik nie jest kopią Rigel.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -1318,7 +1415,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Obraz',
     upstreamNew:
       'Sipeed vydal verzi {{v}}. Instalace balíčku Sipeed odstraní Rigel: počkejte na Rigel postavený na ní.',
-    offlineWarn: 'Instalujte sem jen balíčky Rigel: balíček Sipeed nahradí Rigel.'
+    offlineWarn: 'Instalujte sem jen balíčky Rigel: balíček Sipeed nahradí Rigel.',
+    diagTitle: 'Diagnostika',
+    diagHint:
+      'Síť, router, internet, videovstup, USB spojení, počítač, úložiště, čtečka textu a Bluetooth, každé na řádek.',
+    diagRun: 'Spustit',
+    backupTitle: 'Záloha nastavení',
+    backupHint:
+      'Obrazovka, časové pásmo, služby, uživatel Macu, důvěra AI, makra, scénáře, hlídače a úlohy. Žádná hesla ani klíče.',
+    backupSave: 'Uložit do souboru',
+    backupRestore: 'Obnovit ze souboru',
+    backupRestored: 'Obnoveno: {{list}}',
+    backupBad: 'Tento soubor není zálohou Rigel.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -1450,7 +1558,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Billede',
     upstreamNew:
       'Sipeed har udgivet version {{v}}. Sipeeds pakke fjerner Rigel: vent på den Rigel, der bygger på den.',
-    offlineWarn: 'Installér kun Rigel-pakker her: en pakke fra Sipeed erstatter Rigel.'
+    offlineWarn: 'Installér kun Rigel-pakker her: en pakke fra Sipeed erstatter Rigel.',
+    diagTitle: 'Diagnose',
+    diagHint:
+      'Netværk, router, internet, videoindgang, USB-forbindelse, computer, lager, tekstlæser og Bluetooth, én linje hver.',
+    diagRun: 'Kør',
+    backupTitle: 'Sikkerhedskopi af indstillinger',
+    backupHint:
+      'Skærm, tidszone, tjenester, Mac-bruger, AI-tillid, makroer, scenarier, vagter og opgaver. Ingen adgangskoder eller nøgler.',
+    backupSave: 'Gem i en fil',
+    backupRestore: 'Gendan en fil',
+    backupRestored: 'Gendannet: {{list}}',
+    backupBad: 'Denne fil er ikke en Rigel-sikkerhedskopi.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -1581,7 +1700,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Kép',
     upstreamNew:
       'A Sipeed kiadta a(z) {{v}} verziót. A Sipeed csomagja eltávolítja a Rigelt: várd meg az erre épülő Rigelt.',
-    offlineWarn: 'Ide csak Rigel-csomagot telepíts: a Sipeed csomagja lecseréli a Rigelt.'
+    offlineWarn: 'Ide csak Rigel-csomagot telepíts: a Sipeed csomagja lecseréli a Rigelt.',
+    diagTitle: 'Diagnosztika',
+    diagHint:
+      'Hálózat, router, internet, videobemenet, USB-kapcsolat, számítógép, tárhely, szövegolvasó és Bluetooth, soronként.',
+    diagRun: 'Indítás',
+    backupTitle: 'Beállítások mentése',
+    backupHint:
+      'Képernyő, időzóna, szolgáltatások, Mac-felhasználó, MI-bizalom, makrók, forgatókönyvek, őrök és feladatok. Jelszó és kulcs nélkül.',
+    backupSave: 'Mentés fájlba',
+    backupRestore: 'Visszaállítás fájlból',
+    backupRestored: 'Visszaállítva: {{list}}',
+    backupBad: 'Ez a fájl nem Rigel-mentés.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -1713,7 +1843,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Gambar',
     upstreamNew:
       'Sipeed merilis versi {{v}}. Memasang paket Sipeed menghapus Rigel: tunggu Rigel yang dibangun di atasnya.',
-    offlineWarn: 'Pasang hanya paket Rigel di sini: paket dari Sipeed menggantikan Rigel.'
+    offlineWarn: 'Pasang hanya paket Rigel di sini: paket dari Sipeed menggantikan Rigel.',
+    diagTitle: 'Diagnostik',
+    diagHint:
+      'Jaringan, router, Internet, masukan video, tautan USB, komputer, penyimpanan, pembaca teks, dan Bluetooth, satu baris masing-masing.',
+    diagRun: 'Jalankan',
+    backupTitle: 'Cadangan pengaturan',
+    backupHint:
+      'Layar, zona waktu, layanan, pengguna Mac, kepercayaan AI, makro, skenario, penjaga, dan tugas. Tanpa kata sandi dan kunci.',
+    backupSave: 'Simpan ke berkas',
+    backupRestore: 'Pulihkan berkas',
+    backupRestored: 'Dipulihkan: {{list}}',
+    backupBad: 'Berkas ini bukan cadangan Rigel.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -1842,7 +1983,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: '화면',
     upstreamNew:
       'Sipeed가 {{v}} 버전을 공개했습니다. Sipeed 패키지를 설치하면 Rigel이 제거됩니다. 이를 기반으로 한 Rigel을 기다리세요.',
-    offlineWarn: '여기에는 Rigel 패키지만 설치하세요. Sipeed 패키지는 Rigel을 대체합니다.'
+    offlineWarn: '여기에는 Rigel 패키지만 설치하세요. Sipeed 패키지는 Rigel을 대체합니다.',
+    diagTitle: '진단',
+    diagHint:
+      '네트워크, 라우터, 인터넷, 영상 입력, USB 연결, 컴퓨터, 저장 공간, 텍스트 판독, 블루투스를 한 줄씩.',
+    diagRun: '실행',
+    backupTitle: '설정 백업',
+    backupHint:
+      '화면, 시간대, 서비스, Mac 사용자, AI 신뢰, 매크로, 시나리오, 감시, 작업. 비밀번호와 키는 제외.',
+    backupSave: '파일로 저장',
+    backupRestore: '파일에서 복원',
+    backupRestored: '복원됨: {{list}}',
+    backupBad: 'Rigel 설정 파일이 아닙니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1974,7 +2126,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Bilde',
     upstreamNew:
       'Sipeed har gitt ut versjon {{v}}. Sipeeds pakke fjerner Rigel: vent på Rigel bygget på den.',
-    offlineWarn: 'Installer bare Rigel-pakker her: en pakke fra Sipeed erstatter Rigel.'
+    offlineWarn: 'Installer bare Rigel-pakker her: en pakke fra Sipeed erstatter Rigel.',
+    diagTitle: 'Diagnose',
+    diagHint:
+      'Nettverk, ruter, Internett, videoinngang, USB-tilkobling, datamaskin, lagring, tekstleser og Bluetooth, én linje hver.',
+    diagRun: 'Kjør',
+    backupTitle: 'Sikkerhetskopi av innstillinger',
+    backupHint:
+      'Skjerm, tidssone, tjenester, Mac-bruker, KI-tillit, makroer, scenarier, vakter og oppgaver. Ingen passord eller nøkler.',
+    backupSave: 'Lagre i en fil',
+    backupRestore: 'Gjenopprett en fil',
+    backupRestored: 'Gjenopprettet: {{list}}',
+    backupBad: 'Denne filen er ikke en Rigel-sikkerhetskopi.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -2103,7 +2266,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'ภาพ',
     upstreamNew:
       'Sipeed เผยแพร่เวอร์ชัน {{v}} แล้ว การติดตั้งแพ็กเกจของ Sipeed จะลบ Rigel โปรดรอ Rigel ที่สร้างบนเวอร์ชันนั้น',
-    offlineWarn: 'ติดตั้งเฉพาะแพ็กเกจ Rigel ที่นี่ แพ็กเกจของ Sipeed จะแทนที่ Rigel'
+    offlineWarn: 'ติดตั้งเฉพาะแพ็กเกจ Rigel ที่นี่ แพ็กเกจของ Sipeed จะแทนที่ Rigel',
+    diagTitle: 'การวินิจฉัย',
+    diagHint:
+      'เครือข่าย เราเตอร์ อินเทอร์เน็ต สัญญาณภาพ การเชื่อมต่อ USB คอมพิวเตอร์ พื้นที่เก็บ ตัวอ่านข้อความ และบลูทูธ อย่างละบรรทัด',
+    diagRun: 'เริ่ม',
+    backupTitle: 'สำรองการตั้งค่า',
+    backupHint:
+      'หน้าจอ เขตเวลา บริการ ผู้ใช้ Mac ความไว้วางใจ AI มาโคร สถานการณ์ ตัวเฝ้า และงาน ไม่มีรหัสผ่านหรือกุญแจ',
+    backupSave: 'บันทึกเป็นไฟล์',
+    backupRestore: 'กู้คืนจากไฟล์',
+    backupRestored: 'กู้คืนแล้ว: {{list}}',
+    backupBad: 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Rigel'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -2234,7 +2408,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Hình ảnh',
     upstreamNew:
       'Sipeed đã phát hành phiên bản {{v}}. Cài gói của Sipeed sẽ gỡ Rigel: hãy chờ bản Rigel dựa trên nó.',
-    offlineWarn: 'Chỉ cài gói Rigel tại đây: gói của Sipeed sẽ thay thế Rigel.'
+    offlineWarn: 'Chỉ cài gói Rigel tại đây: gói của Sipeed sẽ thay thế Rigel.',
+    diagTitle: 'Chẩn đoán',
+    diagHint:
+      'Mạng, bộ định tuyến, Internet, đầu vào video, kết nối USB, máy tính, bộ nhớ, trình đọc văn bản và Bluetooth, mỗi mục một dòng.',
+    diagRun: 'Chạy',
+    backupTitle: 'Sao lưu cài đặt',
+    backupHint:
+      'Màn hình, múi giờ, dịch vụ, người dùng Mac, mức tin cậy AI, macro, kịch bản, trình theo dõi và tác vụ. Không có mật khẩu hay khóa.',
+    backupSave: 'Lưu vào tệp',
+    backupRestore: 'Khôi phục từ tệp',
+    backupRestored: 'Đã khôi phục: {{list}}',
+    backupBad: 'Tệp này không phải bản sao lưu của Rigel.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -2362,7 +2547,16 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: '画面',
     upstreamNew:
       'Sipeed 发布了 {{v}} 版本。安装 Sipeed 的软件包会移除 Rigel：请等待基于该版本的 Rigel。',
-    offlineWarn: '这里只安装 Rigel 软件包：Sipeed 的软件包会替换 Rigel。'
+    offlineWarn: '这里只安装 Rigel 软件包：Sipeed 的软件包会替换 Rigel。',
+    diagTitle: '诊断',
+    diagHint: '网络、路由器、互联网、视频输入、USB 连接、电脑、存储、文本识别和蓝牙，每项一行。',
+    diagRun: '运行',
+    backupTitle: '设置备份',
+    backupHint: '屏幕、时区、服务、Mac 用户、AI 信任、宏、场景、监视和任务。不含密码和密钥。',
+    backupSave: '保存到文件',
+    backupRestore: '从文件恢复',
+    backupRestored: '已恢复：{{list}}',
+    backupBad: '此文件不是 Rigel 设置备份。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -2490,7 +2684,17 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: '畫面',
     upstreamNew:
       'Sipeed 發布了 {{v}} 版。安裝 Sipeed 的套件會移除 Rigel：請等待以該版本為基礎的 Rigel。',
-    offlineWarn: '這裡只安裝 Rigel 套件：Sipeed 的套件會取代 Rigel。'
+    offlineWarn: '這裡只安裝 Rigel 套件：Sipeed 的套件會取代 Rigel。',
+    diagTitle: '診斷',
+    diagHint:
+      '網路、路由器、網際網路、影像輸入、USB 連線、電腦、儲存空間、文字辨識與藍牙，每項一行。',
+    diagRun: '執行',
+    backupTitle: '設定備份',
+    backupHint: '螢幕、時區、服務、Mac 使用者、AI 信任、巨集、情境、監看與工作。不含密碼與金鑰。',
+    backupSave: '儲存到檔案',
+    backupRestore: '從檔案還原',
+    backupRestored: '已還原：{{list}}',
+    backupBad: '此檔案不是 Rigel 設定備份。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -2621,7 +2825,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Изображение',
     upstreamNew:
       'Sipeed выпустил версию {{v}}. Пакет Sipeed удаляет Rigel: дождитесь Rigel на её основе.',
-    offlineWarn: 'Устанавливайте здесь только пакеты Rigel: пакет Sipeed заменяет Rigel.'
+    offlineWarn: 'Устанавливайте здесь только пакеты Rigel: пакет Sipeed заменяет Rigel.',
+    diagTitle: 'Диагностика',
+    diagHint:
+      'Сеть, роутер, интернет, видеовход, USB-связь, компьютер, хранилище, распознавание текста и Bluetooth, по строке на каждое.',
+    diagRun: 'Запустить',
+    backupTitle: 'Резервная копия настроек',
+    backupHint:
+      'Экран, часовой пояс, службы, пользователь Mac, доверие ИИ, макросы, сценарии, наблюдатели и задачи. Без паролей и ключей.',
+    backupSave: 'Сохранить в файл',
+    backupRestore: 'Восстановить из файла',
+    backupRestored: 'Восстановлено: {{list}}',
+    backupBad: 'Этот файл не является копией Rigel.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -2753,7 +2968,18 @@ const locales: Record<string, RigelKvmMessages> = {
     statsSize: 'Зображення',
     upstreamNew:
       'Sipeed випустив версію {{v}}. Пакет Sipeed видаляє Rigel: зачекайте на Rigel на її основі.',
-    offlineWarn: 'Встановлюйте тут лише пакети Rigel: пакет Sipeed замінює Rigel.'
+    offlineWarn: 'Встановлюйте тут лише пакети Rigel: пакет Sipeed замінює Rigel.',
+    diagTitle: 'Діагностика',
+    diagHint:
+      "Мережа, роутер, інтернет, відеовхід, USB-зв'язок, комп'ютер, сховище, розпізнавання тексту та Bluetooth, по рядку на кожне.",
+    diagRun: 'Запустити',
+    backupTitle: 'Резервна копія налаштувань',
+    backupHint:
+      'Екран, часовий пояс, служби, користувач Mac, довіра ШІ, макроси, сценарії, спостерігачі та завдання. Без паролів і ключів.',
+    backupSave: 'Зберегти у файл',
+    backupRestore: 'Відновити з файлу',
+    backupRestored: 'Відновлено: {{list}}',
+    backupBad: 'Цей файл не є копією Rigel.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -2886,7 +3112,18 @@ const locales: Record<string, RigelKvmMessages> = {
     upstreamNew:
       'Sipeed がバージョン {{v}} を公開しました。Sipeed のパッケージを入れると Rigel は消えます。それを元にした Rigel をお待ちください。',
     offlineWarn:
-      'ここには Rigel のパッケージだけを入れてください。Sipeed のパッケージは Rigel を置き換えます。'
+      'ここには Rigel のパッケージだけを入れてください。Sipeed のパッケージは Rigel を置き換えます。',
+    diagTitle: '診断',
+    diagHint:
+      'ネットワーク、ルーター、インターネット、映像入力、USB 接続、コンピューター、ストレージ、文字認識、Bluetooth を 1 行ずつ。',
+    diagRun: '実行',
+    backupTitle: '設定のバックアップ',
+    backupHint:
+      '画面、タイムゾーン、サービス、Mac ユーザー、AI の信頼、マクロ、シナリオ、ウォッチャー、タスク。パスワードと鍵は含みません。',
+    backupSave: 'ファイルに保存',
+    backupRestore: 'ファイルから復元',
+    backupRestored: '復元しました：{{list}}',
+    backupBad: 'このファイルは Rigel の設定ファイルではありません。'
   }
 };
 

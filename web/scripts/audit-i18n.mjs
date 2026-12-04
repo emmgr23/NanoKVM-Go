@@ -84,7 +84,9 @@ const allowedSameAsEnglish = new Set([
   'settings.rigelKvm.statsBitrate',
   'settings.rigelKvm.macros',
   'settings.rigelKvm.macroText',
-  'settings.rigelKvm.stop'
+  'settings.rigelKvm.stop',
+  // « Diagnostic » : même mot en anglais et en français.
+  'settings.rigelKvm.diagTitle'
 ]);
 
 const allowedSameAsEnglishByLanguage = {

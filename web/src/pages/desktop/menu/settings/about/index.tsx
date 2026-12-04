@@ -8,6 +8,7 @@ import { KvmWordmark } from '@/components/kvm-wordmark.tsx';
 import { Card, SectionLabel } from '@/components/rigel/surfaces.tsx';
 
 import { Community } from './community.tsx';
+import { Diagnostic } from './diagnostic.tsx';
 import { Hostname } from './hostname.tsx';
 import { Information, type Info } from './information.tsx';
 
@@ -59,6 +60,9 @@ export const About = () => {
       <SectionLabel>{t('settings.about.information')}</SectionLabel>
       <Information information={information} />
       <Hostname />
+
+      <SectionLabel>{t('settings.rigelKvm.diagTitle')}</SectionLabel>
+      <Diagnostic />
 
       <SectionLabel>{t('settings.aboutRigel.links')}</SectionLabel>
       <Community />
