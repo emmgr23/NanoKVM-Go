@@ -1,0 +1,56 @@
+name: Rigel upstream check
+
+# Rigel : chaque jour, essaie de fusionner la branche main de Sipeed
+# (sipeed/NanoKVM-Go) dans rigel, sans rien pousser. Le résumé du job dit si
+# une nouvelle version de Sipeed est arrivée et quels fichiers entrent en
+# conflit. Mesuré le 04/12 : Rigel modifie 62 fichiers de Sipeed, le reste vit
+# dans ses propres fichiers.
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # 06:17 UTC, hors de l'heure pleine où GitHub est chargé
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  merge-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rigel
+          fetch-depth: 0
+      - name: Fetch Sipeed
+        run: |
+          git remote add sipeed https://github.com/sipeed/NanoKVM-Go.git
+          git fetch --no-tags sipeed main
+      - name: Try the merge
+        run: |
+          git config user.name "rigel-ci"
+          git config user.email "rigel-ci@users.noreply.github.com"
+          base=$(git merge-base HEAD sipeed/main)
+          nouveaux=$(git rev-list --count "$base"..sipeed/main)
+          {
+            echo "## Sipeed upstream"
+            echo ""
+            echo "Commits on sipeed/main not yet in rigel: **$nouveaux**"
+            git log --oneline "$base"..sipeed/main | head -20 | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$nouveaux" = "0" ]; then
+            echo "Nothing new from Sipeed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git merge --no-commit --no-ff sipeed/main; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Merge is clean: Rigel can be rebuilt on the new Sipeed version." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo ""
+              echo "Conflicts to resolve by hand:"
+              git diff --name-only --diff-filter=U | sed 's/^/- /'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git merge --abort
+            exit 1
+          fi

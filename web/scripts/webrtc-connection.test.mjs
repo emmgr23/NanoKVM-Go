@@ -95,6 +95,7 @@ function mountWebrtc(codec) {
       '@/types': types,
       '@/lib/auth-session.ts': { handleAuthSessionClose() {} },
       '@/lib/lancer-video.ts': { lancerVideo() {} },
+      '@/lib/rtc-stats.ts': { setActiveVideoConnection() {}, clearActiveVideoConnection() {} },
       '@/jotai/screen.ts': atoms,
       '../microphone-context.tsx': { useMicrophone: () => ({ registerAudioTransport() {} }) },
       './audio-volume.ts': { disposeAudioVolumeSynchronization() {} },

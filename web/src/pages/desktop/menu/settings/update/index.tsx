@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/application.ts';
 import type { ApplicationUpdateStatus } from '@/api/application.ts';
+import * as rigelApi from '@/api/rigel.ts';
 import { RIGEL_VERSION, useRigelBuild } from '@/lib/rigel-version.ts';
 import { isNewerVersion, normalizeVersion } from '@/lib/version.ts';
 import { client } from '@/lib/websocket.ts';
@@ -82,6 +83,14 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState(false);
+  // Version de Sipeed plus récente que la base de cette Rigel (04/12).
+  const [upstream, setUpstream] = useState<rigelApi.Upstream | null>(null);
+  useEffect(() => {
+    rigelApi
+      .getUpstream()
+      .then((rsp) => rsp.code === 0 && setUpstream(rsp.data as rigelApi.Upstream))
+      .catch(() => {});
+  }, []);
   const [isPreviewBusy, setIsPreviewBusy] = useState(false);
   const [isUpdateServerBusy, setIsUpdateServerBusy] = useState(false);
   const [isUpdateServerPending, setIsUpdateServerPending] = useState(false);
@@ -775,6 +784,11 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
     <>
       {contextHolder}
       <PageHeader tab="update" />
+      {upstream?.newer && (
+        <div className="mb-4 rounded-lg bg-sky-500/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-sky-100">
+          {t('settings.rigelKvm.upstreamNew', { v: upstream.latest })}
+        </div>
+      )}
 
       <Preview
         checkForUpdates={() => void checkForUpdates()}
@@ -934,6 +948,9 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         onCancel={closeOfflineUpdate}
       >
         <div className="space-y-4 pt-2">
+          <div className="rounded-lg bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200">
+            {t('settings.rigelKvm.offlineWarn')}
+          </div>
           <input
             ref={fileInputRef}
             type="file"

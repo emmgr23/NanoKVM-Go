@@ -33,6 +33,8 @@ const alertesMax = 100
 var TypesAlerte = map[string]bool{
 	"mac_injoignable": true, "mac_redemarre": true, "batterie": true, "disque": true,
 	"ecran_fige": true, "intrusion": true, "app": true,
+	// 04/12 : guetteurs d'écran, scénarios arrêtés, nouvelle version de Sipeed.
+	"guetteur": true, "scenario": true, "amont": true,
 }
 
 type Alerte struct {

@@ -14,7 +14,8 @@ import {
   ScrollTextIcon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
-  UserRoundIcon
+  UserRoundIcon,
+  WorkflowIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,6 +31,7 @@ const icons: Record<string, typeof MonitorIcon> = {
   screen: MonitorIcon,
   kvmScreen: MonitorSmartphoneIcon,
   watch: CalendarClockIcon,
+  automations: WorkflowIcon,
   device: SmartphoneIcon,
   ai: BotIcon,
   apps: PackageIcon,

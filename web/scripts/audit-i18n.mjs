@@ -76,7 +76,15 @@ const allowedSameAsEnglish = new Set([
   'settings.rigelKvm.cyberpunk',
   'settings.rigelKvm.neon',
   // « Anthracite » (03/12) : même mot en anglais et en français.
-  'settings.rigelKvm.light'
+  'settings.rigelKvm.light',
+  // 04/12 : mots repris tels quels dans ces langues (Jitter, Bitrate en
+  // allemand, danois, néerlandais... ; Macros en français et en espagnol ;
+  // Text en allemand et en tchèque ; Stop en danois).
+  'settings.rigelKvm.statsJitter',
+  'settings.rigelKvm.statsBitrate',
+  'settings.rigelKvm.macros',
+  'settings.rigelKvm.macroText',
+  'settings.rigelKvm.stop'
 ]);
 
 const allowedSameAsEnglishByLanguage = {

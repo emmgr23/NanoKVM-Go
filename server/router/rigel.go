@@ -225,6 +225,15 @@ func rigelRouter(r *gin.Engine) {
 	api.POST("/away", applis.RegleAbsence) // {away}
 	api.GET("/captures", applis.Captures)
 	api.GET("/captures/:nom", applis.Capture)
+	// Texte de l'écran (F1), macros, scénarios, guetteurs (F2, A1, A2), suivi
+	// des versions de Sipeed (04/12).
+	api.POST("/screen-text", applis.Pont.HandlerTexteEcran) // {x, y, w, h} en fractions
+	automates := rigel.NouveauxAutomates(applis.Pont, applis.Pont.Alertes)
+	automates.Routes(api)
+	go automates.Boucle(context.Background())
+	amont := rigel.NouvelAmont(applis.Pont.Alertes)
+	api.GET("/upstream", amont.Handler)
+	go amont.Boucle(context.Background())
 	// API v2 pour KVM Remote (W2) : ce que ce boîtier sait faire, pour que
 	// l'app n'ait plus à le deviner. Version 1 du contrat.
 	r.Group("/api/v2").Use(middleware.CheckToken()).GET("/capabilities", func(c *gin.Context) {
@@ -244,13 +253,16 @@ func rigelRouter(r *gin.Engine) {
 				"app_tools", "app_web", "mac_link", "keyboard_layout", "trust", "screen_approval",
 				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
 				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup",
-				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page"},
+				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
+				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
 				"trust": "/api/rigel/trust", "alerts": "/api/rigel/alerts", "away": "/api/rigel/away",
 				"captures": "/api/rigel/captures", "mcp": "/api/mcp",
 				"screen": "/api/rigel/screen", "tasks": "/api/rigel/tasks", "wake": "/api/rigel/wake",
+				"screen_text": "/api/rigel/screen-text", "macros": "/api/rigel/macros",
+				"scenarios": "/api/rigel/scenarios", "watchers": "/api/rigel/watchers", "upstream": "/api/rigel/upstream",
 			},
 		})
 	})
@@ -281,7 +293,7 @@ func rigelRouter(r *gin.Engine) {
 		ecran := common.GetScreen()
 		return int(ecran.Width), int(ecran.Height), ecran.RealFPS
 	}, nil)
-	natifs := applis.IA.Outils()
+	natifs := append(applis.IA.Outils(), automates.OutilsIA()...)
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool
 		for _, o := range natifs {
@@ -330,4 +342,28 @@ func branchePontApplis(p *rigel.Pont) {
 		return remote.PressKeys(touches, 50*time.Millisecond)
 	}
 	p.Souris = remote.MoveRelative
+	// Zone découpée par kvm_vin (x, y, w, h en pixels de la source), qualité
+	// 92 : au-dessus de 80, les lettres fines restent nettes pour la lecture
+	// du texte (PP-OCR perd des caractères sur un JPEG très compressé).
+	p.CaptureZone = func(ctx context.Context, z rigel.Zone) ([]byte, int, int, error) {
+		ecran := common.GetScreen()
+		l, h := int(ecran.Width), int(ecran.Height)
+		if l <= 0 || h <= 0 {
+			return nil, 0, 0, fmt.Errorf("no video signal")
+		}
+		x, y, w, hh := z.Pixels(l, h)
+		entete, jpeg, err := ai.CaptureSnapshotContext(ctx, ai.SnapshotRequest{Quality: 92, X: x, Y: y, W: w, H: hh})
+		if err != nil {
+			return nil, 0, 0, err
+		}
+		if !entete.OK {
+			return nil, 0, 0, fmt.Errorf("capture failed: %s", entete.Message)
+		}
+		return jpeg, x, y, nil
+	}
+	// Clic gauche de 60 ms (au moins deux images à 30 Hz, pour que l'appareil
+	// le voie) à une position absolue.
+	p.Cliquer = func(x, y float64) error {
+		return remote.TouchAbsoluteButton(x, y, "left", 60*time.Millisecond)
+	}
 }

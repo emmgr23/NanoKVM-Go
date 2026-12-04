@@ -43,11 +43,16 @@ type Pont struct {
 	Chemin, Racine, Journal string
 	// Branchés par le routeur (paquet ai) ; nil = service absent (503).
 	Capture func(ctx context.Context) ([]byte, error)
-	Taper   func(texte string) error
-	Touches func(touches []string) error
+	// Capture d'une zone (fractions) : JPEG et coin haut gauche en pixels de
+	// l'écran entier (texte_ecran.go, guetteur.go).
+	CaptureZone func(ctx context.Context, z Zone) (jpeg []byte, ox, oy int, err error)
+	Taper       func(texte string) error
+	Touches     func(touches []string) error
 	// Souris relative, en points (réveil, taches.go).
 	Souris func(dx, dy int) error
-	Mac    *Mac
+	// Clic gauche absolu, position en fractions de l'écran (scénarios).
+	Cliquer func(x, y float64) error
+	Mac     *Mac
 	// Accord sur l'écran du boîtier (accord.go) ; nil = pas d'écran.
 	Accords  *Accords
 	Alertes  *Alertes

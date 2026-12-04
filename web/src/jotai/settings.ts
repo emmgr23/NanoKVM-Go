@@ -16,6 +16,7 @@ export const settingTabIDs = [
   'devices',
   'mac',
   'watch',
+  'automations',
   'journal',
   'account'
 ] as const;

@@ -3,8 +3,6 @@ import type { Resource, ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import aboutRigelMessages from './about-rigel.ts';
-import rigelAppsMessages from './rigel-apps.ts';
-import rigelKvmMessages from './rigel-kvm.ts';
 import appMessages from './apps.ts';
 import devicesMessages from './devices.ts';
 import fullscreenMessages from './fullscreen.ts';
@@ -15,6 +13,8 @@ import onboardingMessages from './onboarding.ts';
 import portalMessages from './portal.ts';
 import remoteNetworkMessages from './remote-network.ts';
 import screenTimelapseRetentionLocaleMessages from './retention.ts';
+import rigelAppsMessages from './rigel-apps.ts';
+import rigelKvmMessages from './rigel-kvm.ts';
 import settingsGroupMessages from './settings-groups.ts';
 import themeMessages from './theme.ts';
 import screenTimelapseRecordingMessages from './timelapse-recording.ts';
@@ -124,6 +124,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         rigelKvm: rigelKvmMessages(language),
         kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
         watch: { title: rigelKvmMessages(language).watchTitle },
+        automations: { title: rigelKvmMessages(language).autoTitle },
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)

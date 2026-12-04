@@ -8,6 +8,7 @@ import * as api from '@/api/stream.ts';
 import { VideoStatus } from '@/types';
 import { handleAuthSessionClose } from '@/lib/auth-session.ts';
 import { lancerVideo } from '@/lib/lancer-video.ts';
+import { clearActiveVideoConnection, setActiveVideoConnection } from '@/lib/rtc-stats.ts';
 import {
   remoteScreenAspectRatioAtom,
   videoParametersAtom,
@@ -129,6 +130,7 @@ export const H265Webrtc = () => {
     const iceServers = [{ urls: ['stun:stun.l.google.com:19302'] }];
     const video = new RTCPeerConnection({ iceServers });
     const audio = new RTCPeerConnection({ iceServers });
+    setActiveVideoConnection(video);
 
     const handleVideoAnswer = createAnswerHandler(
       video,
@@ -333,6 +335,7 @@ export const H265Webrtc = () => {
         ws.close();
       }
 
+      clearActiveVideoConnection(video);
       video.close();
       audio.close();
 

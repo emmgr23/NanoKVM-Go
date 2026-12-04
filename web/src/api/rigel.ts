@@ -303,3 +303,110 @@ export function uploadToMac(file: File, path = '~/Desktop') {
 export function macDownloadUrl(path: string) {
   return `/api/rigel/mac/download?path=${encodeURIComponent(path)}`;
 }
+
+// Texte de l'écran (F1, 04/12) : zone en fractions de l'image (0 à 1), lue
+// par l'OCR du boîtier sur le NPU. Boîtes en pixels de l'écran entier.
+export type ScreenZone = { x: number; y: number; w: number; h: number };
+export type ScreenTextBlock = {
+  text: string;
+  box: [number, number, number, number];
+  confidence: number;
+};
+export type ScreenText = { text: string; blocks: ScreenTextBlock[] | null; ms: number };
+
+export function readScreenText(zone: ScreenZone) {
+  return http.post('/api/rigel/screen-text', zone);
+}
+
+// Macros, scénarios et guetteurs (F2, A1, A2) : chaque liste est lue et
+// écrite en entier.
+export type RigelMacro = {
+  id: string;
+  name: string;
+  keys?: string[][];
+  text?: string;
+  pause_ms?: number;
+};
+export type ScenarioStep = {
+  type: string;
+  keys?: string[];
+  text?: string;
+  x?: number;
+  y?: number;
+  ms?: number;
+  zone?: ScreenZone;
+  macro?: string;
+};
+export type RigelScenario = { id: string; name: string; steps: ScenarioStep[] };
+export type WatcherMode = 'change' | 'stable' | 'text' | 'text_gone';
+export type RigelWatcher = {
+  id: string;
+  name: string;
+  zone: ScreenZone;
+  mode: WatcherMode;
+  text?: string;
+  period_s?: number;
+  cooldown_s?: number;
+  enabled: boolean;
+};
+export type ScenarioRun = {
+  id: string;
+  name: string;
+  step: number;
+  steps: number;
+  started: string;
+  ended?: string;
+  error?: string;
+} | null;
+export type WatcherState = {
+  last_check: string;
+  last_alert?: string;
+  error?: string;
+  text_seen: boolean;
+};
+
+export function getMacros() {
+  return http.get('/api/rigel/macros');
+}
+export function setMacros(list: RigelMacro[]) {
+  return http.request({ method: 'put', url: '/api/rigel/macros', data: list });
+}
+export function runMacro(id: string) {
+  return http.post(`/api/rigel/macros/${encodeURIComponent(id)}/run`);
+}
+export function getScenarios() {
+  return http.get('/api/rigel/scenarios');
+}
+export function setScenarios(list: RigelScenario[]) {
+  return http.request({ method: 'put', url: '/api/rigel/scenarios', data: list });
+}
+export function runScenario(id: string) {
+  return http.post(`/api/rigel/scenarios/${encodeURIComponent(id)}/run`);
+}
+export function stopScenario() {
+  return http.post('/api/rigel/scenarios/stop');
+}
+export function getScenarioStatus() {
+  return http.get('/api/rigel/scenarios/status');
+}
+export function getWatchers() {
+  return http.get('/api/rigel/watchers');
+}
+export function setWatchers(list: RigelWatcher[]) {
+  return http.request({ method: 'put', url: '/api/rigel/watchers', data: list });
+}
+export function getWatcherStatus() {
+  return http.get('/api/rigel/watchers/status');
+}
+
+// Versions de Sipeed (04/12) : installer le paquet de Sipeed enlève Rigel.
+export type Upstream = {
+  base: string;
+  latest: string;
+  newer: boolean;
+  checked_at: number;
+  error?: string;
+};
+export function getUpstream() {
+  return http.get('/api/rigel/upstream');
+}

@@ -21,6 +21,7 @@ import {
   SmartphoneIcon,
   TabletSmartphoneIcon,
   UserRoundIcon,
+  WorkflowIcon,
   XIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +49,7 @@ import { Account } from './account';
 import { AI } from './ai';
 import { Appearance } from './appearance';
 import { Apps } from './apps';
+import { Automations } from './automations';
 import { Device } from './device';
 import { Devices } from './devices';
 import { Journal } from './journal';
@@ -133,6 +135,11 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     },
     { id: 'mac', icon: <LaptopIcon size={22} strokeWidth={1.6} />, component: <Mac /> },
     { id: 'watch', icon: <CalendarClockIcon size={22} strokeWidth={1.6} />, component: <Watch /> },
+    {
+      id: 'automations',
+      icon: <WorkflowIcon size={22} strokeWidth={1.6} />,
+      component: <Automations />
+    },
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
@@ -227,7 +234,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   }> = [
     { id: 'general', ids: ['about', 'appearance', 'screen', 'kvmScreen', 'device'] },
     { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch'] },
-    { id: 'tools', ids: ['ai', 'apps'] },
+    { id: 'tools', ids: ['ai', 'automations', 'apps'] },
     { id: 'system', ids: ['update', 'journal', 'account'] }
   ];
   const placed = new Set(groupOrder.flatMap((g) => g.ids));
@@ -316,7 +323,11 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
             </div>
             <AutoColumns
               key={activeTab.id}
-              single={activeTab.id === 'journal' || activeTab.id === 'apps'}
+              single={
+                activeTab.id === 'journal' ||
+                activeTab.id === 'apps' ||
+                activeTab.id === 'automations'
+              }
             >
               {activeTab.component}
             </AutoColumns>

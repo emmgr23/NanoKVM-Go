@@ -6,6 +6,35 @@ import { ok } from '../response.ts';
 // boîtier (événements réels de Rigel, du garde et des services de Sipeed),
 // pour développer et vérifier la page Journal sans boîtier.
 
+const automates: { macros: unknown[]; scenarios: unknown[]; watchers: unknown[] } = {
+  macros: [
+    { id: 'ctrl-alt-del', name: 'Ctrl Alt Suppr', keys: [['ControlLeft', 'AltLeft', 'Delete']] },
+    { id: 'mot-de-passe-bios', name: 'Code du BIOS', text: 'exemple' }
+  ],
+  scenarios: [
+    {
+      id: 'ouvrir-terminal',
+      name: 'Ouvrir le Terminal',
+      steps: [
+        { type: 'keys', keys: ['MetaLeft', 'Space'] },
+        { type: 'text', text: 'Terminal' },
+        { type: 'keys', keys: ['Enter'] },
+        { type: 'wait_stable' }
+      ]
+    }
+  ],
+  watchers: [
+    {
+      id: 'export',
+      name: 'Export terminé',
+      zone: { x: 0.3, y: 0.4, w: 0.4, h: 0.2 },
+      mode: 'text',
+      text: 'Export complete',
+      enabled: true
+    }
+  ]
+};
+
 function jour(decalage: number) {
   const d = new Date();
   d.setDate(d.getDate() - decalage);
@@ -465,6 +494,54 @@ export function createRigelHandlers(origin: string) {
       ok({ apps: params.id === 'rigel' ? catalogueRigel : [] })
     ),
     http.get(`${origin}/api/rigel/apps`, () => ok({ apps: appsRigel() })),
+    // Automatisations simulées (04/12) : listes gardées en mémoire.
+    http.post(`${origin}/api/rigel/screen-text`, async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      return ok({
+        text: 'Build Succeeded\nemm@MacBook-Pro ~ % make release',
+        blocks: [{ text: 'Build Succeeded', box: [120, 80, 420, 112], confidence: 0.97 }],
+        ms: 612
+      });
+    }),
+    http.get(`${origin}/api/rigel/macros`, () => ok(automates.macros)),
+    http.put(`${origin}/api/rigel/macros`, async ({ request }) => {
+      automates.macros = (await request.json()) as unknown[];
+      return ok(null);
+    }),
+    http.post(`${origin}/api/rigel/macros/:id/run`, () => ok(null)),
+    http.get(`${origin}/api/rigel/scenarios`, () => ok(automates.scenarios)),
+    http.put(`${origin}/api/rigel/scenarios`, async ({ request }) => {
+      automates.scenarios = (await request.json()) as unknown[];
+      return ok(null);
+    }),
+    http.post(`${origin}/api/rigel/scenarios/:id/run`, () => ok(null)),
+    http.post(`${origin}/api/rigel/scenarios/stop`, () => ok(null)),
+    http.get(`${origin}/api/rigel/scenarios/status`, () =>
+      ok({
+        id: 'ouvrir-terminal',
+        name: 'Ouvrir le Terminal',
+        step: 4,
+        steps: 4,
+        started: new Date().toISOString(),
+        ended: new Date().toISOString()
+      })
+    ),
+    http.get(`${origin}/api/rigel/watchers`, () => ok(automates.watchers)),
+    http.put(`${origin}/api/rigel/watchers`, async ({ request }) => {
+      automates.watchers = (await request.json()) as unknown[];
+      return ok(null);
+    }),
+    http.get(`${origin}/api/rigel/watchers/status`, () =>
+      ok({ export: { last_check: new Date().toISOString(), text_seen: false } })
+    ),
+    http.get(`${origin}/api/rigel/upstream`, () =>
+      ok({
+        base: '0.2.7',
+        latest: '0.2.7',
+        newer: false,
+        checked_at: Math.floor(Date.now() / 1000)
+      })
+    ),
     http.post(`${origin}/api/rigel/apps/service`, async ({ request }) => {
       const body = (await request.json()) as { id?: string; enabled?: boolean };
       if (body.id) servicesActifs[body.id] = !!body.enabled;

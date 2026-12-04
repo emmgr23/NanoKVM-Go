@@ -180,7 +180,7 @@ type OutilNatif struct {
 }
 
 func (ia *IA) Outils() []OutilNatif {
-	return append(ia.outilsBase(), ia.outilsMac()...)
+	return append(append(ia.outilsBase(), ia.outilTexteEcran()), ia.outilsMac()...)
 }
 
 func (ia *IA) outilsBase() []OutilNatif {

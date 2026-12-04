@@ -20,9 +20,11 @@ import { Onboarding } from './onboarding/index.tsx';
 import { OnboardingMobile } from './onboarding/mobile/index.tsx';
 import { PointerModeController } from './pointer-mode-controller.tsx';
 import { Screen } from './screen';
+import { ConnectionStats } from './screen/connection-stats.tsx';
 import { EdidController } from './screen/edid-controller.tsx';
 import { PortalController } from './screen/portal-controller.tsx';
 import { PortalSelectionOverlay } from './screen/portal-selection-overlay.tsx';
+import { TextSelectionOverlay } from './screen/text-selection-overlay.tsx';
 import { VirtualKeyboard } from './virtual-keyboard';
 import { WebHIDInputRuntime } from './webhid-input-runtime.tsx';
 
@@ -100,6 +102,8 @@ export const Desktop = () => {
           <Screen />
           <PortalController />
           <PortalSelectionOverlay />
+          <TextSelectionOverlay />
+          <ConnectionStats />
           <Mouse />
           <Keyboard />
           <Onboarding />
