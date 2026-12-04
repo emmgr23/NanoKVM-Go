@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -43,11 +44,37 @@ var currentVersionForVersion = CurrentVersion
 var getLatestForVersion = getLatest
 var applicationHTTPClient = http.DefaultClient
 
+// Cache de la réponse (04/12) : chaque ouverture de la page web demandait
+// latest.json à GitHub et lançait deux dpkg-query, 928 à 1061 ms mesurés dans
+// le journal d'activité d'Emm. Réutilisée 5 min ; la page des mises à jour
+// passe fresh=1 pour toujours interroger GitHub.
+const versionCacheTTL = 5 * time.Minute
+
+var versionCache struct {
+	sync.Mutex
+	at      time.Time
+	current string
+	latest  *Latest
+	err     error
+}
+
+func latestCached(fresh bool) (string, *Latest, error) {
+	versionCache.Lock()
+	defer versionCache.Unlock()
+	if !fresh && !versionCache.at.IsZero() && time.Since(versionCache.at) < versionCacheTTL &&
+		(versionCache.err == nil || errors.Is(versionCache.err, ErrNoRelease)) {
+		return versionCache.current, versionCache.latest, versionCache.err
+	}
+	current := currentVersionForVersion()
+	latest, err := getLatestForVersion()
+	versionCache.at, versionCache.current, versionCache.latest, versionCache.err = time.Now(), current, latest, err
+	return current, latest, err
+}
+
 func (s *Service) GetVersion(c *gin.Context) {
 	var rsp proto.Response
 
-	currentVersion := currentVersionForVersion()
-	latest, err := getLatestForVersion()
+	currentVersion, latest, err := latestCached(c.Query("fresh") == "1")
 	if errors.Is(err, ErrNoRelease) {
 		// Aucune version publiée : rien de plus récent que l'installée. La page
 		// des mises à jour affiche « à jour » au lieu d'une erreur rouge.

@@ -80,17 +80,37 @@ type Activite struct {
 	jourFichier   string
 	tailleFichier int64
 	plein         bool
+
+	// Horloge pas encore réglée (04/12) : le boîtier n'a pas de pile, chaque
+	// démarrage repart d'une heure enregistrée (09:48:07 pour les trois
+	// démarrages du 04/12 au matin) puis saute d'environ une heure, mesuré à
+	// 42 s d'allumage. Les lignes d'avant le saut vont dans attente.jsonl,
+	// puis au fichier du jour remises à la bonne heure (HorlogeReglee).
+	AttendreHorloge bool
+	attente         bool
+	seqDemarrage    uint64
+	fichierAttente  *os.File
+
+	// Interrogations répétées (GET réussis sur la même adresse) : la
+	// première est notée, les suivantes comptées pendant 1 min.
+	sondes map[string]*sondeHTTP
+}
+
+type sondeHTTP struct {
+	vu time.Time
+	n  int
 }
 
 // DefaultActivite : celle du serveur.
 var DefaultActivite = func() *Activite {
 	a := NouvelleActivite(DefaultDir)
 	a.Dossier = DossierActivite
+	a.AttendreHorloge = true
 	return a
 }()
 
 func NouvelleActivite(journal string) *Activite {
-	return &Activite{Journal: journal, vus: map[string]time.Time{}, entrees: map[string]int{}, maintenant: time.Now}
+	return &Activite{Journal: journal, vus: map[string]time.Time{}, entrees: map[string]int{}, sondes: map[string]*sondeHTTP{}, maintenant: time.Now}
 }
 
 // Noter ajoute une ligne. warn et error vont au fichier du jour (si cle n'est
@@ -119,7 +139,7 @@ func (a *Activite) noterCle(cle, src, niveau, msg string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.seq++
-	e := EntreeActivite{Seq: a.seq, T: t.Format("2006-01-02T15:04:05.000-07:00"), Src: src, Lvl: niveau, Msg: msg}
+	e := EntreeActivite{Seq: a.seq, T: t.Format(formatActivite), Src: src, Lvl: niveau, Msg: msg}
 	a.ecrireFichier(t, e)
 	a.ajouterMemoire(e)
 }
@@ -138,6 +158,10 @@ func (a *Activite) ajouterMemoire(e EntreeActivite) {
 // directe, sans tampon : une coupure de courant ne perd que la ligne en cours.
 func (a *Activite) ecrireFichier(t time.Time, e EntreeActivite) {
 	if a.Dossier == "" {
+		return
+	}
+	if a.attente {
+		a.ecrireAttente(e)
 		return
 	}
 	jour := t.Format("2006-01-02")
@@ -196,19 +220,118 @@ func (a *Activite) purger(t time.Time) {
 	}
 }
 
+// formatActivite : format de l'heure des lignes.
+const formatActivite = "2006-01-02T15:04:05.000-07:00"
+
+// Au plus 20 000 lignes relues de attente.jsonl (le fichier ne vit que le
+// temps du réglage de l'horloge, 42 s mesurées, soit quelques centaines).
+const attenteMax = 20000
+
+func (a *Activite) cheminAttente() string { return filepath.Join(a.Dossier, "attente.jsonl") }
+
+// ecrireAttente : a.mu tenu.
+func (a *Activite) ecrireAttente(e EntreeActivite) {
+	if a.fichierAttente == nil {
+		if os.MkdirAll(a.Dossier, 0o755) != nil {
+			return
+		}
+		f, err := os.OpenFile(a.cheminAttente(), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+		if err != nil {
+			return
+		}
+		a.fichierAttente = f
+	}
+	ligne, err := json.Marshal(struct {
+		T   string `json:"t"`
+		Src string `json:"src"`
+		Lvl string `json:"lvl"`
+		Msg string `json:"msg"`
+	}{e.T, e.Src, e.Lvl, e.Msg})
+	if err == nil {
+		_, _ = a.fichierAttente.Write(append(ligne, '\n'))
+	}
+}
+
+// viderAttente verse attente.jsonl au fichier du jour, chaque ligne décalée
+// de ecart ; rend le nombre de lignes versées. a.mu tenu.
+func (a *Activite) viderAttente(ecart time.Duration) int {
+	if a.fichierAttente != nil {
+		a.fichierAttente.Close()
+		a.fichierAttente = nil
+	}
+	lignes := lireActivite(a.cheminAttente(), attenteMax)
+	a.attente = false
+	for _, e := range lignes {
+		t, err := time.Parse(formatActivite, e.T)
+		if err != nil {
+			continue
+		}
+		t = t.Add(ecart)
+		e.T = t.Format(formatActivite)
+		a.ecrireFichier(t, e)
+	}
+	os.Remove(a.cheminAttente())
+	return len(lignes)
+}
+
+// HorlogeReglee : l'horloge vient de sauter de ecart (0 : elle est jugée
+// juste sans saut). Les lignes de ce démarrage écrites avec l'ancienne heure
+// sont remises à l'heure, en mémoire et au fichier ; rend leur nombre.
+func (a *Activite) HorlogeReglee(ecart time.Duration) int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.attente {
+		return 0
+	}
+	maintenant := a.maintenant()
+	for i := range a.lignes {
+		e := &a.lignes[i]
+		if e.Seq <= a.seqDemarrage {
+			continue
+		}
+		t, err := time.Parse(formatActivite, e.T)
+		if err != nil {
+			continue
+		}
+		// Seulement les lignes d'avant le saut : elles sont à au moins
+		// ecart/2 de l'heure nouvelle (celles notées entre le saut et sa
+		// détection, 2 s au plus, sont déjà justes).
+		d := maintenant.Sub(t)
+		if (ecart > 0 && d > ecart/2) || (ecart < 0 && d < ecart/2) {
+			e.T = t.Add(ecart).Format(formatActivite)
+		}
+	}
+	return a.viderAttente(ecart)
+}
+
 // Charger remet en mémoire les 200 dernières lignes du fichier du jour, pour
 // que le Live montre ce qui s'est passé avant un redémarrage.
 func (a *Activite) Charger() {
 	if a.Dossier == "" {
 		return
 	}
+	a.mu.Lock()
+	recuperees := 0
+	if a.AttendreHorloge {
+		// Démarrage précédent coupé avant le réglage de l'horloge (câble
+		// débranché) : ses lignes sont gardées, avec l'heure enregistrée.
+		if _, err := os.Stat(a.cheminAttente()); err == nil {
+			recuperees = a.viderAttente(0)
+		}
+	}
+	a.mu.Unlock()
 	lignes := lireActivite(filepath.Join(a.Dossier, a.maintenant().Format("2006-01-02")+".jsonl"), activiteAmorce)
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	for _, e := range lignes {
 		a.seq++
 		e.Seq = a.seq
 		a.ajouterMemoire(e)
+	}
+	a.seqDemarrage = a.seq
+	a.attente = a.AttendreHorloge
+	a.mu.Unlock()
+	if recuperees > 0 {
+		a.Noter("horloge", "info", fmt.Sprintf("previous start ended before the clock was set: %d lines kept with the saved time", recuperees))
 	}
 }
 
@@ -337,6 +460,24 @@ func (a *Activite) noterRequete(methode, chemin, client string, longue bool, cod
 	case !strings.HasPrefix(chemin, "/api") && !strings.HasPrefix(chemin, "/rigel-apps"):
 		niveau = "debug"
 	}
+	// Interrogation répétée (04/12 : pointer-mode toutes les 3 s, retention
+	// toutes les 6 s, la moitié des lignes du Live d'Emm) : comptée, puis
+	// résumée chaque minute par bilanSondes. Une requête lente (500 ms ou
+	// plus) est toujours notée.
+	if methode == "GET" && !longue && code < 400 && niveau == "info" && duree < 500*time.Millisecond {
+		t := a.maintenant()
+		a.mu.Lock()
+		if s := a.sondes[chemin]; s != nil && t.Sub(s.vu) < time.Minute {
+			s.n++
+			a.mu.Unlock()
+			return
+		}
+		a.sondes[chemin] = &sondeHTTP{vu: t}
+		if len(a.sondes) > 200 {
+			a.sondes = map[string]*sondeHTTP{chemin: {vu: t}}
+		}
+		a.mu.Unlock()
+	}
 	var msg string
 	if longue {
 		msg = fmt.Sprintf("%s %s closed after %s (%d) %s", methode, chemin, duree.Round(time.Second), code, client)
@@ -386,6 +527,29 @@ func (a *Activite) bilanEntrees() {
 	a.Noter("entrees", "info", "last 2 s: "+strings.Join(parts, ", ")+" (keys not recorded)")
 }
 
+// bilanSondes : une ligne par minute pour les interrogations comptées, par
+// exemple « repeated GET in the last minute: /api/hid/pointer-mode 19 ».
+func (a *Activite) bilanSondes() {
+	t := a.maintenant()
+	a.mu.Lock()
+	parts := []string{}
+	for chemin, s := range a.sondes {
+		if s.n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", chemin, s.n))
+			s.n = 0
+			s.vu = t
+		} else if t.Sub(s.vu) >= time.Minute {
+			delete(a.sondes, chemin)
+		}
+	}
+	a.mu.Unlock()
+	if len(parts) == 0 {
+		return
+	}
+	trierChaines(parts)
+	a.Noter("http", "info", "repeated GET in the last minute (200, not listed one by one): "+strings.Join(parts, ", "))
+}
+
 func trierChaines(s []string) {
 	for i := 1; i < len(s); i++ {
 		for j := i; j > 0 && s[j] < s[j-1]; j-- {
@@ -410,6 +574,7 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 	// dans le journal d'Emm. On compare l'heure murale au temps monotone : un
 	// écart de plus de 60 s entre deux tours de 2 s est un réglage d'horloge.
 	reference := time.Now()
+	depart := reference
 	usb := map[string]string{}
 	alim := map[string]string{}
 	for {
@@ -419,11 +584,22 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 		case <-t2.C:
 		}
 		maintenant := time.Now()
-		if msg := sautHorloge(maintenant.Sub(reference), time.Duration(maintenant.UnixNano()-reference.UnixNano())); msg != "" {
+		if msg, ecart := sautHorloge(maintenant.Sub(reference), time.Duration(maintenant.UnixNano()-reference.UnixNano())); msg != "" {
+			if n := a.HorlogeReglee(ecart); n > 0 {
+				msg += fmt.Sprintf(", %d lines of this start moved to the right time", n)
+			}
 			a.Noter("horloge", "info", msg)
 		}
 		reference = maintenant
+		// Pas de saut 150 s après le départ du serveur : l'horloge est jugée
+		// juste (saut mesuré 30 s après le départ le 04/12, 5 fois de marge).
+		if maintenant.Sub(depart) >= 150*time.Second {
+			a.HorlogeReglee(0)
+		}
 		a.bilanEntrees()
+		if tours%30 == 29 { // une fois par minute (30 tours de 2 s)
+			a.bilanSondes()
+		}
 		a.suivreUSB(usb)
 		a.suivreAlimentation(alim)
 		tours++
@@ -457,12 +633,12 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 // sautHorloge : message si l'heure murale a avancé ou reculé de plus de 60 s
 // de plus que le temps monotone (Sub sur deux time.Now est monotone,
 // UnixNano est l'heure murale) ; vide sinon.
-func sautHorloge(monotone, murale time.Duration) string {
+func sautHorloge(monotone, murale time.Duration) (string, time.Duration) {
 	ecart := murale - monotone
 	if ecart > time.Minute || ecart < -time.Minute {
-		return fmt.Sprintf("clock changed by %+d s: earlier lines carry the old time", int64(ecart/time.Second))
+		return fmt.Sprintf("clock changed by %+d s", int64(ecart/time.Second)), ecart
 	}
-	return ""
+	return "", 0
 }
 
 // MotifUDC : état du lien USB avec l'ordinateur, côté gadget (noyau Linux :

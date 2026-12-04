@@ -48,6 +48,10 @@ const (
 	// Toutes les 30 s : un ordinateur branché est vu en moins d'une minute,
 	// pour une requête de 60 octets et un fichier lu.
 	periodeSonde = 30 * time.Second
+	// Toutes les 5 s tant que personne n'est vu (04/12 : l'écran restait
+	// « Ordinateur » environ 2 min selon Emm ; sans adresse, une sonde ne fait
+	// que lire deux petits fichiers, sans requête Bonjour).
+	periodeSondeVide = 5 * time.Second
 	// Réponse Bonjour attendue 1,5 s : un Mac répond en quelques
 	// millisecondes sur un lien direct ; au delà, il ne répondra pas.
 	attenteMDNS = 1500 * time.Millisecond
@@ -390,7 +394,7 @@ func Sonder() (Hote, string) {
 func SurveillerHote(ctx context.Context, journal string) {
 	derniere := ""
 	var precedent Hote
-	t := time.NewTicker(periodeSonde)
+	t := time.NewTimer(periodeSonde)
 	defer t.Stop()
 	for {
 		h, notes := Sonder()
@@ -407,6 +411,12 @@ func SurveillerHote(ctx context.Context, journal string) {
 			// quand l'iPad restait « HDMI ».
 			DefaultActivite.Noter("hote", "info", msg)
 		}
+		// Sans adresse, ou adresse sans nom ni modèle : on resonde vite.
+		attente := periodeSonde
+		if h.IP == "" || (h.NomDHCP == "" && h.Modele == "" && h.NomBonjour == "") {
+			attente = periodeSondeVide
+		}
+		t.Reset(attente)
 		select {
 		case <-ctx.Done():
 			return

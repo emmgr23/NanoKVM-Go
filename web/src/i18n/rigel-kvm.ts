@@ -75,7 +75,8 @@ export type RigelKvmMessages = Record<
   | 'appsNoMatch'
   | 'appsRefresh'
   | 'engageHint'
-  | 'engaged',
+  | 'engaged'
+  | 'iphoneHint',
   string
 >;
 
@@ -157,7 +158,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'No app matches',
     appsRefresh: 'Refresh',
     engageHint: 'Double-click the screen to take control. Press Esc twice to give it back.',
-    engaged: 'You have control. Press Esc twice to give it back.'
+    engaged: 'You have control. Press Esc twice to give it back.',
+    iphoneHint:
+      'iPhone: the mouse pointer only appears with AssistiveTouch. On the iPhone: Settings > Accessibility > Touch > AssistiveTouch. If the pointer does not follow, switch the mouse to relative mode.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -236,7 +239,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Aucune application ne correspond',
     appsRefresh: 'Actualiser',
     engageHint: "Double-clique sur l'écran pour prendre la main. Échap deux fois la rend.",
-    engaged: 'Tu as la main. Échap deux fois pour la rendre.'
+    engaged: 'Tu as la main. Échap deux fois pour la rendre.',
+    iphoneHint:
+      "iPhone : le pointeur de souris n'apparaît qu'avec AssistiveTouch. Sur l'iPhone : Réglages > Accessibilité > Toucher > AssistiveTouch. Si le pointeur ne suit pas, passe la souris en mode relatif."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -317,7 +322,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Recargar',
     engageHint:
       'Haz doble clic en la pantalla para tomar el control. Pulsa Esc dos veces para devolverlo.',
-    engaged: 'Tienes el control. Pulsa Esc dos veces para devolverlo.'
+    engaged: 'Tienes el control. Pulsa Esc dos veces para devolverlo.',
+    iphoneHint:
+      'iPhone: el puntero del ratón solo aparece con AssistiveTouch. En el iPhone: Ajustes > Accesibilidad > Tocar > AssistiveTouch. Si el puntero no sigue, cambia el ratón al modo relativo.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -398,7 +405,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Neu laden',
     engageHint:
       'Doppelklicke auf den Bildschirm, um die Steuerung zu übernehmen. Zweimal Esc gibt sie zurück.',
-    engaged: 'Du hast die Steuerung. Zweimal Esc gibt sie zurück.'
+    engaged: 'Du hast die Steuerung. Zweimal Esc gibt sie zurück.',
+    iphoneHint:
+      'iPhone: Der Mauszeiger erscheint nur mit AssistiveTouch. Auf dem iPhone: Einstellungen > Bedienungshilfen > Tippen > AssistiveTouch. Folgt der Zeiger nicht, stelle die Maus auf den relativen Modus.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -480,7 +489,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Ricarica',
     engageHint:
       'Fai doppio clic sullo schermo per prendere il controllo. Premi Esc due volte per restituirlo.',
-    engaged: 'Hai il controllo. Premi Esc due volte per restituirlo.'
+    engaged: 'Hai il controllo. Premi Esc due volte per restituirlo.',
+    iphoneHint:
+      "iPhone: il puntatore del mouse appare solo con AssistiveTouch. Sull'iPhone: Impostazioni > Accessibilità > Tocco > AssistiveTouch. Se il puntatore non segue, passa il mouse alla modalità relativa."
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -561,7 +572,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Recarregar',
     engageHint:
       'Faça duplo clique no ecrã para assumir o controlo. Prima Esc duas vezes para o devolver.',
-    engaged: 'Tem o controlo. Prima Esc duas vezes para o devolver.'
+    engaged: 'Tem o controlo. Prima Esc duas vezes para o devolver.',
+    iphoneHint:
+      'iPhone: o ponteiro do rato só aparece com o AssistiveTouch. No iPhone: Definições > Acessibilidade > Toque > AssistiveTouch. Se o ponteiro não seguir, mude o rato para o modo relativo.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -642,7 +655,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Vernieuwen',
     engageHint:
       'Dubbelklik op het scherm om de besturing over te nemen. Twee keer Esc geeft haar terug.',
-    engaged: 'Je hebt de besturing. Twee keer Esc geeft haar terug.'
+    engaged: 'Je hebt de besturing. Twee keer Esc geeft haar terug.',
+    iphoneHint:
+      'iPhone: de muisaanwijzer verschijnt alleen met AssistiveTouch. Op de iPhone: Instellingen > Toegankelijkheid > Aanraken > AssistiveTouch. Volgt de aanwijzer niet, zet de muis dan in relatieve modus.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -721,7 +736,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Brak pasujących aplikacji',
     appsRefresh: 'Odśwież',
     engageHint: 'Kliknij dwukrotnie ekran, aby przejąć sterowanie. Dwa razy Esc je oddaje.',
-    engaged: 'Masz sterowanie. Dwa razy Esc je oddaje.'
+    engaged: 'Masz sterowanie. Dwa razy Esc je oddaje.',
+    iphoneHint:
+      'iPhone: wskaźnik myszy pojawia się tylko z AssistiveTouch. Na iPhonie: Ustawienia > Dostępność > Dotyk > AssistiveTouch. Jeśli wskaźnik nie podąża, przełącz mysz w tryb względny.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -800,7 +817,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Žádná aplikace neodpovídá',
     appsRefresh: 'Obnovit',
     engageHint: 'Dvakrát klikněte na obrazovku a převezměte ovládání. Dvakrát Esc ho vrátí.',
-    engaged: 'Máte ovládání. Dvakrát Esc ho vrátí.'
+    engaged: 'Máte ovládání. Dvakrát Esc ho vrátí.',
+    iphoneHint:
+      'iPhone: ukazatel myši se zobrazí jen s AssistiveTouch. Na iPhonu: Nastavení > Zpřístupnění > Dotyk > AssistiveTouch. Pokud ukazatel nesleduje pohyb, přepněte myš do relativního režimu.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -880,7 +899,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Genindlæs',
     engageHint:
       'Dobbeltklik på skærmen for at tage styringen. Tryk Esc to gange for at give den tilbage.',
-    engaged: 'Du har styringen. Tryk Esc to gange for at give den tilbage.'
+    engaged: 'Du har styringen. Tryk Esc to gange for at give den tilbage.',
+    iphoneHint:
+      'iPhone: musemarkøren vises kun med AssistiveTouch. På iPhone: Indstillinger > Tilgængelighed > Berøring > AssistiveTouch. Følger markøren ikke med, så skift musen til relativ tilstand.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -903,7 +924,7 @@ const locales: Record<string, RigelKvmMessages> = {
     homeRotate: 'Váltakozva',
     screenLanguage: 'A képernyő nyelve',
     pinTitle: 'Képernyőkód',
-    pinHint: 'A KVM képernyője minden oldal előtt kéri, a kezdőképernyő kivételével. 4–8 számjegy.',
+    pinHint: 'A KVM képernyője minden oldal előtt kéri, a kezdőképernyő kivételével. 4-8 számjegy.',
     pinSet: 'Kód beállítása',
     pinRemove: 'Kód törlése',
     pinOn: 'Kód bekapcsolva',
@@ -949,7 +970,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Fájl küldése a Mac asztalára',
     fileSent: 'Elküldve az asztalra:',
     desktopFiles: 'A Mac asztala',
-    clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1–3. lépés, majd Teszt).',
+    clipNeedsLink: 'Előbb állítsa be fent a Mackel való kapcsolatot (1-3. lépés, majd Teszt).',
     loopWarning:
       'Egérhurok észlelve: az oldal úgy tűnik, a vezérelt számítógépen van megnyitva. Vezérlés feloldva. Kétszer Esc bármikor feloldja.',
     appsSearch: 'Alkalmazások keresése',
@@ -959,7 +980,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Nincs találat',
     appsRefresh: 'Újratöltés',
     engageHint: 'Kattints duplán a képernyőre a vezérlés átvételéhez. Kétszer Esc visszaadja.',
-    engaged: 'Nálad a vezérlés. Kétszer Esc visszaadja.'
+    engaged: 'Nálad a vezérlés. Kétszer Esc visszaadja.',
+    iphoneHint:
+      'iPhone: az egérmutató csak AssistiveTouch mellett jelenik meg. Az iPhone-on: Beállítások > Kisegítő lehetőségek > Érintés > AssistiveTouch. Ha a mutató nem követ, állítsd az egeret relatív módba.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -1039,7 +1062,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Muat ulang',
     engageHint:
       'Klik dua kali layar untuk mengambil kendali. Tekan Esc dua kali untuk mengembalikannya.',
-    engaged: 'Kendali ada padamu. Tekan Esc dua kali untuk mengembalikannya.'
+    engaged: 'Kendali ada padamu. Tekan Esc dua kali untuk mengembalikannya.',
+    iphoneHint:
+      'iPhone: penunjuk mouse hanya muncul dengan AssistiveTouch. Di iPhone: Pengaturan > Aksesibilitas > Sentuh > AssistiveTouch. Jika penunjuk tidak mengikuti, ubah mouse ke mode relatif.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -1117,7 +1142,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: '일치하는 앱 없음',
     appsRefresh: '새로고침',
     engageHint: '화면을 두 번 클릭하면 제어를 가져옵니다. Esc를 두 번 누르면 돌려줍니다.',
-    engaged: '제어 중입니다. Esc를 두 번 누르면 돌려줍니다.'
+    engaged: '제어 중입니다. Esc를 두 번 누르면 돌려줍니다.',
+    iphoneHint:
+      'iPhone: 마우스 포인터는 AssistiveTouch가 켜져 있을 때만 나타납니다. iPhone에서: 설정 > 손쉬운 사용 > 터치 > AssistiveTouch. 포인터가 따라오지 않으면 마우스를 상대 모드로 바꾸세요.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -1197,7 +1224,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsRefresh: 'Last inn på nytt',
     engageHint:
       'Dobbeltklikk på skjermen for å ta styringen. Trykk Esc to ganger for å gi den tilbake.',
-    engaged: 'Du har styringen. Trykk Esc to ganger for å gi den tilbake.'
+    engaged: 'Du har styringen. Trykk Esc to ganger for å gi den tilbake.',
+    iphoneHint:
+      'iPhone: musepekeren vises bare med AssistiveTouch. På iPhone: Innstillinger > Tilgjengelighet > Berøring > AssistiveTouch. Følger ikke pekeren, bytt musen til relativ modus.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -1275,7 +1304,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'ไม่พบแอปที่ตรงกัน',
     appsRefresh: 'รีเฟรช',
     engageHint: 'ดับเบิลคลิกที่หน้าจอเพื่อเริ่มควบคุม กด Esc สองครั้งเพื่อคืนการควบคุม',
-    engaged: 'คุณกำลังควบคุมอยู่ กด Esc สองครั้งเพื่อคืนการควบคุม'
+    engaged: 'คุณกำลังควบคุมอยู่ กด Esc สองครั้งเพื่อคืนการควบคุม',
+    iphoneHint:
+      'iPhone: ตัวชี้เมาส์จะแสดงเมื่อเปิด AssistiveTouch เท่านั้น บน iPhone: การตั้งค่า > การช่วยการเข้าถึง > สัมผัส > AssistiveTouch หากตัวชี้ไม่ขยับตาม ให้เปลี่ยนเมาส์เป็นโหมดสัมพัทธ์'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -1354,7 +1385,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Không có ứng dụng phù hợp',
     appsRefresh: 'Tải lại',
     engageHint: 'Nhấp đúp vào màn hình để nắm quyền điều khiển. Nhấn Esc hai lần để trả lại.',
-    engaged: 'Bạn đang điều khiển. Nhấn Esc hai lần để trả lại.'
+    engaged: 'Bạn đang điều khiển. Nhấn Esc hai lần để trả lại.',
+    iphoneHint:
+      'iPhone: con trỏ chuột chỉ hiện khi bật AssistiveTouch. Trên iPhone: Cài đặt > Trợ năng > Cảm ứng > AssistiveTouch. Nếu con trỏ không di chuyển theo, hãy chuyển chuột sang chế độ tương đối.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -1431,7 +1464,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: '没有匹配的应用',
     appsRefresh: '刷新',
     engageHint: '双击屏幕以接管控制。按两次 Esc 交还。',
-    engaged: '你已接管控制。按两次 Esc 交还。'
+    engaged: '你已接管控制。按两次 Esc 交还。',
+    iphoneHint:
+      'iPhone：只有开启辅助触控（AssistiveTouch）才会显示鼠标指针。在 iPhone 上：设置 > 辅助功能 > 触控 > 辅助触控。如果指针不跟随，请把鼠标切换到相对模式。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -1508,7 +1543,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: '沒有符合的應用程式',
     appsRefresh: '重新整理',
     engageHint: '雙擊螢幕以接管控制。按兩次 Esc 交還。',
-    engaged: '你已接管控制。按兩次 Esc 交還。'
+    engaged: '你已接管控制。按兩次 Esc 交還。',
+    iphoneHint:
+      'iPhone：只有開啟輔助觸控（AssistiveTouch）才會顯示滑鼠指標。在 iPhone 上：設定 > 輔助使用 > 觸控 > 輔助觸控。如果指標不跟隨，請把滑鼠切換到相對模式。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -1577,7 +1614,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Отправить файл на рабочий стол Mac',
     fileSent: 'Отправлено на рабочий стол:',
     desktopFiles: 'Рабочий стол Mac',
-    clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1–3, затем «Проверить»).',
+    clipNeedsLink: 'Сначала настройте связь с Mac выше (шаги 1-3, затем «Проверить»).',
     loopWarning:
       'Обнаружена петля мыши: эта страница, похоже, открыта на управляемом компьютере. Управление отпущено. Дважды Esc отпускает его в любой момент.',
     appsSearch: 'Поиск приложений',
@@ -1587,7 +1624,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Нет подходящих приложений',
     appsRefresh: 'Обновить список',
     engageHint: 'Дважды щёлкните по экрану, чтобы взять управление. Дважды Esc возвращает его.',
-    engaged: 'Управление у вас. Дважды Esc возвращает его.'
+    engaged: 'Управление у вас. Дважды Esc возвращает его.',
+    iphoneHint:
+      'iPhone: указатель мыши появляется только с AssistiveTouch. На iPhone: Настройки > Универсальный доступ > Касание > AssistiveTouch. Если указатель не двигается, переключите мышь в относительный режим.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -1656,7 +1695,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fileSend: 'Надіслати файл на робочий стіл Mac',
     fileSent: 'Надіслано на робочий стіл:',
     desktopFiles: 'Робочий стіл Mac',
-    clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1–3, потім «Перевірити»).",
+    clipNeedsLink: "Спершу налаштуйте зв'язок із Mac вище (кроки 1-3, потім «Перевірити»).",
     loopWarning:
       "Виявлено петлю миші: ця сторінка, схоже, відкрита на керованому комп'ютері. Керування відпущено. Двічі Esc відпускає його будь-коли.",
     appsSearch: 'Пошук застосунків',
@@ -1666,7 +1705,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: 'Немає відповідних застосунків',
     appsRefresh: 'Оновити список',
     engageHint: 'Двічі клацніть на екрані, щоб узяти керування. Двічі Esc повертає його.',
-    engaged: 'Керування у вас. Двічі Esc повертає його.'
+    engaged: 'Керування у вас. Двічі Esc повертає його.',
+    iphoneHint:
+      "iPhone: вказівник миші з'являється лише з AssistiveTouch. На iPhone: Параметри > Доступність > Дотик > AssistiveTouch. Якщо вказівник не рухається, перемкніть мишу у відносний режим."
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -1745,7 +1786,9 @@ const locales: Record<string, RigelKvmMessages> = {
     appsNoMatch: '一致するアプリはありません',
     appsRefresh: '再読み込み',
     engageHint: '画面をダブルクリックすると操作を開始します。Esc を 2 回押すと戻します。',
-    engaged: '操作中です。Esc を 2 回押すと戻します。'
+    engaged: '操作中です。Esc を 2 回押すと戻します。',
+    iphoneHint:
+      'iPhone: マウスポインタは AssistiveTouch をオンにしたときだけ表示されます。iPhone で 設定 > アクセシビリティ > タッチ > AssistiveTouch。ポインタが追従しない場合はマウスを相対モードに切り替えてください。'
   }
 };
 

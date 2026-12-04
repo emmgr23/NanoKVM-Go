@@ -65,8 +65,9 @@ export function setUpdateServer(
 }
 
 // get application version
-export function getVersion() {
-  return http.get('/api/application/version');
+// fresh : demande à GitHub sans le cache de 5 min du serveur (page des mises à jour).
+export function getVersion(fresh = false) {
+  return http.get('/api/application/version', fresh ? { fresh: 1 } : undefined);
 }
 
 // update application to latest version

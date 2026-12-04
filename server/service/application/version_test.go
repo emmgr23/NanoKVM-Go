@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"NanoKVM-Server/proto"
 
@@ -377,11 +378,31 @@ func setupGetVersionTest(t *testing.T, currentVersion string, getLatest func() (
 		return currentVersion
 	}
 	getLatestForVersion = getLatest
+	versionCache.at = time.Time{}
 
 	t.Cleanup(func() {
 		currentVersionForVersion = oldCurrentVersion
 		getLatestForVersion = oldGetLatest
+		versionCache.at = time.Time{}
 	})
+}
+
+// Deux ouvertures de page en moins de 5 min : un seul appel à GitHub ;
+// fresh=1 (page des mises à jour) interroge toujours.
+func TestGetVersionCache(t *testing.T) {
+	appels := 0
+	setupGetVersionTest(t, "0.2.7", func() (*Latest, error) {
+		appels++
+		return &Latest{Version: "0.2.8"}, nil
+	})
+	getVersion(t)
+	getVersion(t)
+	if appels != 1 {
+		t.Fatalf("appels = %d, attendu 1", appels)
+	}
+	if _, _, err := latestCached(true); err != nil || appels != 2 {
+		t.Fatalf("fresh : appels = %d, err %v", appels, err)
+	}
 }
 
 func getVersion(t *testing.T) getVersionResponse {

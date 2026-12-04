@@ -192,7 +192,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
       setPageStatus('loading');
 
       try {
-        const rsp = await api.getVersion();
+        const rsp = await api.getVersion(true);
         if (
           !mountedRef.current ||
           requestGeneration !== generationRef.current ||

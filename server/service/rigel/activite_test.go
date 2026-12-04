@@ -167,13 +167,89 @@ func TestActiviteUSB(t *testing.T) {
 
 // Horloge remise à l'heure au démarrage : un saut de plus de 60 s est noté.
 func TestSautHorloge(t *testing.T) {
-	if m := sautHorloge(2*time.Second, 2*time.Second+3*time.Second); m != "" {
+	if m, _ := sautHorloge(2*time.Second, 2*time.Second+3*time.Second); m != "" {
 		t.Fatalf("petite dérive notée : %q", m)
 	}
-	if m := sautHorloge(2*time.Second, 2*time.Second+7*time.Minute); m != "clock changed by +420 s: earlier lines carry the old time" {
-		t.Fatalf("saut en avant : %q", m)
+	if m, e := sautHorloge(2*time.Second, 2*time.Second+7*time.Minute); m != "clock changed by +420 s" || e != 7*time.Minute {
+		t.Fatalf("saut en avant : %q %v", m, e)
 	}
-	if m := sautHorloge(2*time.Second, 2*time.Second-2*time.Hour); !strings.Contains(m, "-7200 s") {
+	if m, _ := sautHorloge(2*time.Second, 2*time.Second-2*time.Hour); !strings.Contains(m, "-7200 s") {
 		t.Fatalf("saut en arrière : %q", m)
+	}
+}
+
+// 04/12 : trois démarrages repartis de 09:48:07 se mêlaient dans le journal.
+// Les lignes d'avant le saut d'horloge sont remises à l'heure, en mémoire et
+// au fichier ; celles notées après le saut ne bougent pas.
+func TestActiviteHorlogeReglee(t *testing.T) {
+	a, _, h := activiteDeTest(t)
+	a.Dossier = filepath.Join(t.TempDir(), "activite")
+	a.AttendreHorloge = true
+	*h = time.Date(2026, 12, 4, 9, 48, 7, 0, time.Local)
+	a.Charger()
+	a.Noter("demarrage", "info", "server started")
+	*h = h.Add(30 * time.Second)
+	a.Noter("etat", "debug", "avant le saut")
+	if _, err := os.Stat(filepath.Join(a.Dossier, "2026-12-04.jsonl")); err == nil {
+		t.Fatal("ligne écrite au fichier du jour avant le réglage de l'horloge")
+	}
+	ecart := 3884 * time.Second
+	*h = h.Add(ecart + time.Second)
+	a.Noter("entrees", "info", "après le saut")
+	if n := a.HorlogeReglee(ecart); n != 3 {
+		t.Fatalf("lignes versées : %d, 3 attendues", n)
+	}
+	l, _ := a.Depuis(0, 0)
+	if l[0].T != "2026-12-04T10:52:51.000"+h.Format("-07:00") || l[2].T != h.Format(formatActivite) {
+		t.Fatalf("heures en mémoire : %s, %s", l[0].T, l[2].T)
+	}
+	jour := lireActivite(filepath.Join(a.Dossier, "2026-12-04.jsonl"), 100)
+	if len(jour) != 3 || !strings.HasPrefix(jour[0].T, "2026-12-04T10:52:51") || !strings.HasPrefix(jour[1].T, "2026-12-04T10:53:21") {
+		t.Fatalf("fichier : %+v", jour)
+	}
+	if _, err := os.Stat(filepath.Join(a.Dossier, "attente.jsonl")); err == nil {
+		t.Fatal("attente.jsonl pas effacé")
+	}
+	a.Noter("etat", "debug", "ensuite")
+	if len(lireActivite(filepath.Join(a.Dossier, "2026-12-04.jsonl"), 100)) != 4 {
+		t.Fatal("écriture directe pas reprise après le réglage")
+	}
+}
+
+// Câble débranché avant le réglage : au démarrage suivant, les lignes en
+// attente sont gardées avec l'heure enregistrée.
+func TestActiviteAttenteRecuperee(t *testing.T) {
+	a, _, h := activiteDeTest(t)
+	a.Dossier = filepath.Join(t.TempDir(), "activite")
+	a.AttendreHorloge = true
+	a.Charger()
+	a.Noter("etat", "debug", "coupé avant le réglage")
+	b := NouvelleActivite(a.Journal)
+	b.Dossier, b.AttendreHorloge = a.Dossier, true
+	b.maintenant = func() time.Time { return *h }
+	b.Charger()
+	jour := lireActivite(filepath.Join(a.Dossier, h.Format("2006-01-02")+".jsonl"), 100)
+	if len(jour) != 1 || jour[0].Msg != "coupé avant le réglage" {
+		t.Fatalf("fichier : %+v", jour)
+	}
+	l, _ := b.Depuis(0, 0)
+	if !strings.Contains(l[len(l)-1].Msg, "1 lines kept") {
+		t.Fatalf("pas de ligne horloge : %+v", l)
+	}
+}
+
+// Interrogations répétées : la première notée, les suivantes résumées une
+// fois par minute ; une lente est toujours notée.
+func TestActiviteSondesRepetees(t *testing.T) {
+	a, _, h := activiteDeTest(t)
+	for i := 0; i < 20; i++ {
+		a.noterRequete("GET", "/api/hid/pointer-mode", "192.168.8.160", false, 200, 71, 0)
+		*h = h.Add(2 * time.Second)
+	}
+	a.noterRequete("GET", "/api/hid/pointer-mode", "192.168.8.160", false, 200, 71, 900*time.Millisecond)
+	a.bilanSondes()
+	l, _ := a.Depuis(0, 0)
+	if len(l) != 3 || !strings.Contains(l[1].Msg, "900 ms") || l[2].Msg != "repeated GET in the last minute (200, not listed one by one): /api/hid/pointer-mode 19" {
+		t.Fatalf("lignes : %+v", l)
 	}
 }

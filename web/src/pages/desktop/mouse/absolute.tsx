@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import i18n from 'i18next';
 import { useAtomValue, useSetAtom } from 'jotai';
 
+import { getHost, type UsbHost } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
 import { applyFourPointCalibration } from '@/lib/input-profile.ts';
 import type { FourPointCalibration } from '@/lib/input-profile.ts';
@@ -115,6 +116,8 @@ export const Absolute = () => {
   // instant du dernier affichage.
   const indiceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dernierIndiceRef = useRef(-Infinity);
+  // Indice iPhone déjà montré pendant cette page.
+  const iphoneVuRef = useRef(false);
 
   mouseModeRef.current = mouseMode;
   sendPointerStateRef.current = sendPointerState;
@@ -237,6 +240,7 @@ export const Absolute = () => {
             indiceRef.current = null;
             pilotageRef.current = true;
             feedback.info(i18n.t('settings.rigelKvm.engaged'), 3);
+            indiceIphone();
             freezeScreenArea(event.target);
             updateLastPosition(event);
             const { x, y } = getCoordinate(event);
@@ -306,6 +310,21 @@ export const Absolute = () => {
       releaseFrozenScreenAreaIfIdle();
     }
   }, [isPreviewMode, setPortalInputActive, setPortalInputScreenArea]);
+
+  // iPhone branché (04/12) : le journal d'Emm montre 75 à 173 positions
+  // envoyées toutes les 2 s à son iPhone sans effet. iOS sur iPhone n'affiche
+  // un pointeur de souris qu'avec AssistiveTouch (l'iPad le gère sans) : on
+  // le dit une fois, à la prise du pilotage.
+  function indiceIphone() {
+    if (iphoneVuRef.current) return;
+    getHost()
+      .then((rsp) => {
+        if (rsp.code !== 0 || (rsp.data as UsbHost)?.system !== 'iOS') return;
+        iphoneVuRef.current = true;
+        feedback.info(i18n.t('settings.rigelKvm.iphoneHint'), 10);
+      })
+      .catch(() => {});
+  }
 
   // Vrai si les derniers mouvements ont la signature d'une boucle (voir
   // sautsRef) : 8 sauts de plus de 150 px en moins de 50 ms dans la dernière
