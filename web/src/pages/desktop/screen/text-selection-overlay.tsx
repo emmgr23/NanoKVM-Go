@@ -6,6 +6,7 @@ import {
   KeyboardIcon,
   LoaderCircleIcon,
   ScanSearchIcon,
+  SendIcon,
   XIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,17 @@ export const TextSelectionOverlay = () => {
   const [zone, setZone] = useState<ScreenZone | null>(null);
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<ScreenText | null>(null);
+  // Autres KVM de la flotte (04/12) : le texte lu ici peut être tapé chez eux.
+  const [peers, setPeers] = useState<api.FleetPeer[]>([]);
   const startRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!selecting) return;
+    api
+      .getFleet()
+      .then((rsp: any) => rsp?.code === 0 && setPeers(rsp.data.peers ?? []))
+      .catch(() => undefined);
+  }, [selecting]);
 
   useEffect(() => {
     if (!selecting) return;
@@ -147,6 +158,13 @@ export const TextSelectionOverlay = () => {
     if (!result?.text) return;
     const rsp = await paste(result.text).catch(() => undefined);
     if (!rsp || rsp.code !== 0) feedback.error(rsp?.msg ?? '');
+  }
+
+  async function sendTo(peer: api.FleetPeer) {
+    if (!result?.text) return;
+    const rsp = await api.fleetType(peer.id, result.text).catch(() => undefined);
+    if (!rsp || rsp.code !== 0) feedback.error(rsp?.msg ?? '');
+    else feedback.success(k('fleetSent'));
   }
 
   async function watch(mode: 'text' | 'change') {
@@ -265,6 +283,17 @@ export const TextSelectionOverlay = () => {
                 <EyeIcon size={14} />
                 {k('watchZone')}
               </button>
+              {peers.map((p) => (
+                <button
+                  key={p.id}
+                  className={actionClass}
+                  disabled={!result?.text}
+                  onClick={() => void sendTo(p)}
+                >
+                  <SendIcon size={14} />
+                  {p.name || p.address}
+                </button>
+              ))}
             </div>
           )}
         </div>

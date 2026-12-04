@@ -348,6 +348,11 @@ export type RigelWatcher = {
   period_s?: number;
   cooldown_s?: number;
   enabled: boolean;
+  // Action après l'alerte (04/12) : macro ici ou sur un autre KVM (peer), ou
+  // scénario de ce KVM.
+  macro?: string;
+  peer?: string;
+  scenario?: string;
 };
 export type ScenarioRun = {
   id: string;
@@ -424,4 +429,159 @@ export function getBackup() {
 }
 export function restoreBackup(settings: unknown) {
   return http.post('/api/rigel/backup', settings);
+}
+
+// Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, webcam, mises
+// à jour à l'essai, rapports de test, flotte de KVM.
+export type BluetoothState = {
+  present: boolean;
+  enabled: boolean;
+  ready: boolean;
+  pairing: boolean;
+  pairing_end: number;
+  address: string;
+  connected: string;
+  output: 'usb' | 'bluetooth';
+  paired: string[] | null;
+  error?: string;
+};
+export function getBluetooth() {
+  return http.get('/api/rigel/bluetooth');
+}
+export function setBluetooth(data: { enabled?: boolean; output?: string; name?: string }) {
+  return http.post('/api/rigel/bluetooth', data);
+}
+export function pairBluetooth() {
+  return http.post('/api/rigel/bluetooth/pair', {});
+}
+export function forgetBluetooth(address: string) {
+  return http.post('/api/rigel/bluetooth/forget', { address });
+}
+
+export type ExtraDrive = {
+  index: number;
+  file: string;
+  cdrom: boolean;
+  read_only: boolean;
+  present: boolean;
+};
+export type DrivesState = {
+  available: boolean;
+  reason?: string;
+  count: number;
+  active: number;
+  main?: string;
+  drives: ExtraDrive[];
+  images: string[] | null;
+  restart_needed: boolean;
+};
+export function getDrives() {
+  return http.get('/api/rigel/drives');
+}
+export function setDriveCount(count: number) {
+  return http.post('/api/rigel/drives/count', { count });
+}
+export function insertDrive(index: number, image: string, cdrom: boolean, readOnly: boolean) {
+  return http.post('/api/rigel/drives/insert', { index, image, cdrom, read_only: readOnly });
+}
+
+export type WebcamState = {
+  available: boolean;
+  enabled: boolean;
+  reason?: string;
+  streaming: boolean;
+  format?: string;
+  frames: number;
+};
+export function getWebcam() {
+  return http.get('/api/rigel/webcam');
+}
+export function setWebcam(enabled: boolean) {
+  return http.post('/api/rigel/webcam', { enabled });
+}
+
+export type UpdateTrial = {
+  installed: string;
+  confirmed: string;
+  on_trial: boolean;
+  previous_cached: boolean;
+  last_rollback?: string;
+  last_failed_rollback?: string;
+  cached_versions: string[] | null;
+};
+export function getUpdateTrial() {
+  return http.get('/api/rigel/update-trial');
+}
+
+export type TestStep = {
+  n: number;
+  at: number;
+  action: string;
+  expected?: string;
+  observed?: string;
+  result: 'pass' | 'fail' | 'info';
+  screenshot: boolean;
+};
+export type TestReport = {
+  id: string;
+  title: string;
+  target?: string;
+  goal?: string;
+  started: number;
+  ended?: number;
+  verdict?: 'pass' | 'fail' | 'blocked';
+  summary?: string;
+  steps: TestStep[] | null;
+};
+export function getReports() {
+  return http.get('/api/rigel/reports');
+}
+export function getReport(id: string) {
+  return http.get(`/api/rigel/reports/${encodeURIComponent(id)}`);
+}
+export function deleteReport(id: string) {
+  return http.delete(`/api/rigel/reports/${encodeURIComponent(id)}`);
+}
+// Adresses relatives : le cookie de session suffit pour une image ou un lien.
+export function reportShotUrl(id: string, n: number) {
+  return `/api/rigel/reports/${encodeURIComponent(id)}/${String(n).padStart(2, '0')}.jpg`;
+}
+export function reportHtmlUrl(id: string) {
+  return `/api/rigel/reports/${encodeURIComponent(id)}/html`;
+}
+
+export type FleetPeer = {
+  id: string;
+  name: string;
+  address: string;
+  fingerprint: string;
+  computer?: string;
+  version?: string;
+  last_seen?: number;
+  online: boolean;
+};
+export type FleetState = { key_set: boolean; name: string; peers: FleetPeer[] | null };
+export function getFleet(refresh = false) {
+  return http.get('/api/rigel/fleet', refresh ? { refresh: 1 } : undefined);
+}
+export function getFleetKey() {
+  return http.get('/api/rigel/fleet/key');
+}
+export function setFleetKey(data: { generate?: boolean; key?: string; name?: string }) {
+  return http.post('/api/rigel/fleet/key', data);
+}
+export function addFleetPeer(address: string) {
+  return http.post('/api/rigel/fleet/peers', { address });
+}
+export function removeFleetPeer(id: string) {
+  return http.delete(`/api/rigel/fleet/peers/${encodeURIComponent(id)}`);
+}
+export function fleetScreenUrl(id: string) {
+  return `/api/rigel/fleet/peers/${encodeURIComponent(id)}/screen`;
+}
+export function fleetType(id: string, text: string) {
+  return http.post(`/api/rigel/fleet/peers/${encodeURIComponent(id)}/type`, { text });
+}
+export function fleetTransfer(from: string, zone: ScreenZone, to: string) {
+  return http.post('/api/rigel/fleet/transfer', { from, zone, to });
 }

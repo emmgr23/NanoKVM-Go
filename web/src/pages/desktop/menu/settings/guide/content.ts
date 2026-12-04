@@ -1,10 +1,21 @@
-// Wiki de Rigel (04/12) : ce que Rigel ajoute au firmware de Sipeed, puis
-// chaque page des Réglages et chaque outil de la page KVM. En français et en
+// Wiki de Rigel (04/12) : ce que Rigel ajoute au firmware de Sipeed, le
+// comparatif avec Sipeed, chaque outil de la page KVM, chaque page des
+// Réglages, puis chaque app Rigel. En français et en
 // anglais ; les autres langues lisent l'anglais. Le texte décrit ce que le
 // code fait, sans promesse : une fonction qui demande un réglage le dit.
 
-export type GuideItem = { title: string; text: string; rigel?: boolean };
-export type GuideSection = { id: string; title: string; intro?: string; items: GuideItem[] };
+// beta : codé, pas encore vérifié sur le boîtier ; le badge le dit tant que
+// le test n'est pas fait.
+export type GuideItem = { title: string; text: string; rigel?: boolean; beta?: boolean };
+// Ligne du comparatif : ce que fait Sipeed 0.2.7, ce que fait Rigel.
+export type CompareRow = { feature: string; sipeed: string; rigel: string };
+export type GuideSection = {
+  id: string;
+  title: string;
+  intro?: string;
+  items: GuideItem[];
+  rows?: CompareRow[];
+};
 
 const en: GuideSection[] = [
   {
@@ -19,23 +30,28 @@ const en: GuideSection[] = [
       },
       {
         title: 'Read text from the screen',
-        text: 'Text button on the KVM page: draw a box on the picture, the KVM reads it with its own NPU (nothing leaves the KVM). Copy it, type it on the computer, or watch it.'
+        text: 'Text button on the KVM page: draw a box on the picture, the KVM reads it with its own NPU (nothing leaves the KVM). Copy it, type it on the computer, or watch it.',
+        beta: true
       },
       {
         title: 'Macros',
-        text: 'Saved shortcuts and texts played by the KVM keyboard, also in the BIOS, GRUB or a disk password screen. Lightning button on the KVM page, Macros app on the KVM screen.'
+        text: 'Saved shortcuts and texts played by the KVM keyboard, also in the BIOS, GRUB or a disk password screen. Lightning button on the KVM page, Macros app on the KVM screen.',
+        beta: true
       },
       {
         title: 'Scenarios',
-        text: 'Steps played while looking at the screen: keys, text, click, wait until an area changes, settles, or shows a text. Works on any device on the cable.'
+        text: 'Steps played while looking at the screen: keys, text, click, wait until an area changes, settles, or shows a text. Works on any device on the cable.',
+        beta: true
       },
       {
         title: 'Screen watchers',
-        text: 'An area of the screen watched in the background: an alert when it changes, stops changing, shows or loses a text (export finished, build done, error window).'
+        text: 'An area of the screen watched in the background: an alert when it changes, stops changing, shows or loses a text (export finished, build done, error window). It can also play a macro, here or on another KVM, or start a scenario.',
+        beta: true
       },
       {
         title: 'Connection quality',
-        text: 'Pulse button on the KVM page: frames per second, bitrate, lost packets, jitter, round trip and decoding time, every second.'
+        text: 'Pulse button on the KVM page: frames per second, bitrate, lost packets, jitter, round trip and decoding time, every second.',
+        beta: true
       },
       {
         title: 'Safer mouse',
@@ -71,16 +87,124 @@ const en: GuideSection[] = [
       },
       {
         title: 'Diagnostic and settings backup',
-        text: 'Settings, About: network, router, Internet, video, USB, computer, storage, text reader and Bluetooth. Settings, Update: save and restore all Rigel settings (no password, no key).'
+        text: 'Settings, About: network, router, Internet, video, USB, computer, storage, text reader and Bluetooth. Settings, Update: save and restore all Rigel settings (no password, no key).',
+        beta: true
       },
       {
         title: 'Updates that stay Rigel',
         text: 'Check for Updates looks at Rigel’s own releases, never Sipeed’s. When Sipeed publishes a newer version, Rigel says so: installing Sipeed’s package would remove Rigel.'
       },
       {
+        title: 'Bluetooth keyboard and mouse',
+        text: 'Settings, Bluetooth: the KVM becomes a Bluetooth keyboard and mouse for a second device (tablet, TV, another computer). Pairing stays open 2 minutes; a paired device comes back without pairing again. Keyboard and mouse go to Bluetooth only while a device is connected.',
+        beta: true
+      },
+      {
+        title: 'Several drives at once',
+        text: 'Settings, USB drives and webcam: up to 3 drives besides the Storage menu one, each with its own .iso or .img image (the installer on one, the drivers on another). They cost no extra USB endpoint.',
+        beta: true
+      },
+      {
+        title: 'USB webcam',
+        text: 'The camera of the browser becomes a USB webcam of the computer (MJPEG, 1280x720 or 640x480). It needs the USB webcam function in the kernel and two free USB endpoints; the page says when one is missing.',
+        beta: true
+      },
+      {
+        title: 'Screen recording',
+        text: 'Record button on the KVM page: the browser records the picture it receives and downloads an MP4 or WebM file. Nothing is written on the KVM.',
+        beta: true
+      },
+      {
+        title: 'Correct colors',
+        text: 'Colors button on the KVM page: fixes a washed-out picture (limited range shown as full) or shifted colors (BT.601 and BT.709 mixed up), in the browser.',
+        beta: true
+      },
+      {
+        title: 'Updates on trial',
+        text: 'A new version is kept once it has run well for 90 s. Otherwise the KVM installs the previous version again after 5 minutes, from the copy Sipeed keeps. Settings, Update shows the state.',
+        beta: true
+      },
+      {
+        title: 'App testing by the AI',
+        text: 'The AI connected to the KVM (MCP) tests an app on the iPhone, iPad or computer and writes a report step by step, with a screenshot of each step and a verdict. Settings, Test reports; download as one web page.',
+        beta: true
+      },
+      {
+        title: 'Install autopilot',
+        text: 'Scenario steps for installing a system: tap (a boot key repeated at power on), hold (a key held, such as Option on a Mac), drive (an image put in an extra drive), then wait for a text on the screen.',
+        beta: true
+      },
+      {
+        title: 'KVM fleet',
+        text: 'Several Rigel KVMs, each on its own computer, talk to each other: see the other screens, type there, send text read on this screen to another computer, a watcher that plays a macro on another KVM, AI tools for all of them. Requests are signed with a shared fleet key.',
+        beta: true
+      },
+      {
         title: 'Pairing with KVM Remote',
         text: 'A QR code on the KVM screen pairs the iPhone and iPad app, with the KVM certificate checked. Settings, Devices.'
       }
+    ]
+  },
+  {
+    id: 'compare',
+    title: 'Sipeed and Rigel compared',
+    intro:
+      'Sipeed NanoKVM-Go 0.2.7 against Rigel. “Being tested” in the guide marks what is written but not yet checked on the KVM.',
+    items: [],
+    rows: [
+      {
+        feature: 'Video H.264 and H.265 in the browser (WebRTC and direct)',
+        sipeed: 'Yes',
+        rigel: 'Yes'
+      },
+      { feature: 'Keyframe on demand and low playout delay', sipeed: 'Yes', rigel: 'Yes' },
+      {
+        feature: 'Keyboard, relative and absolute mouse, stylus, touchscreen',
+        sipeed: 'Yes',
+        rigel: 'Yes'
+      },
+      {
+        feature: 'Virtual USB drive',
+        sipeed: 'One image at a time',
+        rigel: 'Up to 4 at once (1 + 3)'
+      },
+      { feature: 'Microphone and computer sound', sipeed: 'Yes', rigel: 'Yes' },
+      {
+        feature: 'Remote access (Tailscale, ZeroTier, NetBird, frp, Cloudflare Tunnel)',
+        sipeed: 'Yes',
+        rigel: 'Yes'
+      },
+      {
+        feature: 'MCP server for the AI, Memory Fabric, Screen Timelapse',
+        sipeed: 'Yes',
+        rigel: 'Yes, with more AI tools'
+      },
+      { feature: 'App catalogue', sipeed: 'Sipeed', rigel: 'Sipeed and Rigel' },
+      {
+        feature: 'Touchscreen interface',
+        sipeed: 'Sipeed',
+        rigel: 'Rigel, switch back to Sipeed possible'
+      },
+      { feature: 'Name of the device on the cable', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Read text from the screen (NPU)', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Macros, scenarios, screen watchers', sipeed: 'No', rigel: 'Yes' },
+      {
+        feature: 'Install autopilot (boot keys, drives, waiting for text)',
+        sipeed: 'No',
+        rigel: 'Yes'
+      },
+      { feature: 'Connection quality panel', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Bluetooth keyboard and mouse', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'USB webcam from the browser', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Real-time screen recording', sipeed: 'Timelapse only', rigel: 'Yes' },
+      { feature: 'Color correction', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Updates on trial with automatic return', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'App test reports by the AI', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Fleet of KVMs talking to each other', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Mac link (clipboard, files, monitoring, tasks)', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Keyboard layouts for paste and AI typing', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Activity log kept 3 days', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Settings guide', sipeed: 'No', rigel: 'Yes' }
     ]
   },
   {
@@ -94,7 +218,7 @@ const en: GuideSection[] = [
       },
       {
         title: 'Text',
-        text: 'Draw a box on the picture to read its text, then Copy, Type on the computer, Watch this text or Watch this zone.',
+        text: 'Draw a box on the picture to read its text, then Copy, Type on the computer, Watch this text, Watch this zone, or type it on the computer of another KVM of the fleet.',
         rigel: true
       },
       {
@@ -106,6 +230,18 @@ const en: GuideSection[] = [
         title: 'Macros',
         text: 'Plays one of your macros; the button at the bottom opens Settings, Automations.',
         rigel: true
+      },
+      {
+        title: 'Record',
+        text: 'Records the picture received by this browser; a red dot and the duration while recording. Stop downloads the video.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Colors',
+        text: 'Range (full, or limited shown as full) and color matrix (BT.601 or BT.709 mixed up). Kept by this browser.',
+        rigel: true,
+        beta: true
       },
       {
         title: 'Keyboard',
@@ -149,7 +285,35 @@ const en: GuideSection[] = [
         text: 'Wi-Fi, date and time, SSH, mDNS, mouse jiggler, Finger Robot, HDMI capture, virtual devices, restart (Sipeed).'
       },
       { title: 'AI', text: 'MCP server, Memory Fabric and Screen Timelapse (Sipeed).' },
-      { title: 'Automations', text: 'Macros, screen watchers and scenarios.', rigel: true },
+      {
+        title: 'Automations',
+        text: 'Macros, screen watchers (with an action: macro here or on another KVM, scenario) and scenarios (with the install autopilot steps tap, hold and drive).',
+        rigel: true
+      },
+      {
+        title: 'Test reports',
+        text: 'Reports written by the AI when it tests an app through the KVM: steps, expected and observed, screenshots, verdict.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'USB drives and webcam',
+        text: 'Number of extra drives (0 to 3), the image of each, eject; USB webcam on or off and sending this browser’s camera.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Bluetooth',
+        text: 'Bluetooth keyboard and mouse on or off, pairing, where keyboard and mouse go (USB cable or Bluetooth), paired devices.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'KVM fleet',
+        text: 'Name of this KVM, fleet key (create, copy, paste), other KVMs with a thumbnail of their screen and text to type there.',
+        rigel: true,
+        beta: true
+      },
       {
         title: 'Apps',
         text: 'Rigel and Sipeed catalogues, search, install, update, background services.',
@@ -161,7 +325,7 @@ const en: GuideSection[] = [
       },
       {
         title: 'Update',
-        text: 'Rigel releases, offline update, signature check, settings backup.'
+        text: 'Rigel releases, offline update, signature check, settings backup, state of the update on trial.'
       },
       {
         title: 'Devices',
@@ -185,6 +349,42 @@ const en: GuideSection[] = [
       },
       { title: 'Account', text: 'Password, two-factor authentication, protected actions (Sipeed).' }
     ]
+  },
+  {
+    id: 'apps',
+    title: 'Rigel apps, one by one',
+    intro:
+      'Installed from Settings, Apps (Rigel catalogue). Each one shows a page on the KVM touchscreen; most also give tools to the AI. The ones that use the Mac need the Mac link.',
+    items: [
+      {
+        title: 'Macros',
+        text: 'Your macros from Settings, Automations as buttons on the KVM touchscreen, six per page; a tap plays one on the computer, BIOS included. Six macOS shortcuts until you save your own.'
+      },
+      {
+        title: 'Troubleshoot',
+        text: 'For a slow or broken Mac. AI tools: health summary (macOS version, uptime, disk, memory, battery, heat), heaviest processes, recent errors of the system log, crash and panic reports.'
+      },
+      {
+        title: 'Diagnostic',
+        text: 'The KVM self-check on its touchscreen: network, router, DNS, internet, HDMI input, USB link, computer on the cable, storage, one line each. Also an AI tool.'
+      },
+      {
+        title: 'Mac Files',
+        text: 'Browse folders, read text files and find files by name (Spotlight) on the Mac, from a web page or by the AI. Read only.'
+      },
+      {
+        title: 'QR Code',
+        text: 'Shows a QR code on the KVM screen to scan with a phone: a text sent by the AI (link, Wi-Fi password, code) or the Mac clipboard.'
+      },
+      {
+        title: 'Recipes',
+        text: 'Named sequences of Mac commands the AI can list and run (updates check, backup status, network check); a failing command stops the recipe. Add your own in the app settings.'
+      },
+      {
+        title: 'Keychain',
+        text: 'Lets the AI check whether the Mac keychain has an item for a service, and read one password only after you touch Allow on the KVM screen within 30 seconds.'
+      }
+    ]
   }
 ];
 
@@ -201,23 +401,28 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Lire le texte de l’écran',
-        text: 'Bouton Texte de la page KVM : tracez un cadre sur l’image, le KVM le lit avec son propre NPU (rien ne sort du KVM). Copiez-le, tapez-le sur l’ordinateur, ou surveillez-le.'
+        text: 'Bouton Texte de la page KVM : tracez un cadre sur l’image, le KVM le lit avec son propre NPU (rien ne sort du KVM). Copiez-le, tapez-le sur l’ordinateur, ou surveillez-le.',
+        beta: true
       },
       {
         title: 'Macros',
-        text: 'Raccourcis et textes enregistrés, joués par le clavier du KVM, aussi dans le BIOS, GRUB ou un écran de mot de passe de disque. Bouton éclair de la page KVM, app Macros sur l’écran du KVM.'
+        text: 'Raccourcis et textes enregistrés, joués par le clavier du KVM, aussi dans le BIOS, GRUB ou un écran de mot de passe de disque. Bouton éclair de la page KVM, app Macros sur l’écran du KVM.',
+        beta: true
       },
       {
         title: 'Scénarios',
-        text: 'Des étapes jouées en regardant l’écran : touches, texte, clic, attendre qu’une zone change, se stabilise ou affiche un texte. Sur tout appareil branché.'
+        text: 'Des étapes jouées en regardant l’écran : touches, texte, clic, attendre qu’une zone change, se stabilise ou affiche un texte. Sur tout appareil branché.',
+        beta: true
       },
       {
         title: 'Guetteurs d’écran',
-        text: 'Une zone de l’écran surveillée en arrière-plan : alerte quand elle change, cesse de changer, affiche ou perd un texte (export fini, compilation terminée, fenêtre d’erreur).'
+        text: 'Une zone de l’écran surveillée en arrière-plan : alerte quand elle change, cesse de changer, affiche ou perd un texte (export fini, compilation terminée, fenêtre d’erreur). Il peut aussi jouer une macro, ici ou sur un autre KVM, ou lancer un scénario.',
+        beta: true
       },
       {
         title: 'Qualité de connexion',
-        text: 'Bouton pouls de la page KVM : images par seconde, débit, paquets perdus, gigue, aller-retour et temps de décodage, chaque seconde.'
+        text: 'Bouton pouls de la page KVM : images par seconde, débit, paquets perdus, gigue, aller-retour et temps de décodage, chaque seconde.',
+        beta: true
       },
       {
         title: 'Souris plus sûre',
@@ -253,16 +458,132 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Diagnostic et sauvegarde des réglages',
-        text: 'Réglages, À propos : réseau, box, Internet, vidéo, USB, ordinateur, stockage, lecteur de texte et Bluetooth. Réglages, Mise à jour : enregistrer et restaurer tous les réglages Rigel (ni mot de passe, ni clé).'
+        text: 'Réglages, À propos : réseau, box, Internet, vidéo, USB, ordinateur, stockage, lecteur de texte et Bluetooth. Réglages, Mise à jour : enregistrer et restaurer tous les réglages Rigel (ni mot de passe, ni clé).',
+        beta: true
       },
       {
         title: 'Des mises à jour qui restent Rigel',
         text: 'Rechercher les mises à jour regarde les versions de Rigel, jamais celles de Sipeed. Quand Sipeed publie une version plus récente, Rigel le dit : installer le paquet de Sipeed enlèverait Rigel.'
       },
       {
+        title: 'Clavier et souris Bluetooth',
+        text: 'Réglages, Bluetooth : le KVM devient un clavier et une souris Bluetooth pour un second appareil (tablette, téléviseur, autre ordinateur). L’appairage reste ouvert 2 minutes ; un appareil appairé revient sans nouvel appairage. Le clavier et la souris passent en Bluetooth seulement quand un appareil est relié.',
+        beta: true
+      },
+      {
+        title: 'Plusieurs lecteurs à la fois',
+        text: 'Réglages, Lecteurs USB et webcam : jusqu’à 3 lecteurs en plus de celui du menu Stockage, chacun avec son image .iso ou .img (l’installateur sur l’un, les pilotes sur l’autre). Ils ne prennent aucun point d’accès USB de plus.',
+        beta: true
+      },
+      {
+        title: 'Webcam USB',
+        text: 'La caméra du navigateur devient une webcam USB de l’ordinateur (MJPEG, 1280x720 ou 640x480). Il faut la fonction webcam USB dans le noyau et deux points d’accès USB libres ; la page dit quand l’un manque.',
+        beta: true
+      },
+      {
+        title: 'Enregistrement de l’écran',
+        text: 'Bouton Enregistrer de la page KVM : le navigateur enregistre l’image qu’il reçoit et télécharge un fichier MP4 ou WebM. Rien n’est écrit sur le KVM.',
+        beta: true
+      },
+      {
+        title: 'Couleurs justes',
+        text: 'Bouton Couleurs de la page KVM : corrige une image terne (plage limitée affichée en pleine) ou des couleurs décalées (BT.601 et BT.709 confondus), dans le navigateur.',
+        beta: true
+      },
+      {
+        title: 'Mises à jour à l’essai',
+        text: 'Une nouvelle version est gardée quand elle a bien tourné 90 s. Sinon, le KVM réinstalle la version d’avant au bout de 5 minutes, à partir de la copie que garde Sipeed. Réglages, Mise à jour montre l’état.',
+        beta: true
+      },
+      {
+        title: 'Test d’apps par l’IA',
+        text: 'L’IA reliée au KVM (MCP) teste une app sur l’iPhone, l’iPad ou l’ordinateur et écrit un rapport étape par étape, avec une capture de chaque étape et un verdict. Réglages, Rapports de test ; téléchargeable en une page web.',
+        beta: true
+      },
+      {
+        title: 'Pilote d’installation',
+        text: 'Étapes de scénario pour installer un système : tap (une touche de démarrage répétée à l’allumage), hold (une touche maintenue, comme Option sur un Mac), drive (une image mise dans un lecteur supplémentaire), puis attendre un texte à l’écran.',
+        beta: true
+      },
+      {
+        title: 'Flotte de KVM',
+        text: 'Plusieurs KVM Rigel, chacun sur son ordinateur, se parlent : voir les autres écrans, taper chez eux, envoyer le texte lu sur cet écran vers un autre ordinateur, un guetteur qui joue une macro sur un autre KVM, des outils IA pour tous. Les requêtes sont signées par une clé de flotte commune.',
+        beta: true
+      },
+      {
         title: 'Appairage avec KVM Remote',
         text: 'Un QR code sur l’écran du KVM appaire l’app iPhone et iPad, avec vérification du certificat du KVM. Réglages, Appareils.'
       }
+    ]
+  },
+  {
+    id: 'compare',
+    title: 'Sipeed et Rigel comparés',
+    intro:
+      'NanoKVM-Go 0.2.7 de Sipeed face à Rigel. « En test » dans le guide signale ce qui est écrit mais pas encore vérifié sur le KVM.',
+    items: [],
+    rows: [
+      {
+        feature: 'Vidéo H.264 et H.265 dans le navigateur (WebRTC et direct)',
+        sipeed: 'Oui',
+        rigel: 'Oui'
+      },
+      { feature: 'Image clé à la demande et faible délai de lecture', sipeed: 'Oui', rigel: 'Oui' },
+      {
+        feature: 'Clavier, souris relative et absolue, stylet, écran tactile',
+        sipeed: 'Oui',
+        rigel: 'Oui'
+      },
+      {
+        feature: 'Lecteur USB virtuel',
+        sipeed: 'Une image à la fois',
+        rigel: 'Jusqu’à 4 à la fois (1 + 3)'
+      },
+      { feature: 'Micro et son de l’ordinateur', sipeed: 'Oui', rigel: 'Oui' },
+      {
+        feature: 'Accès à distance (Tailscale, ZeroTier, NetBird, frp, Cloudflare Tunnel)',
+        sipeed: 'Oui',
+        rigel: 'Oui'
+      },
+      {
+        feature: 'Serveur MCP pour l’IA, Memory Fabric, Screen Timelapse',
+        sipeed: 'Oui',
+        rigel: 'Oui, avec plus d’outils IA'
+      },
+      { feature: 'Catalogue d’apps', sipeed: 'Sipeed', rigel: 'Sipeed et Rigel' },
+      { feature: 'Interface tactile', sipeed: 'Sipeed', rigel: 'Rigel, retour à Sipeed possible' },
+      { feature: 'Nom de l’appareil branché', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Lire le texte de l’écran (NPU)', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Macros, scénarios, guetteurs d’écran', sipeed: 'Non', rigel: 'Oui' },
+      {
+        feature: 'Pilote d’installation (touches de démarrage, lecteurs, attente d’un texte)',
+        sipeed: 'Non',
+        rigel: 'Oui'
+      },
+      { feature: 'Panneau de qualité de connexion', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Clavier et souris Bluetooth', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Webcam USB depuis le navigateur', sipeed: 'Non', rigel: 'Oui' },
+      {
+        feature: 'Enregistrement de l’écran en temps réel',
+        sipeed: 'Accéléré seulement',
+        rigel: 'Oui'
+      },
+      { feature: 'Correction des couleurs', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Mises à jour à l’essai avec retour automatique', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Rapports de test d’apps par l’IA', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Flotte de KVM qui se parlent', sipeed: 'Non', rigel: 'Oui' },
+      {
+        feature: 'Lien avec le Mac (presse-papiers, fichiers, surveillance, tâches)',
+        sipeed: 'Non',
+        rigel: 'Oui'
+      },
+      {
+        feature: 'Dispositions clavier pour Coller et la frappe de l’IA',
+        sipeed: 'Non',
+        rigel: 'Oui'
+      },
+      { feature: 'Journal d’activité gardé 3 jours', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Guide des réglages', sipeed: 'Non', rigel: 'Oui' }
     ]
   },
   {
@@ -276,7 +597,7 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Texte',
-        text: 'Tracez un cadre sur l’image pour lire son texte, puis Copier, Taper sur l’ordinateur, Surveiller ce texte ou Surveiller cette zone.',
+        text: 'Tracez un cadre sur l’image pour lire son texte, puis Copier, Taper sur l’ordinateur, Surveiller ce texte, Surveiller cette zone, ou le taper sur l’ordinateur d’un autre KVM de la flotte.',
         rigel: true
       },
       {
@@ -288,6 +609,18 @@ const fr: GuideSection[] = [
         title: 'Macros',
         text: 'Joue une de vos macros ; le bouton du bas ouvre Réglages, Automatisations.',
         rigel: true
+      },
+      {
+        title: 'Enregistrer',
+        text: 'Enregistre l’image reçue par ce navigateur ; un point rouge et la durée pendant l’enregistrement. Arrêter télécharge la vidéo.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Couleurs',
+        text: 'Plage (pleine, ou limitée affichée en pleine) et matrice de couleurs (BT.601 ou BT.709 confondus). Gardé par ce navigateur.',
+        rigel: true,
+        beta: true
       },
       {
         title: 'Clavier',
@@ -331,7 +664,35 @@ const fr: GuideSection[] = [
         text: 'Wi-Fi, date et heure, SSH, mDNS, mouse jiggler, Finger Robot, capture HDMI, appareils virtuels, redémarrage (Sipeed).'
       },
       { title: 'IA', text: 'Serveur MCP, Memory Fabric et Screen Timelapse (Sipeed).' },
-      { title: 'Automatisations', text: 'Macros, guetteurs d’écran et scénarios.', rigel: true },
+      {
+        title: 'Automatisations',
+        text: 'Macros, guetteurs d’écran (avec une action : macro ici ou sur un autre KVM, scénario) et scénarios (avec les étapes du pilote d’installation tap, hold et drive).',
+        rigel: true
+      },
+      {
+        title: 'Rapports de test',
+        text: 'Rapports écrits par l’IA quand elle teste une app par le KVM : étapes, attendu et constaté, captures, verdict.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Lecteurs USB et webcam',
+        text: 'Nombre de lecteurs en plus (0 à 3), l’image de chacun, éjecter ; webcam USB activée ou non et envoi de la caméra de ce navigateur.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Bluetooth',
+        text: 'Clavier et souris Bluetooth activés ou non, appairage, destination du clavier et de la souris (câble USB ou Bluetooth), appareils appairés.',
+        rigel: true,
+        beta: true
+      },
+      {
+        title: 'Flotte de KVM',
+        text: 'Nom de ce KVM, clé de flotte (créer, copier, coller), autres KVM avec une vignette de leur écran et un texte à taper chez eux.',
+        rigel: true,
+        beta: true
+      },
       {
         title: 'Apps',
         text: 'Catalogues Rigel et Sipeed, recherche, installation, mise à jour, services en arrière-plan.',
@@ -343,7 +704,7 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Mise à jour',
-        text: 'Versions de Rigel, mise à jour hors ligne, vérification de signature, sauvegarde des réglages.'
+        text: 'Versions de Rigel, mise à jour hors ligne, vérification de signature, sauvegarde des réglages, état de la mise à jour à l’essai.'
       },
       {
         title: 'Appareils',
@@ -370,9 +731,57 @@ const fr: GuideSection[] = [
         text: 'Mot de passe, double authentification, actions protégées (Sipeed).'
       }
     ]
+  },
+  {
+    id: 'apps',
+    title: 'Les apps Rigel, une par une',
+    intro:
+      'À installer depuis Réglages, Apps (catalogue Rigel). Chacune affiche une page sur l’écran tactile du KVM ; la plupart donnent aussi des outils à l’IA. Celles qui se servent du Mac demandent le lien Mac.',
+    items: [
+      {
+        title: 'Macros',
+        text: 'Vos macros de Réglages, Automatisations en boutons sur l’écran tactile du KVM, six par page ; un appui en joue une sur l’ordinateur, BIOS compris. Six raccourcis macOS tant que vous n’avez pas enregistré les vôtres.'
+      },
+      {
+        title: 'Dépannage',
+        text: 'Pour un Mac lent ou en panne. Outils IA : bilan de santé (version de macOS, durée de fonctionnement, disque, mémoire, batterie, chauffe), processus les plus lourds, erreurs récentes du journal système, rapports de plantage et de panique.'
+      },
+      {
+        title: 'Diagnostic',
+        text: 'Le contrôle du KVM sur son écran tactile : réseau, box, DNS, Internet, entrée HDMI, lien USB, ordinateur branché, stockage, une ligne chacun. Aussi un outil IA.'
+      },
+      {
+        title: 'Fichiers Mac',
+        text: 'Parcourir les dossiers, lire les fichiers texte et chercher par nom (Spotlight) sur le Mac, depuis une page web ou par l’IA. Lecture seule.'
+      },
+      {
+        title: 'QR Code',
+        text: 'Affiche un QR code sur l’écran du KVM à scanner avec un téléphone : un texte envoyé par l’IA (lien, mot de passe Wi-Fi, code) ou le presse-papiers du Mac.'
+      },
+      {
+        title: 'Recettes',
+        text: 'Suites nommées de commandes Mac que l’IA peut lister et lancer (mises à jour disponibles, état de la sauvegarde, réseau) ; une commande en échec arrête la recette. Ajoutez les vôtres dans les réglages de l’app.'
+      },
+      {
+        title: 'Trousseau',
+        text: 'Permet à l’IA de vérifier si le trousseau du Mac a une entrée pour un service, et de lire un mot de passe seulement après un appui sur Autoriser à l’écran du KVM, dans les 30 secondes.'
+      }
+    ]
   }
 ];
 
 export function guideContent(language: string): GuideSection[] {
   return language.startsWith('fr') ? fr : en;
+}
+
+// Badge des fonctions pas encore vérifiées sur le boîtier.
+export function betaLabel(language: string): string {
+  return language.startsWith('fr') ? 'En test' : 'Being tested';
+}
+
+// En-têtes du comparatif.
+export function compareHeaders(language: string): [string, string, string] {
+  return language.startsWith('fr')
+    ? ['Fonction', 'Sipeed 0.2.7', 'Rigel']
+    : ['Feature', 'Sipeed 0.2.7', 'Rigel'];
 }

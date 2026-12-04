@@ -407,6 +407,120 @@ export function createRigelHandlers(origin: string) {
       })
     ),
     http.post(`${origin}/api/rigel/backup`, () => ok({ restored: ['screen', 'macros'] })),
+    // Bloc 075 (04/12) : états plausibles pour les captures de la maquette.
+    http.get(`${origin}/api/rigel/bluetooth`, () =>
+      ok({
+        present: true,
+        enabled: true,
+        ready: true,
+        pairing: false,
+        pairing_end: 0,
+        address: '9C:B8:B4:12:34:56',
+        connected: '3C:22:FB:AA:01:02',
+        output: 'bluetooth',
+        paired: ['3C:22:FB:AA:01:02']
+      })
+    ),
+    http.post(`${origin}/api/rigel/bluetooth`, () => ok(null)),
+    http.post(`${origin}/api/rigel/bluetooth/pair`, () => ok(null)),
+    http.post(`${origin}/api/rigel/bluetooth/forget`, () => ok(null)),
+    http.get(`${origin}/api/rigel/drives`, () =>
+      ok({
+        available: true,
+        count: 2,
+        active: 2,
+        main: 'ubuntu-24.04-desktop-amd64.iso',
+        drives: [
+          { index: 1, file: 'drivers.img', cdrom: false, read_only: true, present: true },
+          { index: 2, file: '', cdrom: false, read_only: false, present: true }
+        ],
+        images: ['drivers.img', 'ubuntu-24.04-desktop-amd64.iso', 'win11.iso'],
+        restart_needed: false
+      })
+    ),
+    http.post(`${origin}/api/rigel/drives/count`, () => ok(null)),
+    http.post(`${origin}/api/rigel/drives/insert`, () => ok(null)),
+    http.get(`${origin}/api/rigel/webcam`, () =>
+      ok({ available: true, enabled: true, streaming: false, frames: 0 })
+    ),
+    http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
+    http.get(`${origin}/api/rigel/update-trial`, () =>
+      ok({
+        installed: '0.2.7-rigel.38',
+        confirmed: '0.2.7-rigel.38',
+        on_trial: false,
+        previous_cached: true,
+        cached_versions: ['0.2.7-rigel.37', '0.2.7-rigel.38']
+      })
+    ),
+    http.get(`${origin}/api/rigel/reports`, () =>
+      ok({
+        reports: [
+          {
+            id: '20261204-151200',
+            title: 'NabuKey dictation',
+            target: 'iPhone 17 Pro Max, NabuKey 1.4',
+            started: Date.UTC(2026, 11, 4, 15, 12),
+            ended: Date.UTC(2026, 11, 4, 15, 19),
+            verdict: 'fail',
+            steps: null
+          }
+        ]
+      })
+    ),
+    http.get(`${origin}/api/rigel/reports/:id`, () =>
+      ok({
+        id: '20261204-151200',
+        title: 'NabuKey dictation',
+        target: 'iPhone 17 Pro Max, NabuKey 1.4',
+        goal: 'Dictate a sentence in Notes and check the text.',
+        started: Date.UTC(2026, 11, 4, 15, 12),
+        ended: Date.UTC(2026, 11, 4, 15, 19),
+        verdict: 'fail',
+        summary: 'Dictation stops after 2 s.',
+        steps: [
+          {
+            n: 1,
+            at: Date.UTC(2026, 11, 4, 15, 13),
+            action: 'Open Notes and tap the mic key',
+            expected: 'Recording starts',
+            observed: 'Red dot shown',
+            result: 'pass',
+            screenshot: false
+          },
+          {
+            n: 2,
+            at: Date.UTC(2026, 11, 4, 15, 14),
+            action: 'Speak for 10 seconds',
+            expected: 'The whole sentence is written',
+            observed: 'Recording stops after 2 s',
+            result: 'fail',
+            screenshot: false
+          }
+        ]
+      })
+    ),
+    http.delete(`${origin}/api/rigel/reports/:id`, () => ok(null)),
+    http.get(`${origin}/api/rigel/fleet`, () =>
+      ok({
+        key_set: true,
+        name: 'Bureau',
+        peers: [
+          {
+            id: 'a1b2c3d4e5f6',
+            name: 'Salon',
+            address: '192.168.1.21:443',
+            fingerprint: '',
+            computer: 'iMac (macOS)',
+            version: '0.2.7-rigel.38',
+            online: true
+          }
+        ]
+      })
+    ),
+    http.get(`${origin}/api/rigel/fleet/key`, () => ok({ key: 'ab'.repeat(32) })),
+    http.post(`${origin}/api/rigel/fleet/key`, () => ok(null)),
+
     http.get(`${origin}/api/rigel/upstream`, () =>
       ok({
         base: '0.2.7',

@@ -80,6 +80,13 @@ const allowedSameAsEnglish = new Set([
   // 04/12 : mots repris tels quels dans ces langues (Jitter, Bitrate en
   // allemand, danois, néerlandais... ; Macros en français et en espagnol ;
   // Text en allemand et en tchèque ; Stop en danois).
+  // Bloc 075 (04/12) : « Bluetooth » est un nom propre ; « Webcam » est le mot
+  // courant en français, allemand, italien, néerlandais, danois, indonésien et
+  // vietnamien ; « KVMs » en allemand ; « Drive » en indonésien.
+  'settings.rigelKvm.btTitle',
+  'settings.rigelKvm.webcamTitle',
+  'settings.rigelKvm.fleetKvms',
+  'settings.rigelKvm.drivesN',
   'settings.rigelKvm.statsJitter',
   'settings.rigelKvm.statsBitrate',
   'settings.rigelKvm.macros',

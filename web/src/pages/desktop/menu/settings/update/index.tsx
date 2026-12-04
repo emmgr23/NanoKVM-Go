@@ -37,6 +37,7 @@ import {
 import { Preview } from './preview.tsx';
 import { UpdateServer } from './server.tsx';
 import { SignatureVerification } from './signature-verification.tsx';
+import { Trial } from './trial.tsx';
 import { Updating } from './updating.tsx';
 
 type UpdateProps = {
@@ -828,6 +829,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         {t('settings.rigelKvm.backupTitle')}
       </div>
       <Backup />
+      <Trial />
       <Divider className="opacity-50" />
 
       <div className="flex min-h-[400px] flex-col justify-between">

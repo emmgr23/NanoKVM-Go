@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import {
   BadgeInfoIcon,
+  BluetoothIcon,
   BookOpenIcon,
   BotIcon,
   CalendarClockIcon,
   CircleArrowUpIcon,
+  ClipboardCheckIcon,
   LaptopIcon,
   MonitorIcon,
   MonitorSmartphoneIcon,
@@ -13,8 +15,10 @@ import {
   PackageIcon,
   PaletteIcon,
   ScrollTextIcon,
+  ServerIcon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
+  UsbIcon,
   UserRoundIcon,
   WorkflowIcon
 } from 'lucide-react';
@@ -34,6 +38,10 @@ const icons: Record<string, typeof MonitorIcon> = {
   watch: CalendarClockIcon,
   automations: WorkflowIcon,
   guide: BookOpenIcon,
+  bluetooth: BluetoothIcon,
+  usb: UsbIcon,
+  fleet: ServerIcon,
+  reports: ClipboardCheckIcon,
   device: SmartphoneIcon,
   ai: BotIcon,
   apps: PackageIcon,

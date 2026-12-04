@@ -1,0 +1,10 @@
+[Unit]
+Description=Rigel update trial (rolls back an update that never starts)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /opt/scripts/rigel-essai.sh
+
+[Install]
+WantedBy=multi-user.target

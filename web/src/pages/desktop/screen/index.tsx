@@ -1,8 +1,9 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from 'react';
 import { Flex, Result } from 'antd';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
+import { applyColorSettings, loadColorSettings } from '@/lib/rigel-colors.ts';
 import { isMockedDevelopment } from '@/lib/runtime-mode.ts';
 import { isWebrtcMode, isWebrtcSupported } from '@/lib/video.ts';
 import { videoModeAtom } from '@/jotai/screen.ts';
@@ -25,6 +26,9 @@ function getMockedScreen() {
 }
 
 export const Screen = () => {
+  // Couleurs justes (F6) : réglage gardé par ce navigateur, posé dès l'affichage,
+  // même quand le menu est masqué.
+  useEffect(() => applyColorSettings(loadColorSettings()), []);
   const { t } = useTranslation();
   const videoMode = useAtomValue(videoModeAtom);
   const webrtcSupported = isWebrtcSupported();

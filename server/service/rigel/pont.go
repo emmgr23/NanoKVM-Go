@@ -48,6 +48,8 @@ type Pont struct {
 	CaptureZone func(ctx context.Context, z Zone) (jpeg []byte, ox, oy int, err error)
 	Taper       func(texte string) error
 	Touches     func(touches []string) error
+	// Maintenir : touches enfoncées pendant d (Option au démarrage d'un Mac).
+	Maintenir func(touches []string, d time.Duration) error
 	// Souris relative, en points (réveil, taches.go).
 	Souris func(dx, dy int) error
 	// Clic gauche absolu, position en fractions de l'écran (scénarios).

@@ -9,6 +9,9 @@
 //   wait_text Terminé [x y w h] [délai ms]
 //   wait_text_gone Chargement [x y w h] [délai ms]
 //   macro identifiant
+//   tap F12 8000            touche répétée toutes les 200 ms pendant 8 s
+//   hold AltLeft 5000       touche maintenue 5 s (30 s au plus)
+//   drive 1 ubuntu.iso      image dans le lecteur supplémentaire 1 ; « drive 1 » l'éjecte
 //
 // Une zone est faite de quatre fractions de l'image (0 à 1). Les lignes
 // vides et celles qui commencent par # sont ignorées. Sans module externe :
@@ -24,6 +27,7 @@ export type Step = {
   ms?: number;
   zone?: Zone;
   macro?: string;
+  drive?: number;
 };
 
 const waits = new Set(['wait_change', 'wait_stable', 'wait_text', 'wait_text_gone']);
@@ -92,6 +96,26 @@ export function parseScenario(source: string): { steps: Step[]; error?: string }
         if (args.length !== 1) return fail('macro id');
         steps.push({ type, macro: args[0] });
         break;
+      case 'tap':
+      case 'hold': {
+        const ms = Number(args[1]);
+        if (
+          args.length !== 2 ||
+          !Number.isInteger(ms) ||
+          ms <= 0 ||
+          (type === 'hold' && ms > 30000)
+        )
+          return fail(`${type} Key ms`);
+        steps.push({ type, keys: args[0].split('+').filter(Boolean), ms });
+        break;
+      }
+      case 'drive': {
+        const n = Number(args[0]);
+        if (!Number.isInteger(n) || n < 1 || n > 3) return fail('drive 1-3 [image]');
+        const image = args.slice(1).join(' ');
+        steps.push(image ? { type, drive: n, text: image } : { type, drive: n });
+        break;
+      }
       default: {
         if (!waits.has(type)) return fail(`unknown step "${type}"`);
         const { rest, zone, ms } = trailingNumbers(args);
@@ -130,6 +154,11 @@ export function formatScenario(steps: Step[]): string {
           return `wait ${s.ms ?? 0}`;
         case 'macro':
           return `macro ${s.macro ?? ''}`;
+        case 'tap':
+        case 'hold':
+          return `${s.type} ${(s.keys ?? []).join('+')} ${s.ms ?? 0}`;
+        case 'drive':
+          return `drive ${s.drive ?? 1}${s.text ? ` ${s.text}` : ''}`;
         default: {
           const text = s.text ? ` ${s.text}` : '';
           const ms = s.ms ? ` ${s.ms}` : '';

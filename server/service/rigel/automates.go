@@ -65,7 +65,7 @@ type Macro struct {
 }
 
 type Etape struct {
-	Type    string   `json:"type"` // keys, text, click, wait, wait_change, wait_stable, wait_text, wait_text_gone, macro
+	Type    string   `json:"type"` // keys, text, click, wait, wait_change, wait_stable, wait_text, wait_text_gone, macro, tap, hold, drive
 	Touches []string `json:"keys,omitempty"`
 	Texte   string   `json:"text,omitempty"`
 	X       float64  `json:"x,omitempty"`
@@ -73,6 +73,7 @@ type Etape struct {
 	Ms      int      `json:"ms,omitempty"`
 	Zone    Zone     `json:"zone,omitempty"`
 	Macro   string   `json:"macro,omitempty"`
+	Lecteur int      `json:"drive,omitempty"` // drive : lecteur 1 à 3 (lecteurs.go)
 }
 
 type Scenario struct {
@@ -90,6 +91,12 @@ type Guetteur struct {
 	Periode int    `json:"period_s,omitempty"`
 	Repos   int    `json:"cooldown_s,omitempty"`
 	Actif   bool   `json:"enabled"`
+	// Action en plus de l'alerte (04/12) : jouer une macro, ici ou sur un
+	// autre KVM de la flotte (Pair = identifiant du pair), ou lancer un
+	// scénario de ce KVM.
+	Macro    string `json:"macro,omitempty"`
+	Pair     string `json:"peer,omitempty"`
+	Scenario string `json:"scenario,omitempty"`
 }
 
 func valideID(id string) bool {
@@ -142,7 +149,13 @@ func ValiderMacros(l []Macro) error {
 }
 
 var typesEtape = map[string]bool{"keys": true, "text": true, "click": true, "wait": true, "wait_change": true,
-	"wait_stable": true, "wait_text": true, "wait_text_gone": true, "macro": true}
+	"wait_stable": true, "wait_text": true, "wait_text_gone": true, "macro": true,
+	// Pilote d'installation (A6, 04/12) : touche répétée au démarrage (menu de
+	// démarrage F12, Échap, Suppr), touche maintenue (Option d'un Mac),
+	// image mise dans un lecteur supplémentaire.
+	"tap": true, "hold": true, "drive": true}
+
+const maintienMaxMs = 30000 // Option d'un Mac : quelques secondes suffisent, 30 s couvre un démarrage lent
 
 func ValiderScenarios(l []Scenario) error {
 	if len(l) > scenariosMax {
@@ -181,6 +194,14 @@ func ValiderScenarios(l []Scenario) error {
 				if !valideID(e.Macro) {
 					return fmt.Errorf("scenario %s step %d: macro missing", s.ID, i+1)
 				}
+			case "tap", "hold":
+				if len(e.Touches) == 0 || e.Ms <= 0 || (e.Type == "hold" && e.Ms > maintienMaxMs) {
+					return fmt.Errorf("scenario %s step %d: %s key and duration (hold: 30000 ms at most)", s.ID, i+1, e.Type)
+				}
+			case "drive":
+				if e.Lecteur < 1 || e.Lecteur > MaxLecteurs {
+					return fmt.Errorf("scenario %s step %d: drive 1 to 3", s.ID, i+1)
+				}
 			}
 		}
 	}
@@ -207,6 +228,14 @@ func ValiderGuetteurs(l []Guetteur) error {
 		}
 		if g.Periode < 0 || g.Periode > 3600 || g.Repos < 0 || g.Repos > 86400 {
 			return fmt.Errorf("watcher %s: period up to 3600 s, cooldown up to 86400 s", g.ID)
+		}
+		for _, v := range []string{g.Macro, g.Pair, g.Scenario} {
+			if v != "" && !valideID(v) {
+				return fmt.Errorf("watcher %s: bad action", g.ID)
+			}
+		}
+		if g.Pair != "" && g.Macro == "" {
+			return fmt.Errorf("watcher %s: a peer needs a macro", g.ID)
 		}
 	}
 	return nil
@@ -256,8 +285,10 @@ func ecrireListe[T any](chemin string, l []T) error {
 
 // Automates : macros, scénarios et guetteurs du boîtier.
 type Automates struct {
-	Pont    *Pont
-	Alertes *Alertes
+	Pont     *Pont
+	Alertes  *Alertes
+	Lecteurs *Lecteurs // étape drive ; nil : refusée
+	Flotte   *Flotte   // macro d'un guetteur jouée sur un autre KVM
 	// Tests : remplacent la lecture du texte et l'attente.
 	lireTexte func(ctx context.Context, z Zone) (string, error)
 	dormir    func(ctx context.Context, d time.Duration) error
@@ -393,6 +424,31 @@ func (a *Automates) jouerEtape(ctx context.Context, e Etape) error {
 		return a.Pont.Cliquer(e.X, e.Y)
 	case "wait":
 		return a.attendre(ctx, time.Duration(e.Ms)*time.Millisecond)
+	case "tap":
+		// Une frappe toutes les 200 ms : assez pour qu'un BIOS qui ne lit le
+		// clavier qu'un instant la voie, sans remplir son tampon.
+		fin := time.Now().Add(time.Duration(e.Ms) * time.Millisecond)
+		for time.Now().Before(fin) {
+			if err := a.Pont.Touches(e.Touches); err != nil {
+				return err
+			}
+			if err := a.attendre(ctx, 200*time.Millisecond); err != nil {
+				return err
+			}
+		}
+		return nil
+	case "hold":
+		if a.Pont.Maintenir == nil {
+			return errors.New("keyboard unavailable")
+		}
+		return a.Pont.Maintenir(e.Touches, time.Duration(e.Ms)*time.Millisecond)
+	case "drive":
+		if a.Lecteurs == nil {
+			return errors.New("extra drives unavailable")
+		}
+		cdrom := strings.HasSuffix(strings.ToLower(e.Texte), ".iso")
+		_, err := a.Lecteurs.Inserer(e.Lecteur, e.Texte, cdrom, cdrom)
+		return err
 	case "macro":
 		m, ok := trouverMacro(e.Macro)
 		if !ok {
@@ -593,6 +649,7 @@ func (a *Automates) TourGuetteurs(ctx context.Context, maintenant time.Time) {
 			if a.Alertes != nil {
 				a.Alertes.Lever("guetteur", "info", msg, "", "guetteur")
 			}
+			a.agir(ctx, g)
 		}
 	}
 	a.mu.Lock()
@@ -602,6 +659,38 @@ func (a *Automates) TourGuetteurs(ctx context.Context, maintenant time.Time) {
 		}
 	}
 	a.mu.Unlock()
+}
+
+// agir : action du guetteur après son alerte ; une erreur est notée au
+// journal, jamais bloquante pour les autres guetteurs.
+func (a *Automates) agir(ctx context.Context, g Guetteur) {
+	noter := func(err error) {
+		if err != nil {
+			DefaultActivite.Noter("guetteur", "warn", fmt.Sprintf("watcher %q action failed: %s", g.Nom, err))
+		}
+	}
+	if g.Macro != "" {
+		if g.Pair != "" {
+			if a.Flotte == nil {
+				noter(errors.New("fleet unavailable"))
+			} else {
+				noter(a.Flotte.JouerMacroPair(ctx, g.Pair, g.Macro))
+			}
+		} else if m, ok := trouverMacro(g.Macro); ok {
+			go func() { noter(a.JouerMacro(context.Background(), m)) }()
+		} else {
+			noter(fmt.Errorf("macro %s not found", g.Macro))
+		}
+	}
+	if g.Scenario != "" {
+		for _, s := range lireListe[Scenario](FichierScenarios) {
+			if s.ID == g.Scenario {
+				noter(a.Lancer(s))
+				return
+			}
+		}
+		noter(fmt.Errorf("scenario %s not found", g.Scenario))
+	}
 }
 
 // Boucle : une fois par seconde, sonde les guetteurs dus.
@@ -646,7 +735,7 @@ func listeHandlers[T any](chemin string, valider func([]T) error) (gin.HandlerFu
 }
 
 // Routes : GET et PUT pour chaque liste, lancement et état.
-func (a *Automates) Routes(api *gin.RouterGroup) {
+func (a *Automates) Routes(api gin.IRoutes) {
 	lm, em := listeHandlers[Macro](FichierMacros, ValiderMacros)
 	api.GET("/macros", lm)
 	api.PUT("/macros", em)
@@ -768,4 +857,13 @@ func (a *Automates) OutilsIA() []OutilNatif {
 			},
 		},
 	}
+}
+
+// JouerMacroID : macro enregistrée jouée par son identifiant (flotte).
+func (a *Automates) JouerMacroID(ctx context.Context, id string) error {
+	m, ok := trouverMacro(id)
+	if !ok {
+		return fmt.Errorf("macro %s not found", id)
+	}
+	return a.JouerMacro(ctx, m)
 }

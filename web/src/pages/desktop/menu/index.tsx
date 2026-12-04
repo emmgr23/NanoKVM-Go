@@ -34,7 +34,7 @@ import { Collapse, Expand } from './operations';
 import { PictureInPicture } from './picture-in-picture';
 import { Portal } from './portal';
 import { Preview } from './preview';
-import { ConnectionStatsToggle, Macros, ScreenText } from './rigel-tools';
+import { Colors, ConnectionStatsToggle, Macros, Recorder, ScreenText } from './rigel-tools';
 import { Screen } from './screen';
 import { Script } from './script';
 import { Settings } from './settings';
@@ -308,6 +308,8 @@ export const Menu = () => {
           <Portal key="portal" tooltipPlacement={tooltipPlacement} />
           <ScreenText key="screen-text" />
           <ConnectionStatsToggle key="connection-stats" />
+          <Recorder key="recorder" />
+          <Colors key="colors" />
           {isEnabled('pictureInPicture') && (
             <PictureInPicture key="picture-in-picture" tooltipPlacement={tooltipPlacement} />
           )}

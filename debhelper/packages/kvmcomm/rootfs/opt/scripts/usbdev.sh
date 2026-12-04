@@ -352,6 +352,116 @@ configure_hid2() {
     ln -s functions/hid.GS2 configs/c.1
 }
 
+rigel_extra_luns() {
+    # Rigel (04/12) : jusqu'à 3 lecteurs en plus (lun.1 à lun.3) dans la même
+    # fonction de stockage, sans point d'accès USB supplémentaire. Lu dans
+    # /boot/rigel.luns ; support de chaque lecteur dans /boot/rigel.lunN,
+    # options rigel.lunN.cdrom et rigel.lunN.ro. Une erreur ici ne bloque
+    # jamais le reste de l'USB.
+    local func_dir="$1"
+    local count i lun backing
+    [ -e /boot/rigel.luns ] || return 0
+    count=$(cat /boot/rigel.luns 2>/dev/null)
+    case "$count" in
+        1|2|3) ;;
+        *) return 0 ;;
+    esac
+    for i in $(seq 1 "$count"); do
+        lun="${func_dir}/lun.${i}"
+        mkdir "$lun" 2>/dev/null || continue
+        echo 1 > "$lun/removable" 2>/dev/null || true
+        if [ -e "/boot/rigel.lun${i}.cdrom" ]; then
+            echo 1 > "$lun/cdrom" 2>/dev/null || true
+            echo 1 > "$lun/ro" 2>/dev/null || true
+        elif [ -e "/boot/rigel.lun${i}.ro" ]; then
+            echo 1 > "$lun/ro" 2>/dev/null || true
+        fi
+        if [ -s "/boot/rigel.lun${i}" ]; then
+            backing=$(cat "/boot/rigel.lun${i}")
+            case "$backing" in
+                /data/*) [ -f "$backing" ] && echo "$backing" > "$lun/file" 2>/dev/null || true ;;
+            esac
+        fi
+    done
+}
+
+rigel_remove_extra_luns() {
+    local func_dir="$1"
+    local lun
+    for lun in "$func_dir"/lun.[1-9]; do
+        [ -d "$lun" ] || continue
+        echo "" > "$lun/file" 2>/dev/null || true
+        rmdir "$lun" 2>/dev/null || true
+    done
+}
+
+rigel_uvc_start() {
+    # Rigel (04/12) : webcam UVC (la caméra du navigateur vue comme une webcam
+    # USB par l'ordinateur), seulement si /boot/rigel.uvc existe. MJPEG
+    # 1280x720 et 640x480 à 30 i/s. Points d'accès en entrée : 7 au plus sur
+    # ce contrôleur (relevé par Kuroneko) ; la webcam en prend 2. En cas de
+    # refus, la raison va dans /run/rigel-uvc.state et le reste de l'USB
+    # démarre comme d'habitude.
+    local f=functions/uvc.usb0
+    local entrees=3 frame
+    rm -f /run/rigel-uvc.state
+    [ -e /boot/rigel.uvc ] || return 0
+    [ -d functions/mass_storage.disk0 ] || [ -d functions/mass_storage.disk1 ] && entrees=$((entrees + 1))
+    [ -d functions/rndis.usb0 ] && entrees=$((entrees + 2))
+    [ -d functions/ncm.usb0 ] && entrees=$((entrees + 2))
+    [ -d functions/acm.usb0 ] && entrees=$((entrees + 2))
+    [ -d functions/uac2.usb0 ] && entrees=$((entrees + 1))
+    if [ $((entrees + 2)) -gt 7 ]; then
+        echo "not enough USB endpoints ($entrees of 7 in use, webcam needs 2): turn off USB network, serial or audio" > /run/rigel-uvc.state
+        return 0
+    fi
+    if ! mkdir "$f" 2>/dev/null; then
+        echo "this kernel has no USB webcam function (uvc)" > /run/rigel-uvc.state
+        return 0
+    fi
+    mkdir -p "$f/streaming/mjpeg/m"
+    for frame in 1280x720 640x480; do
+        local w=${frame%x*} h=${frame#*x}
+        mkdir -p "$f/streaming/mjpeg/m/$frame"
+        echo "$w" > "$f/streaming/mjpeg/m/$frame/wWidth"
+        echo "$h" > "$f/streaming/mjpeg/m/$frame/wHeight"
+        echo 333333 > "$f/streaming/mjpeg/m/$frame/dwDefaultFrameInterval"
+        echo 333333 > "$f/streaming/mjpeg/m/$frame/dwFrameInterval"
+        echo $((w * h * 2)) > "$f/streaming/mjpeg/m/$frame/dwMaxVideoFrameBufferSize"
+        echo $((w * h * 16)) > "$f/streaming/mjpeg/m/$frame/dwMinBitRate"
+        echo $((w * h * 16 * 30)) > "$f/streaming/mjpeg/m/$frame/dwMaxBitRate"
+    done
+    mkdir -p "$f/streaming/header/h"
+    ln -s "$f/streaming/mjpeg/m" "$f/streaming/header/h/m"
+    ln -s "$f/streaming/header/h" "$f/streaming/class/fs/h"
+    ln -s "$f/streaming/header/h" "$f/streaming/class/hs/h"
+    [ -d "$f/streaming/class/ss" ] && ln -s "$f/streaming/header/h" "$f/streaming/class/ss/h"
+    mkdir -p "$f/control/header/h"
+    ln -s "$f/control/header/h" "$f/control/class/fs/h"
+    [ -d "$f/control/class/ss" ] && ln -s "$f/control/header/h" "$f/control/class/ss/h"
+    echo 1024 > "$f/streaming_maxpacket" 2>/dev/null || true
+    echo 3 > "$f/streaming_maxburst" 2>/dev/null || true
+    if ! ln -s "$f" configs/c.1/; then
+        echo "the webcam function could not be added" > /run/rigel-uvc.state
+        rigel_uvc_stop "$PWD"
+    fi
+}
+
+rigel_uvc_stop() {
+    local g="$1"
+    local f="$g/functions/uvc.usb0"
+    [ -d "$f" ] || return 0
+    rm -f "$g/configs/c.1/uvc.usb0"
+    rm -f "$f/control/class/fs/h" "$f/control/class/ss/h"
+    rmdir "$f/control/header/h" 2>/dev/null
+    rm -f "$f/streaming/class/fs/h" "$f/streaming/class/hs/h" "$f/streaming/class/ss/h"
+    rm -f "$f/streaming/header/h/m"
+    rmdir "$f/streaming/header/h" 2>/dev/null
+    rmdir "$f/streaming/mjpeg/m/"* 2>/dev/null
+    rmdir "$f/streaming/mjpeg/m" 2>/dev/null
+    rmdir "$f" 2>/dev/null || true
+}
+
 hid_start() {
     local storage_ready=1
     if ! prepare_storage; then
@@ -500,6 +610,7 @@ hid_start() {
             echo 1 > functions/mass_storage.disk0/lun.0/ro
             echo 0 > functions/mass_storage.disk0/lun.0/cdrom
         fi
+        rigel_extra_luns functions/mass_storage.disk0
     fi
 
     if [ "$storage_ready" = 1 ] && [ ! -e /boot/usb.disk0 ] && [ -e /boot/usb.disk1 ] && [ -e /exfat.img ]; then
@@ -522,6 +633,7 @@ hid_start() {
         fi
 
         echo /exfat.img > functions/mass_storage.disk1/lun.0/file || return 1
+        rigel_extra_luns functions/mass_storage.disk1
     fi
 
     if [ -e /boot/usb.uac2 ]; then
@@ -546,6 +658,8 @@ hid_start() {
         fi
         ln -s functions/uac2.usb0 configs/c.1/
     fi
+
+    rigel_uvc_start
 
     ls /sys/class/udc/ | cat > UDC
 
@@ -687,6 +801,7 @@ hid_stop() {
         rm -vf "$GADGET_PATH/configs/c.1/"Loopback.0
         rm -vf "$GADGET_PATH/configs/c.1/acm.usb0"
         rm -vf "$GADGET_PATH/configs/c.1/"uac2.usb0
+        rm -vf "$GADGET_PATH/configs/c.1/"uvc.usb0
         rm -vf "$GADGET_PATH/os_desc/c.1"
 
         rmdir "$GADGET_PATH/configs/c.1/strings/0x409"
@@ -699,9 +814,12 @@ hid_stop() {
         rmdir "$GADGET_PATH/configs/c.2"
     fi
 
+    rigel_uvc_stop "$GADGET_PATH"
+
     for func in hid.GS0 hid.GS1 hid.GS2 acm.usb0 rndis.usb0 ncm.usb0 mass_storage.disk0 mass_storage.disk1 Loopback.0 SourceSink.0 uac2.usb0; do
         if [ -d "$GADGET_PATH/functions/$func" ]; then
             if [ "$func" = "mass_storage.disk0" ] || [ "$func" = "mass_storage.disk1" ]; then
+                rigel_remove_extra_luns "$GADGET_PATH/functions/$func"
                 echo "" > "$GADGET_PATH/functions/$func/lun.0/file" || return 1
             fi
             rmdir "$GADGET_PATH/functions/$func"

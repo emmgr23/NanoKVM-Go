@@ -18,6 +18,10 @@ export const settingTabIDs = [
   'watch',
   'automations',
   'guide',
+  'bluetooth',
+  'usb',
+  'fleet',
+  'reports',
   'journal',
   'account'
 ] as const;

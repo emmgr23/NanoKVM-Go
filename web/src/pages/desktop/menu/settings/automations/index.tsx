@@ -74,6 +74,14 @@ export const Automations = () => {
   const [watchersDirty, setWatchersDirty] = useState(false);
   const [run, setRun] = useState<ScenarioRun>(null);
   const [states, setStates] = useState<Record<string, WatcherState>>({});
+  // Autres KVM de la flotte : un guetteur peut jouer une macro chez eux.
+  const [peers, setPeers] = useState<api.FleetPeer[]>([]);
+  useEffect(() => {
+    api
+      .getFleet()
+      .then((rsp: any) => rsp?.code === 0 && setPeers(rsp.data.peers ?? []))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     api
@@ -393,6 +401,40 @@ export const Automations = () => {
                     }}
                   />
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="shrink-0 text-[12.5px] text-neutral-400">{k('then')}</span>
+                  <Select
+                    allowClear
+                    className="w-44"
+                    placeholder={k('actMacro')}
+                    value={w.macro || undefined}
+                    options={macros
+                      .filter((m) => m.id)
+                      .map((m) => ({ value: m.id, label: m.name }))}
+                    onChange={(v) => editWatcher(i, { macro: v ?? '', peer: v ? w.peer : '' })}
+                  />
+                  {w.macro && peers.length > 0 && (
+                    <Select
+                      className="w-40"
+                      value={w.peer || ''}
+                      options={[
+                        { value: '', label: k('fleetThis') },
+                        ...peers.map((p) => ({ value: p.id, label: p.name || p.address }))
+                      ]}
+                      onChange={(v) => editWatcher(i, { peer: v })}
+                    />
+                  )}
+                  <Select
+                    allowClear
+                    className="w-44"
+                    placeholder={k('actScenario')}
+                    value={w.scenario || undefined}
+                    options={scenarios
+                      .filter((s) => s.id)
+                      .map((s) => ({ value: s.id, label: s.name }))}
+                    onChange={(v) => editWatcher(i, { scenario: v ?? '' })}
+                  />
+                </div>
                 {st && (
                   <div
                     className={clsx(
@@ -426,6 +468,7 @@ export const Automations = () => {
       <Section title={k('scenarios')}>
         <div className="flex flex-col gap-2">
           <div className="text-[12.5px] leading-relaxed text-neutral-400">{k('scenarioHelp')}</div>
+          <div className="text-[12.5px] leading-relaxed text-neutral-400">{k('scenarioHelp2')}</div>
           {run && (
             <div
               className={clsx(

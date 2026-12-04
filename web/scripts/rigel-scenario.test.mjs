@@ -37,7 +37,12 @@ macro ctrl-alt-del`;
     { type: 'wait', ms: 1500 },
     { type: 'wait_change' },
     { type: 'wait_stable', zone: { x: 0, y: 0, w: 1, h: 0.5 }, ms: 20000 },
-    { type: 'wait_text', text: 'Build Succeeded', zone: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }, ms: 60000 },
+    {
+      type: 'wait_text',
+      text: 'Build Succeeded',
+      zone: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
+      ms: 60000
+    },
     { type: 'wait_text_gone', text: 'Chargement' },
     { type: 'macro', macro: 'ctrl-alt-del' }
   ]);
@@ -64,4 +69,20 @@ test('macro shortcuts and ids', () => {
   assert.equal(formatCombos([['MetaLeft', 'KeyQ'], ['Enter']]), 'MetaLeft+KeyQ, Enter');
   assert.equal(slugId('Écran de démarrage !', []), 'ecran-de-demarrage');
   assert.equal(slugId('Test', ['test', 'test-2']), 'test-3');
+});
+
+test('parses the install autopilot steps (tap, hold, drive)', () => {
+  const src = 'tap F12 8000\nhold AltLeft 5000\ndrive 1 ubuntu 24.04.iso\ndrive 2';
+  const { steps, error } = parseScenario(src);
+  assert.equal(error, undefined);
+  assert.deepEqual(plain(steps), [
+    { type: 'tap', keys: ['F12'], ms: 8000 },
+    { type: 'hold', keys: ['AltLeft'], ms: 5000 },
+    { type: 'drive', drive: 1, text: 'ubuntu 24.04.iso' },
+    { type: 'drive', drive: 2 }
+  ]);
+  assert.equal(formatScenario(steps), src);
+  assert.match(parseScenario('hold AltLeft 60000').error, /^1: hold/);
+  assert.match(parseScenario('drive 4 x.iso').error, /^1: drive/);
+  assert.match(parseScenario('tap F12').error, /^1: tap/);
 });

@@ -226,7 +226,11 @@ func (h *Hid) writeKeyboardReportNoLock(data []byte) error {
 	if len(data) != 8 {
 		return errors.New("invalid keyboard report length")
 	}
-	if err := h.writeNoLock(&h.g0, HID0, data); err != nil {
+	if r := redirectionActive(); r != nil {
+		if err := r.Clavier(data); err != nil {
+			return err
+		}
+	} else if err := h.writeNoLock(&h.g0, HID0, data); err != nil {
 		return err
 	}
 	pushHIDKeyboardState(data)
@@ -237,7 +241,11 @@ func (h *Hid) WriteRelativeMouseReport(data []byte) error {
 	if len(data) != 4 {
 		return errors.New("invalid relative mouse report length")
 	}
-	if err := h.write(&h.g1, HID1, data, &h.mouseMutex); err != nil {
+	if r := redirectionActive(); r != nil {
+		if err := r.Relatif(data); err != nil {
+			return err
+		}
+	} else if err := h.write(&h.g1, HID1, data, &h.mouseMutex); err != nil {
 		return err
 	}
 	pushHIDMouseState(data)
@@ -256,7 +264,11 @@ func (h *Hid) WriteAbsoluteMouseReport(data []byte) error {
 	}
 	h.mouseMutex.Lock()
 	defer h.mouseMutex.Unlock()
-	if err := h.writeNoLock(&h.g2, HID2, data); err != nil {
+	if r := redirectionActive(); r != nil {
+		if err := r.Absolu(data); err != nil {
+			return err
+		}
+	} else if err := h.writeNoLock(&h.g2, HID2, data); err != nil {
 		return err
 	}
 	h.storeAbsolutePointerPosition(data)

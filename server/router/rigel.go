@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/disposition"
 	"NanoKVM-Server/service/extensions/tailscale"
+	"NanoKVM-Server/service/hid"
 	"NanoKVM-Server/service/inputrouter"
 	"NanoKVM-Server/service/rigel"
 
@@ -235,6 +237,38 @@ func rigelRouter(r *gin.Engine) {
 	amont := rigel.NouvelAmont(applis.Pont.Alertes)
 	api.GET("/upstream", amont.Handler)
 	go amont.Boucle(context.Background())
+	// Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, mises à
+	// jour à l'essai, rapports de test, flotte de KVM.
+	noterBloc := func(source string) func(string) {
+		return func(m string) { rigel.NoterJournal(rigel.DefaultDir, source, "info", m) }
+	}
+	bt := rigel.NouveauBluetooth(noterBloc("bluetooth"))
+	bt.Routes(api)
+	hid.RigelRediriger(bt)
+	go bt.Demarrer()
+	lecteurs := &rigel.Lecteurs{RedemarrerUSB: redemarrerUSB}
+	lecteurs.Routes(api)
+	automates.Lecteurs = lecteurs
+	api.GET("/update-trial", rigel.HandlerEssai)
+	go rigel.ConfirmerVersion(context.Background(), noterBloc("maj"))
+	rapports := rigel.NouveauxRapports(applis.Pont.Capture)
+	rapports.Routes(api)
+	flotte := rigel.NouvelleFlotte(applis.Pont)
+	flotte.Version = application.CurrentVersion
+	flotte.Ordi = rigel.NomOrdinateur
+	flotte.Signal = func() string {
+		e := common.GetScreen()
+		if e.Width == 0 {
+			return ""
+		}
+		return fmt.Sprintf("%dx%d", e.Width, e.Height)
+	}
+	flotte.JouerMacro = automates.JouerMacroID
+	flotte.Routes(api)
+	// Requêtes des autres KVM : signées par la clé de flotte, sans jeton.
+	r.Any("/api/rigel-fleet/*chemin", gin.WrapH(flotte))
+	automates.Flotte = flotte
+	brancherWebcam(api)
 	// API v2 pour KVM Remote (W2) : ce que ce boîtier sait faire, pour que
 	// l'app n'ait plus à le deviner. Version 1 du contrat.
 	r.Group("/api/v2").Use(middleware.CheckToken()).GET("/capabilities", func(c *gin.Context) {
@@ -256,7 +290,8 @@ func rigelRouter(r *gin.Engine) {
 				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup",
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
-				"diagnostic", "status", "backup"},
+				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",
+				"mcp_test_reports", "fleet", "mcp_fleet", "webcam"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
@@ -265,6 +300,8 @@ func rigelRouter(r *gin.Engine) {
 				"screen": "/api/rigel/screen", "tasks": "/api/rigel/tasks", "wake": "/api/rigel/wake",
 				"screen_text": "/api/rigel/screen-text", "macros": "/api/rigel/macros",
 				"scenarios": "/api/rigel/scenarios", "watchers": "/api/rigel/watchers", "upstream": "/api/rigel/upstream",
+				"bluetooth": "/api/rigel/bluetooth", "drives": "/api/rigel/drives", "update_trial": "/api/rigel/update-trial",
+				"reports": "/api/rigel/reports", "fleet": "/api/rigel/fleet",
 			},
 		})
 	})
@@ -296,6 +333,8 @@ func rigelRouter(r *gin.Engine) {
 		return int(ecran.Width), int(ecran.Height), ecran.RealFPS
 	}, nil)
 	natifs := append(applis.IA.Outils(), automates.OutilsIA()...)
+	natifs = append(natifs, rapports.OutilsIA()...)
+	natifs = append(natifs, flotte.OutilsIA()...)
 	ai.RigelAppTools = func() []ai.RigelAppTool {
 		var out []ai.RigelAppTool
 		for _, o := range natifs {
@@ -343,6 +382,9 @@ func branchePontApplis(p *rigel.Pont) {
 	p.Touches = func(touches []string) error {
 		return remote.PressKeys(touches, 50*time.Millisecond)
 	}
+	p.Maintenir = func(touches []string, d time.Duration) error {
+		return remote.PressKeys(touches, d)
+	}
 	p.Souris = remote.MoveRelative
 	// Zone découpée par kvm_vin (x, y, w, h en pixels de la source), qualité
 	// 92 : au-dessus de 80, les lettres fines restent nettes pour la lecture
@@ -368,4 +410,33 @@ func branchePontApplis(p *rigel.Pont) {
 	p.Cliquer = func(x, y float64) error {
 		return remote.TouchAbsoluteButton(x, y, "left", 60*time.Millisecond)
 	}
+}
+
+// redemarrerUSB : relance le gadget USB avec les verrous de Sipeed (même
+// suite que le changement de mode HID de service/hid/status.go), pour que
+// les lecteurs supplémentaires apparaissent. Refusé en mode HID seul, que
+// le script quitterait.
+func redemarrerUSB() error {
+	if _, err := os.Stat(hid.HidOnlyFlag); err == nil {
+		return errors.New("USB is in HID-only mode: switch back to normal mode first")
+	}
+	hid.LockUsbGadgetMutation()
+	defer hid.UnlockUsbGadgetMutation()
+	h := hid.GetHid()
+	if err := h.ResetInputRouting("Rigel extra drives"); err != nil {
+		log.Warnf("failed to release routed input before USB restart: %s", err)
+	}
+	h.Lock()
+	h.CloseNoLock()
+	defer func() {
+		h.OpenNoLock()
+		h.Unlock()
+	}()
+	if out, err := exec.Command("bash", hid.USBScript, "restart").CombinedOutput(); err != nil {
+		return fmt.Errorf("USB restart failed: %s", strings.TrimSpace(string(out)))
+	}
+	// 3 s, comme Sipeed après un changement de mode : l'ordinateur doit
+	// revoir le clavier avant la prochaine frappe.
+	time.Sleep(3 * time.Second)
+	return nil
 }

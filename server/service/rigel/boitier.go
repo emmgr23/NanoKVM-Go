@@ -470,7 +470,7 @@ func ecrireFichierDossier(chemin string, b []byte) error {
 }
 
 // RoutesBoitier : diagnostic, état, sauvegarde.
-func RoutesBoitier(api *gin.RouterGroup) {
+func RoutesBoitier(api gin.IRoutes) {
 	api.GET("/diagnostic", func(c *gin.Context) {
 		var rsp proto.Response
 		rsp.OkRspWithData(c, Diagnostic(c.Request.Context()))

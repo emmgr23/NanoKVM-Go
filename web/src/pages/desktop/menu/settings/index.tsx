@@ -5,12 +5,14 @@ import { useAtom, useSetAtom, useStore } from 'jotai';
 import {
   ArrowLeftIcon,
   BadgeInfoIcon,
+  BluetoothIcon,
   BookOpenIcon,
   BotIcon,
   CalendarClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CircleArrowUpIcon,
+  ClipboardCheckIcon,
   LaptopIcon,
   MonitorIcon,
   MonitorSmartphoneIcon,
@@ -18,9 +20,11 @@ import {
   PackageIcon,
   PaletteIcon,
   ScrollTextIcon,
+  ServerIcon,
   SettingsIcon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
+  UsbIcon,
   UserRoundIcon,
   WorkflowIcon,
   XIcon
@@ -51,15 +55,19 @@ import { AI } from './ai';
 import { Appearance } from './appearance';
 import { Apps } from './apps';
 import { Automations } from './automations';
+import { Bluetooth } from './bluetooth';
 import { Device } from './device';
 import { Devices } from './devices';
+import { Fleet } from './fleet';
 import { Guide } from './guide';
 import { Journal } from './journal';
 import { KvmScreen } from './kvm-screen';
 import { Mac } from './mac';
 import { RemoteNetwork } from './remote-network';
+import { Reports } from './reports';
 import { Screen } from './screen';
 import { Update } from './update';
+import { Usb } from './usb';
 import { Watch } from './watch';
 
 const mobileIconButtonClass =
@@ -143,6 +151,18 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       component: <Automations />
     },
     { id: 'guide', icon: <BookOpenIcon size={22} strokeWidth={1.6} />, component: <Guide /> },
+    {
+      id: 'bluetooth',
+      icon: <BluetoothIcon size={22} strokeWidth={1.6} />,
+      component: <Bluetooth />
+    },
+    { id: 'usb', icon: <UsbIcon size={22} strokeWidth={1.6} />, component: <Usb /> },
+    { id: 'fleet', icon: <ServerIcon size={22} strokeWidth={1.6} />, component: <Fleet /> },
+    {
+      id: 'reports',
+      icon: <ClipboardCheckIcon size={22} strokeWidth={1.6} />,
+      component: <Reports />
+    },
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
@@ -235,9 +255,12 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     id: 'general' | 'connection' | 'tools' | 'system';
     ids: SettingTab[];
   }> = [
-    { id: 'general', ids: ['guide', 'about', 'appearance', 'screen', 'kvmScreen', 'device'] },
-    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch'] },
-    { id: 'tools', ids: ['ai', 'automations', 'apps'] },
+    {
+      id: 'general',
+      ids: ['guide', 'about', 'appearance', 'screen', 'kvmScreen', 'device', 'usb', 'bluetooth']
+    },
+    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch', 'fleet'] },
+    { id: 'tools', ids: ['ai', 'automations', 'reports', 'apps'] },
     { id: 'system', ids: ['update', 'journal', 'account'] }
   ];
   const placed = new Set(groupOrder.flatMap((g) => g.ids));
@@ -330,7 +353,9 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                 activeTab.id === 'journal' ||
                 activeTab.id === 'apps' ||
                 activeTab.id === 'automations' ||
-                activeTab.id === 'guide'
+                activeTab.id === 'guide' ||
+                activeTab.id === 'fleet' ||
+                activeTab.id === 'reports'
               }
             >
               {activeTab.component}

@@ -126,6 +126,10 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         watch: { title: rigelKvmMessages(language).watchTitle },
         automations: { title: rigelKvmMessages(language).autoTitle },
         guide: { title: rigelKvmMessages(language).guideTitle },
+        bluetooth: { title: rigelKvmMessages(language).btTitle },
+        usb: { title: rigelKvmMessages(language).usbTitle },
+        fleet: { title: rigelKvmMessages(language).fleetTitle },
+        reports: { title: rigelKvmMessages(language).reportsTitle },
         appearance: {
           ...asTranslationObject(settings.appearance),
           theme: themeMessages(language)
