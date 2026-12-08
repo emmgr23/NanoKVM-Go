@@ -219,7 +219,27 @@ export type RigelKvmMessages = Record<
   | 'then'
   | 'actMacro'
   | 'actScenario'
-  | 'scenarioHelp2',
+  | 'scenarioHelp2'
+  | 'barMore'
+  | 'barInBar'
+  | 'barAllTools'
+  | 'barPin'
+  | 'barUnpin'
+  | 'barOrderHint'
+  | 'barEmpty'
+  | 'barReset'
+  | 'barGDisplay'
+  | 'barGMedia'
+  | 'barGInput'
+  | 'barGTools'
+  | 'barGAuto'
+  | 'barGSystem'
+  | 'toolPip'
+  | 'toolRobot'
+  | 'toolTimelapse'
+  | 'barShow'
+  | 'drivesNeedMain'
+  | 'webcamNoKernel',
   string
 >;
 
@@ -460,7 +480,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Play a macro',
     actScenario: 'Run a scenario',
     scenarioHelp2:
-      'Install autopilot: tap F12 8000 (key repeated for 8 s at power on), hold AltLeft 5000 (key held 5 s), drive 1 ubuntu.iso (image in extra drive 1).'
+      'Install autopilot: tap F12 8000 (key repeated for 8 s at power on), hold AltLeft 5000 (key held 5 s), drive 1 ubuntu.iso (image in extra drive 1).',
+    barMore: 'More tools',
+    barInBar: 'In the bar',
+    barAllTools: 'All tools',
+    barPin: 'Add to the bar',
+    barUnpin: 'Remove from the bar',
+    barOrderHint: 'Drag a button to move it. Saved on the KVM, the same on every device.',
+    barEmpty: 'Nothing in the bar. Add tools from the list below.',
+    barReset: 'Default buttons',
+    barGDisplay: 'Screen',
+    barGMedia: 'Sound',
+    barGInput: 'Keyboard and mouse',
+    barGTools: 'Files and tools',
+    barGAuto: 'Automation',
+    barGSystem: 'System',
+    toolPip: 'Picture in picture',
+    toolRobot: 'Finger robot',
+    toolTimelapse: 'Screen timelapse',
+    barShow: 'Show the bar',
+    drivesNeedMain:
+      'Mount an image in the Storage menu first (hard drive button in the bar): the extra drives are added to it.',
+    webcamNoKernel: "This KVM's system has no USB webcam function, so the webcam cannot work on it."
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -699,7 +740,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Jouer une macro',
     actScenario: 'Lancer un scénario',
     scenarioHelp2:
-      "Pilote d'installation : tap F12 8000 (touche répétée 8 s à l'allumage), hold AltLeft 5000 (touche maintenue 5 s), drive 1 ubuntu.iso (image dans le lecteur supplémentaire 1)."
+      "Pilote d'installation : tap F12 8000 (touche répétée 8 s à l'allumage), hold AltLeft 5000 (touche maintenue 5 s), drive 1 ubuntu.iso (image dans le lecteur supplémentaire 1).",
+    barMore: "Plus d'outils",
+    barInBar: 'Dans la barre',
+    barAllTools: 'Tous les outils',
+    barPin: 'Ajouter à la barre',
+    barUnpin: 'Retirer de la barre',
+    barOrderHint:
+      'Glissez un bouton pour le déplacer. Gardé sur le KVM, pareil sur tous vos appareils.',
+    barEmpty: 'Rien dans la barre. Ajoutez des outils depuis la liste ci-dessous.',
+    barReset: 'Boutons par défaut',
+    barGDisplay: 'Écran',
+    barGMedia: 'Son',
+    barGInput: 'Clavier et souris',
+    barGTools: 'Fichiers et outils',
+    barGAuto: 'Automatisation',
+    barGSystem: 'Système',
+    toolPip: "Image dans l'image",
+    toolRobot: 'Robot doigt',
+    toolTimelapse: "Timelapse de l'écran",
+    barShow: 'Afficher la barre',
+    drivesNeedMain:
+      "Montez d'abord une image dans le menu Stockage (bouton disque dur de la barre) : les lecteurs en plus s'y ajoutent.",
+    webcamNoKernel:
+      "Le système de ce KVM n'a pas de fonction webcam USB, la webcam ne peut donc pas marcher."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -940,7 +1004,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Reproducir una macro',
     actScenario: 'Ejecutar un escenario',
     scenarioHelp2:
-      'Piloto de instalación: tap F12 8000 (tecla repetida 8 s al encender), hold AltLeft 5000 (tecla mantenida 5 s), drive 1 ubuntu.iso (imagen en la unidad adicional 1).'
+      'Piloto de instalación: tap F12 8000 (tecla repetida 8 s al encender), hold AltLeft 5000 (tecla mantenida 5 s), drive 1 ubuntu.iso (imagen en la unidad adicional 1).',
+    barMore: 'Más herramientas',
+    barInBar: 'En la barra',
+    barAllTools: 'Todas las herramientas',
+    barPin: 'Añadir a la barra',
+    barUnpin: 'Quitar de la barra',
+    barOrderHint:
+      'Arrastra un botón para moverlo. Se guarda en el KVM, igual en todos tus dispositivos.',
+    barEmpty: 'Nada en la barra. Añade herramientas desde la lista de abajo.',
+    barReset: 'Botones por defecto',
+    barGDisplay: 'Pantalla',
+    barGMedia: 'Sonido',
+    barGInput: 'Teclado y ratón',
+    barGTools: 'Archivos y herramientas',
+    barGAuto: 'Automatización',
+    barGSystem: 'Sistema',
+    toolPip: 'Imagen en imagen',
+    toolRobot: 'Robot dedo',
+    toolTimelapse: 'Timelapse de pantalla',
+    barShow: 'Mostrar la barra',
+    drivesNeedMain:
+      'Monta primero una imagen en el menú Almacenamiento (botón de disco duro de la barra): las unidades adicionales se añaden a ella.',
+    webcamNoKernel:
+      'El sistema de este KVM no tiene función de cámara web USB, así que la cámara web no puede funcionar.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1180,7 +1267,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Makro abspielen',
     actScenario: 'Szenario starten',
     scenarioHelp2:
-      'Installationsautopilot: tap F12 8000 (Taste 8 s lang beim Einschalten wiederholt), hold AltLeft 5000 (Taste 5 s gehalten), drive 1 ubuntu.iso (Abbild im zusätzlichen Laufwerk 1).'
+      'Installationsautopilot: tap F12 8000 (Taste 8 s lang beim Einschalten wiederholt), hold AltLeft 5000 (Taste 5 s gehalten), drive 1 ubuntu.iso (Abbild im zusätzlichen Laufwerk 1).',
+    barMore: 'Weitere Werkzeuge',
+    barInBar: 'In der Leiste',
+    barAllTools: 'Alle Werkzeuge',
+    barPin: 'Zur Leiste hinzufügen',
+    barUnpin: 'Aus der Leiste entfernen',
+    barOrderHint:
+      'Ziehe eine Schaltfläche, um sie zu verschieben. Auf dem KVM gespeichert, auf allen Geräten gleich.',
+    barEmpty: 'Nichts in der Leiste. Füge Werkzeuge aus der Liste unten hinzu.',
+    barReset: 'Standardschaltflächen',
+    barGDisplay: 'Bildschirm',
+    barGMedia: 'Ton',
+    barGInput: 'Tastatur und Maus',
+    barGTools: 'Dateien und Werkzeuge',
+    barGAuto: 'Automatisierung',
+    barGSystem: 'System',
+    toolPip: 'Bild im Bild',
+    toolRobot: 'Fingerroboter',
+    toolTimelapse: 'Bildschirm-Zeitraffer',
+    barShow: 'Leiste anzeigen',
+    drivesNeedMain:
+      'Binde zuerst ein Image im Speicher-Menü ein (Festplatten-Schaltfläche der Leiste): die zusätzlichen Laufwerke werden dort angehängt.',
+    webcamNoKernel:
+      'Das System dieses KVM hat keine USB-Webcam-Funktion, die Webcam kann daher nicht funktionieren.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1422,7 +1532,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Esegui una macro',
     actScenario: 'Avvia uno scenario',
     scenarioHelp2:
-      "Pilota d'installazione: tap F12 8000 (tasto ripetuto per 8 s all'accensione), hold AltLeft 5000 (tasto tenuto 5 s), drive 1 ubuntu.iso (immagine nell'unità aggiuntiva 1)."
+      "Pilota d'installazione: tap F12 8000 (tasto ripetuto per 8 s all'accensione), hold AltLeft 5000 (tasto tenuto 5 s), drive 1 ubuntu.iso (immagine nell'unità aggiuntiva 1).",
+    barMore: 'Altri strumenti',
+    barInBar: 'Nella barra',
+    barAllTools: 'Tutti gli strumenti',
+    barPin: 'Aggiungi alla barra',
+    barUnpin: 'Togli dalla barra',
+    barOrderHint:
+      'Trascina un pulsante per spostarlo. Salvato sul KVM, uguale su tutti i dispositivi.',
+    barEmpty: 'Niente nella barra. Aggiungi strumenti dalla lista qui sotto.',
+    barReset: 'Pulsanti predefiniti',
+    barGDisplay: 'Schermo',
+    barGMedia: 'Audio',
+    barGInput: 'Tastiera e mouse',
+    barGTools: 'File e strumenti',
+    barGAuto: 'Automazione',
+    barGSystem: 'Sistema',
+    toolPip: 'Picture in picture',
+    toolRobot: 'Robot dito',
+    toolTimelapse: 'Timelapse dello schermo',
+    barShow: 'Mostra la barra',
+    drivesNeedMain:
+      "Monta prima un'immagine nel menu Archiviazione (pulsante disco della barra): le unità aggiuntive si aggiungono a essa.",
+    webcamNoKernel:
+      'Il sistema di questo KVM non ha la funzione webcam USB, quindi la webcam non può funzionare.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -1662,7 +1795,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Reproduzir uma macro',
     actScenario: 'Executar um cenário',
     scenarioHelp2:
-      'Piloto de instalação: tap F12 8000 (tecla repetida 8 s ao ligar), hold AltLeft 5000 (tecla mantida 5 s), drive 1 ubuntu.iso (imagem na unidade adicional 1).'
+      'Piloto de instalação: tap F12 8000 (tecla repetida 8 s ao ligar), hold AltLeft 5000 (tecla mantida 5 s), drive 1 ubuntu.iso (imagem na unidade adicional 1).',
+    barMore: 'Mais ferramentas',
+    barInBar: 'Na barra',
+    barAllTools: 'Todas as ferramentas',
+    barPin: 'Adicionar à barra',
+    barUnpin: 'Retirar da barra',
+    barOrderHint: 'Arraste um botão para o mover. Guardado no KVM, igual em todos os dispositivos.',
+    barEmpty: 'Nada na barra. Adicione ferramentas a partir da lista abaixo.',
+    barReset: 'Botões predefinidos',
+    barGDisplay: 'Ecrã',
+    barGMedia: 'Som',
+    barGInput: 'Teclado e rato',
+    barGTools: 'Ficheiros e ferramentas',
+    barGAuto: 'Automação',
+    barGSystem: 'Sistema',
+    toolPip: 'Imagem na imagem',
+    toolRobot: 'Robô dedo',
+    toolTimelapse: 'Timelapse do ecrã',
+    barShow: 'Mostrar a barra',
+    drivesNeedMain:
+      'Monte primeiro uma imagem no menu Armazenamento (botão de disco da barra): as unidades extra juntam-se a ela.',
+    webcamNoKernel:
+      'O sistema deste KVM não tem função de webcam USB, por isso a webcam não pode funcionar.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -1902,7 +2057,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Macro afspelen',
     actScenario: 'Scenario starten',
     scenarioHelp2:
-      'Installatie-automaat: tap F12 8000 (toets 8 s herhaald bij het opstarten), hold AltLeft 5000 (toets 5 s ingedrukt), drive 1 ubuntu.iso (image in extra station 1).'
+      'Installatie-automaat: tap F12 8000 (toets 8 s herhaald bij het opstarten), hold AltLeft 5000 (toets 5 s ingedrukt), drive 1 ubuntu.iso (image in extra station 1).',
+    barMore: 'Meer gereedschap',
+    barInBar: 'In de balk',
+    barAllTools: 'Al het gereedschap',
+    barPin: 'Aan de balk toevoegen',
+    barUnpin: 'Uit de balk halen',
+    barOrderHint:
+      'Sleep een knop om hem te verplaatsen. Bewaard op de KVM, op elk apparaat hetzelfde.',
+    barEmpty: 'Niets in de balk. Voeg gereedschap toe uit de lijst hieronder.',
+    barReset: 'Standaardknoppen',
+    barGDisplay: 'Scherm',
+    barGMedia: 'Geluid',
+    barGInput: 'Toetsenbord en muis',
+    barGTools: 'Bestanden en gereedschap',
+    barGAuto: 'Automatisering',
+    barGSystem: 'Systeem',
+    toolPip: 'Beeld in beeld',
+    toolRobot: 'Vingerrobot',
+    toolTimelapse: 'Scherm-timelapse',
+    barShow: 'Balk tonen',
+    drivesNeedMain:
+      'Koppel eerst een image in het menu Opslag (harde-schijfknop in de balk): de extra stations komen erbij.',
+    webcamNoKernel:
+      'Het systeem van deze KVM heeft geen USB-webcamfunctie, dus de webcam kan niet werken.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2140,7 +2318,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Odtwórz makro',
     actScenario: 'Uruchom scenariusz',
     scenarioHelp2:
-      'Autopilot instalacji: tap F12 8000 (klawisz powtarzany 8 s przy włączaniu), hold AltLeft 5000 (klawisz przytrzymany 5 s), drive 1 ubuntu.iso (obraz w dodatkowym napędzie 1).'
+      'Autopilot instalacji: tap F12 8000 (klawisz powtarzany 8 s przy włączaniu), hold AltLeft 5000 (klawisz przytrzymany 5 s), drive 1 ubuntu.iso (obraz w dodatkowym napędzie 1).',
+    barMore: 'Więcej narzędzi',
+    barInBar: 'Na pasku',
+    barAllTools: 'Wszystkie narzędzia',
+    barPin: 'Dodaj do paska',
+    barUnpin: 'Usuń z paska',
+    barOrderHint:
+      'Przeciągnij przycisk, aby go przenieść. Zapisane w KVM, tak samo na każdym urządzeniu.',
+    barEmpty: 'Pasek jest pusty. Dodaj narzędzia z listy poniżej.',
+    barReset: 'Domyślne przyciski',
+    barGDisplay: 'Ekran',
+    barGMedia: 'Dźwięk',
+    barGInput: 'Klawiatura i mysz',
+    barGTools: 'Pliki i narzędzia',
+    barGAuto: 'Automatyzacja',
+    barGSystem: 'System',
+    toolPip: 'Obraz w obrazie',
+    toolRobot: 'Robot palec',
+    toolTimelapse: 'Timelapse ekranu',
+    barShow: 'Pokaż pasek',
+    drivesNeedMain:
+      'Najpierw zamontuj obraz w menu Pamięć (przycisk dysku na pasku): dodatkowe napędy dołączają do niego.',
+    webcamNoKernel: 'System tego KVM nie ma funkcji kamery USB, więc kamera nie może działać.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2378,7 +2578,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Přehrát makro',
     actScenario: 'Spustit scénář',
     scenarioHelp2:
-      'Autopilot instalace: tap F12 8000 (klávesa opakovaná 8 s při zapnutí), hold AltLeft 5000 (klávesa držená 5 s), drive 1 ubuntu.iso (obraz v další jednotce 1).'
+      'Autopilot instalace: tap F12 8000 (klávesa opakovaná 8 s při zapnutí), hold AltLeft 5000 (klávesa držená 5 s), drive 1 ubuntu.iso (obraz v další jednotce 1).',
+    barMore: 'Další nástroje',
+    barInBar: 'V liště',
+    barAllTools: 'Všechny nástroje',
+    barPin: 'Přidat do lišty',
+    barUnpin: 'Odebrat z lišty',
+    barOrderHint: 'Přetažením tlačítko přesunete. Uloženo v KVM, stejné na všech zařízeních.',
+    barEmpty: 'Lišta je prázdná. Přidejte nástroje ze seznamu níže.',
+    barReset: 'Výchozí tlačítka',
+    barGDisplay: 'Obrazovka',
+    barGMedia: 'Zvuk',
+    barGInput: 'Klávesnice a myš',
+    barGTools: 'Soubory a nástroje',
+    barGAuto: 'Automatizace',
+    barGSystem: 'Systém',
+    toolPip: 'Obraz v obraze',
+    toolRobot: 'Robotický prst',
+    toolTimelapse: 'Časosběr obrazovky',
+    barShow: 'Zobrazit lištu',
+    drivesNeedMain:
+      'Nejdřív připojte obraz v nabídce Úložiště (tlačítko disku v liště): další jednotky se připojí k němu.',
+    webcamNoKernel: 'Systém tohoto KVM nemá funkci USB webkamery, webkamera proto nemůže fungovat.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -2617,7 +2838,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Afspil en makro',
     actScenario: 'Kør et scenarie',
     scenarioHelp2:
-      'Installationsautopilot: tap F12 8000 (tast gentaget i 8 s ved opstart), hold AltLeft 5000 (tast holdt i 5 s), drive 1 ubuntu.iso (image i ekstra drev 1).'
+      'Installationsautopilot: tap F12 8000 (tast gentaget i 8 s ved opstart), hold AltLeft 5000 (tast holdt i 5 s), drive 1 ubuntu.iso (image i ekstra drev 1).',
+    barMore: 'Flere værktøjer',
+    barInBar: 'I bjælken',
+    barAllTools: 'Alle værktøjer',
+    barPin: 'Føj til bjælken',
+    barUnpin: 'Fjern fra bjælken',
+    barOrderHint: "Træk en knap for at flytte den. Gemt på KVM'en, ens på alle enheder.",
+    barEmpty: 'Intet i bjælken. Tilføj værktøjer fra listen nedenfor.',
+    barReset: 'Standardknapper',
+    barGDisplay: 'Skærm',
+    barGMedia: 'Lyd',
+    barGInput: 'Tastatur og mus',
+    barGTools: 'Filer og værktøjer',
+    barGAuto: 'Automatisering',
+    barGSystem: 'System',
+    toolPip: 'Billede i billede',
+    toolRobot: 'Fingerrobot',
+    toolTimelapse: 'Skærm-timelapse',
+    barShow: 'Vis bjælken',
+    drivesNeedMain:
+      'Montér først et image i menuen Lager (harddiskknappen i bjælken): de ekstra drev føjes til det.',
+    webcamNoKernel:
+      'Systemet på denne KVM har ingen USB-webcamfunktion, så webcammet kan ikke virke.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -2856,7 +3099,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Makró lejátszása',
     actScenario: 'Forgatókönyv indítása',
     scenarioHelp2:
-      'Telepítési robotpilóta: tap F12 8000 (billentyű 8 mp-ig ismételve bekapcsoláskor), hold AltLeft 5000 (billentyű 5 mp-ig nyomva), drive 1 ubuntu.iso (képfájl az 1. további meghajtóban).'
+      'Telepítési robotpilóta: tap F12 8000 (billentyű 8 mp-ig ismételve bekapcsoláskor), hold AltLeft 5000 (billentyű 5 mp-ig nyomva), drive 1 ubuntu.iso (képfájl az 1. további meghajtóban).',
+    barMore: 'További eszközök',
+    barInBar: 'A sávban',
+    barAllTools: 'Összes eszköz',
+    barPin: 'Hozzáadás a sávhoz',
+    barUnpin: 'Eltávolítás a sávból',
+    barOrderHint: 'Húzz egy gombot az áthelyezéshez. A KVM-en tárolva, minden eszközön ugyanaz.',
+    barEmpty: 'A sáv üres. Adj hozzá eszközöket az alábbi listából.',
+    barReset: 'Alapértelmezett gombok',
+    barGDisplay: 'Képernyő',
+    barGMedia: 'Hang',
+    barGInput: 'Billentyűzet és egér',
+    barGTools: 'Fájlok és eszközök',
+    barGAuto: 'Automatizálás',
+    barGSystem: 'Rendszer',
+    toolPip: 'Kép a képben',
+    toolRobot: 'Ujjrobot',
+    toolTimelapse: 'Képernyő-időzítő felvétel',
+    barShow: 'Sáv megjelenítése',
+    drivesNeedMain:
+      'Előbb csatolj egy lemezképet a Tárolás menüben (merevlemez gomb a sávban): a további meghajtók ehhez kapcsolódnak.',
+    webcamNoKernel:
+      'Ennek a KVM-nek a rendszerében nincs USB-webkamera funkció, így a webkamera nem működhet.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3095,7 +3360,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Putar makro',
     actScenario: 'Jalankan skenario',
     scenarioHelp2:
-      'Autopilot instalasi: tap F12 8000 (tombol diulang 8 dtk saat menyala), hold AltLeft 5000 (tombol ditahan 5 dtk), drive 1 ubuntu.iso (image di drive tambahan 1).'
+      'Autopilot instalasi: tap F12 8000 (tombol diulang 8 dtk saat menyala), hold AltLeft 5000 (tombol ditahan 5 dtk), drive 1 ubuntu.iso (image di drive tambahan 1).',
+    barMore: 'Alat lainnya',
+    barInBar: 'Di bilah',
+    barAllTools: 'Semua alat',
+    barPin: 'Tambahkan ke bilah',
+    barUnpin: 'Hapus dari bilah',
+    barOrderHint: 'Seret tombol untuk memindahkannya. Disimpan di KVM, sama di semua perangkat.',
+    barEmpty: 'Bilah kosong. Tambahkan alat dari daftar di bawah.',
+    barReset: 'Tombol bawaan',
+    barGDisplay: 'Layar',
+    barGMedia: 'Suara',
+    barGInput: 'Keyboard dan mouse',
+    barGTools: 'File dan alat',
+    barGAuto: 'Otomatisasi',
+    barGSystem: 'Sistem',
+    toolPip: 'Gambar dalam gambar',
+    toolRobot: 'Robot jari',
+    toolTimelapse: 'Timelapse layar',
+    barShow: 'Tampilkan bilah',
+    drivesNeedMain:
+      'Pasang dulu sebuah image di menu Penyimpanan (tombol hard disk di bilah): drive tambahan ditambahkan padanya.',
+    webcamNoKernel: 'Sistem KVM ini tidak punya fungsi webcam USB, jadi webcam tidak bisa berjalan.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -3330,7 +3616,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: '매크로 실행',
     actScenario: '시나리오 실행',
     scenarioHelp2:
-      '설치 자동 조종: tap F12 8000 (전원을 켤 때 8초 동안 키 반복), hold AltLeft 5000 (키를 5초 누름), drive 1 ubuntu.iso (추가 드라이브 1에 이미지).'
+      '설치 자동 조종: tap F12 8000 (전원을 켤 때 8초 동안 키 반복), hold AltLeft 5000 (키를 5초 누름), drive 1 ubuntu.iso (추가 드라이브 1에 이미지).',
+    barMore: '도구 더 보기',
+    barInBar: '바에 있음',
+    barAllTools: '모든 도구',
+    barPin: '바에 추가',
+    barUnpin: '바에서 제거',
+    barOrderHint: '버튼을 끌어 옮기세요. KVM에 저장되어 모든 기기에서 같습니다.',
+    barEmpty: '바가 비어 있습니다. 아래 목록에서 도구를 추가하세요.',
+    barReset: '기본 버튼',
+    barGDisplay: '화면',
+    barGMedia: '소리',
+    barGInput: '키보드와 마우스',
+    barGTools: '파일과 도구',
+    barGAuto: '자동화',
+    barGSystem: '시스템',
+    toolPip: '화면 속 화면',
+    toolRobot: '손가락 로봇',
+    toolTimelapse: '화면 타임랩스',
+    barShow: '바 표시',
+    drivesNeedMain:
+      '먼저 저장소 메뉴(바의 하드 디스크 버튼)에서 이미지를 마운트하세요. 추가 드라이브는 거기에 붙습니다.',
+    webcamNoKernel: '이 KVM의 시스템에는 USB 웹캠 기능이 없어 웹캠을 사용할 수 없습니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -3569,7 +3876,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Spill av en makro',
     actScenario: 'Kjør et scenario',
     scenarioHelp2:
-      'Installasjonsautopilot: tap F12 8000 (tast gjentatt i 8 s ved oppstart), hold AltLeft 5000 (tast holdt i 5 s), drive 1 ubuntu.iso (bilde i ekstra stasjon 1).'
+      'Installasjonsautopilot: tap F12 8000 (tast gjentatt i 8 s ved oppstart), hold AltLeft 5000 (tast holdt i 5 s), drive 1 ubuntu.iso (bilde i ekstra stasjon 1).',
+    barMore: 'Flere verktøy',
+    barInBar: 'I linjen',
+    barAllTools: 'Alle verktøy',
+    barPin: 'Legg til i linjen',
+    barUnpin: 'Fjern fra linjen',
+    barOrderHint: 'Dra en knapp for å flytte den. Lagret på KVM-en, likt på alle enheter.',
+    barEmpty: 'Ingenting i linjen. Legg til verktøy fra listen nedenfor.',
+    barReset: 'Standardknapper',
+    barGDisplay: 'Skjerm',
+    barGMedia: 'Lyd',
+    barGInput: 'Tastatur og mus',
+    barGTools: 'Filer og verktøy',
+    barGAuto: 'Automatisering',
+    barGSystem: 'System',
+    toolPip: 'Bilde i bilde',
+    toolRobot: 'Fingerrobot',
+    toolTimelapse: 'Skjerm-timelapse',
+    barShow: 'Vis linjen',
+    drivesNeedMain:
+      'Monter først et bilde i Lagring-menyen (harddiskknappen i linjen): de ekstra stasjonene legges til der.',
+    webcamNoKernel:
+      'Systemet på denne KVM-en har ingen USB-webkamerafunksjon, så webkameraet kan ikke virke.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -3804,7 +4133,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'เล่นมาโคร',
     actScenario: 'เรียกใช้สถานการณ์',
     scenarioHelp2:
-      'ระบบติดตั้งอัตโนมัติ: tap F12 8000 (กดปุ่มซ้ำ 8 วินาทีตอนเปิดเครื่อง), hold AltLeft 5000 (กดปุ่มค้าง 5 วินาที), drive 1 ubuntu.iso (อิมเมจในไดรฟ์เพิ่มเติม 1)'
+      'ระบบติดตั้งอัตโนมัติ: tap F12 8000 (กดปุ่มซ้ำ 8 วินาทีตอนเปิดเครื่อง), hold AltLeft 5000 (กดปุ่มค้าง 5 วินาที), drive 1 ubuntu.iso (อิมเมจในไดรฟ์เพิ่มเติม 1)',
+    barMore: 'เครื่องมือเพิ่มเติม',
+    barInBar: 'ในแถบ',
+    barAllTools: 'เครื่องมือทั้งหมด',
+    barPin: 'เพิ่มลงในแถบ',
+    barUnpin: 'นำออกจากแถบ',
+    barOrderHint: 'ลากปุ่มเพื่อย้าย บันทึกไว้ใน KVM เหมือนกันทุกอุปกรณ์',
+    barEmpty: 'แถบว่างอยู่ เพิ่มเครื่องมือจากรายการด้านล่าง',
+    barReset: 'ปุ่มเริ่มต้น',
+    barGDisplay: 'หน้าจอ',
+    barGMedia: 'เสียง',
+    barGInput: 'คีย์บอร์ดและเมาส์',
+    barGTools: 'ไฟล์และเครื่องมือ',
+    barGAuto: 'อัตโนมัติ',
+    barGSystem: 'ระบบ',
+    toolPip: 'ภาพซ้อนภาพ',
+    toolRobot: 'หุ่นยนต์นิ้ว',
+    toolTimelapse: 'ไทม์แลปส์หน้าจอ',
+    barShow: 'แสดงแถบ',
+    drivesNeedMain:
+      'เมานต์อิมเมจในเมนูที่เก็บข้อมูลก่อน (ปุ่มฮาร์ดดิสก์ในแถบ) ไดรฟ์เพิ่มเติมจะต่อเข้ากับอิมเมจนั้น',
+    webcamNoKernel: 'ระบบของ KVM นี้ไม่มีฟังก์ชันเว็บแคม USB เว็บแคมจึงใช้งานไม่ได้'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4041,7 +4391,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Phát macro',
     actScenario: 'Chạy kịch bản',
     scenarioHelp2:
-      'Lái tự động cài đặt: tap F12 8000 (phím lặp 8 giây khi bật máy), hold AltLeft 5000 (giữ phím 5 giây), drive 1 ubuntu.iso (ảnh trong ổ bổ sung 1).'
+      'Lái tự động cài đặt: tap F12 8000 (phím lặp 8 giây khi bật máy), hold AltLeft 5000 (giữ phím 5 giây), drive 1 ubuntu.iso (ảnh trong ổ bổ sung 1).',
+    barMore: 'Thêm công cụ',
+    barInBar: 'Trên thanh',
+    barAllTools: 'Tất cả công cụ',
+    barPin: 'Thêm vào thanh',
+    barUnpin: 'Bỏ khỏi thanh',
+    barOrderHint: 'Kéo một nút để di chuyển. Lưu trên KVM, giống nhau trên mọi thiết bị.',
+    barEmpty: 'Thanh đang trống. Thêm công cụ từ danh sách bên dưới.',
+    barReset: 'Nút mặc định',
+    barGDisplay: 'Màn hình',
+    barGMedia: 'Âm thanh',
+    barGInput: 'Bàn phím và chuột',
+    barGTools: 'Tệp và công cụ',
+    barGAuto: 'Tự động hóa',
+    barGSystem: 'Hệ thống',
+    toolPip: 'Hình trong hình',
+    toolRobot: 'Robot ngón tay',
+    toolTimelapse: 'Timelapse màn hình',
+    barShow: 'Hiện thanh',
+    drivesNeedMain:
+      'Hãy gắn một image trong menu Lưu trữ trước (nút ổ cứng trên thanh): các ổ thêm sẽ được gắn vào đó.',
+    webcamNoKernel:
+      'Hệ thống của KVM này không có chức năng webcam USB, nên webcam không thể hoạt động.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -4269,7 +4641,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: '播放宏',
     actScenario: '运行场景',
     scenarioHelp2:
-      '安装自动驾驶：tap F12 8000（开机时重复按键 8 秒），hold AltLeft 5000（按住按键 5 秒），drive 1 ubuntu.iso（镜像放入额外驱动器 1）。'
+      '安装自动驾驶：tap F12 8000（开机时重复按键 8 秒），hold AltLeft 5000（按住按键 5 秒），drive 1 ubuntu.iso（镜像放入额外驱动器 1）。',
+    barMore: '更多工具',
+    barInBar: '在工具栏中',
+    barAllTools: '全部工具',
+    barPin: '添加到工具栏',
+    barUnpin: '从工具栏移除',
+    barOrderHint: '拖动按钮可移动位置。保存在 KVM 上，所有设备都相同。',
+    barEmpty: '工具栏为空。从下面的列表添加工具。',
+    barReset: '默认按钮',
+    barGDisplay: '屏幕',
+    barGMedia: '声音',
+    barGInput: '键盘和鼠标',
+    barGTools: '文件和工具',
+    barGAuto: '自动化',
+    barGSystem: '系统',
+    toolPip: '画中画',
+    toolRobot: '手指机器人',
+    toolTimelapse: '屏幕延时摄影',
+    barShow: '显示工具栏',
+    drivesNeedMain:
+      '请先在存储菜单（工具栏中的硬盘按钮）中挂载一个镜像：额外驱动器会附加到它上面。',
+    webcamNoKernel: '此 KVM 的系统没有 USB 摄像头功能，因此摄像头无法使用。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -4498,7 +4891,28 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: '播放巨集',
     actScenario: '執行情境',
     scenarioHelp2:
-      '安裝自動駕駛：tap F12 8000（開機時重複按鍵 8 秒），hold AltLeft 5000（按住按鍵 5 秒），drive 1 ubuntu.iso（映像檔放入額外磁碟機 1）。'
+      '安裝自動駕駛：tap F12 8000（開機時重複按鍵 8 秒），hold AltLeft 5000（按住按鍵 5 秒），drive 1 ubuntu.iso（映像檔放入額外磁碟機 1）。',
+    barMore: '更多工具',
+    barInBar: '在工具列中',
+    barAllTools: '全部工具',
+    barPin: '加入工具列',
+    barUnpin: '從工具列移除',
+    barOrderHint: '拖曳按鈕即可移動位置。儲存在 KVM 上，所有裝置都相同。',
+    barEmpty: '工具列是空的。從下面的清單加入工具。',
+    barReset: '預設按鈕',
+    barGDisplay: '螢幕',
+    barGMedia: '聲音',
+    barGInput: '鍵盤和滑鼠',
+    barGTools: '檔案和工具',
+    barGAuto: '自動化',
+    barGSystem: '系統',
+    toolPip: '子母畫面',
+    toolRobot: '手指機器人',
+    toolTimelapse: '螢幕縮時攝影',
+    barShow: '顯示工具列',
+    drivesNeedMain:
+      '請先在儲存選單（工具列中的硬碟按鈕）中掛載一個映像：額外磁碟機會附加到它上面。',
+    webcamNoKernel: '這台 KVM 的系統沒有 USB 網路攝影機功能，因此網路攝影機無法使用。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -4736,7 +5150,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Воспроизвести макрос',
     actScenario: 'Запустить сценарий',
     scenarioHelp2:
-      'Автопилот установки: tap F12 8000 (клавиша повторяется 8 с при включении), hold AltLeft 5000 (клавиша удерживается 5 с), drive 1 ubuntu.iso (образ в дополнительном накопителе 1).'
+      'Автопилот установки: tap F12 8000 (клавиша повторяется 8 с при включении), hold AltLeft 5000 (клавиша удерживается 5 с), drive 1 ubuntu.iso (образ в дополнительном накопителе 1).',
+    barMore: 'Ещё инструменты',
+    barInBar: 'На панели',
+    barAllTools: 'Все инструменты',
+    barPin: 'Добавить на панель',
+    barUnpin: 'Убрать с панели',
+    barOrderHint:
+      'Перетащите кнопку, чтобы переместить её. Хранится на KVM, одинаково на всех устройствах.',
+    barEmpty: 'Панель пуста. Добавьте инструменты из списка ниже.',
+    barReset: 'Кнопки по умолчанию',
+    barGDisplay: 'Экран',
+    barGMedia: 'Звук',
+    barGInput: 'Клавиатура и мышь',
+    barGTools: 'Файлы и инструменты',
+    barGAuto: 'Автоматизация',
+    barGSystem: 'Система',
+    toolPip: 'Картинка в картинке',
+    toolRobot: 'Робот-палец',
+    toolTimelapse: 'Таймлапс экрана',
+    barShow: 'Показать панель',
+    drivesNeedMain:
+      'Сначала подключите образ в меню Хранилище (кнопка диска на панели): дополнительные диски добавляются к нему.',
+    webcamNoKernel:
+      'В системе этого KVM нет функции USB-веб-камеры, поэтому веб-камера не может работать.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -4975,7 +5412,30 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'Відтворити макрос',
     actScenario: 'Запустити сценарій',
     scenarioHelp2:
-      'Автопілот встановлення: tap F12 8000 (клавіша повторюється 8 с під час увімкнення), hold AltLeft 5000 (клавіша утримується 5 с), drive 1 ubuntu.iso (образ у додатковому накопичувачі 1).'
+      'Автопілот встановлення: tap F12 8000 (клавіша повторюється 8 с під час увімкнення), hold AltLeft 5000 (клавіша утримується 5 с), drive 1 ubuntu.iso (образ у додатковому накопичувачі 1).',
+    barMore: 'Більше інструментів',
+    barInBar: 'На панелі',
+    barAllTools: 'Усі інструменти',
+    barPin: 'Додати на панель',
+    barUnpin: 'Прибрати з панелі',
+    barOrderHint:
+      'Перетягніть кнопку, щоб перемістити її. Зберігається на KVM, однаково на всіх пристроях.',
+    barEmpty: 'Панель порожня. Додайте інструменти зі списку нижче.',
+    barReset: 'Типові кнопки',
+    barGDisplay: 'Екран',
+    barGMedia: 'Звук',
+    barGInput: 'Клавіатура й миша',
+    barGTools: 'Файли та інструменти',
+    barGAuto: 'Автоматизація',
+    barGSystem: 'Система',
+    toolPip: 'Картинка в картинці',
+    toolRobot: 'Робот-палець',
+    toolTimelapse: 'Таймлапс екрана',
+    barShow: 'Показати панель',
+    drivesNeedMain:
+      'Спершу підключіть образ у меню Сховище (кнопка диска на панелі): додаткові диски додаються до нього.',
+    webcamNoKernel:
+      'У системі цього KVM немає функції USB-вебкамери, тож вебкамера не може працювати.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -5215,7 +5675,29 @@ const locales: Record<string, RigelKvmMessages> = {
     actMacro: 'マクロを再生',
     actScenario: 'シナリオを実行',
     scenarioHelp2:
-      'インストール自動操縦: tap F12 8000（電源投入時に 8 秒間キーを連打）、hold AltLeft 5000（キーを 5 秒押し続ける）、drive 1 ubuntu.iso（追加ドライブ 1 にイメージ）。'
+      'インストール自動操縦: tap F12 8000（電源投入時に 8 秒間キーを連打）、hold AltLeft 5000（キーを 5 秒押し続ける）、drive 1 ubuntu.iso（追加ドライブ 1 にイメージ）。',
+    barMore: 'その他のツール',
+    barInBar: 'バーにあるもの',
+    barAllTools: 'すべてのツール',
+    barPin: 'バーに追加',
+    barUnpin: 'バーから外す',
+    barOrderHint: 'ボタンをドラッグして移動します。KVM に保存され、どの端末でも同じです。',
+    barEmpty: 'バーは空です。下の一覧からツールを追加してください。',
+    barReset: '既定のボタン',
+    barGDisplay: '画面',
+    barGMedia: 'サウンド',
+    barGInput: 'キーボードとマウス',
+    barGTools: 'ファイルとツール',
+    barGAuto: '自動化',
+    barGSystem: 'システム',
+    toolPip: 'ピクチャ・イン・ピクチャ',
+    toolRobot: '指ロボット',
+    toolTimelapse: '画面タイムラプス',
+    barShow: 'バーを表示',
+    drivesNeedMain:
+      '先にストレージメニュー（バーのハードディスクボタン）でイメージをマウントしてください。追加ドライブはそこに加わります。',
+    webcamNoKernel:
+      'この KVM のシステムには USB ウェブカメラ機能がないため、ウェブカメラは使えません。'
   }
 };
 

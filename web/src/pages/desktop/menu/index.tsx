@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Divider } from 'antd';
+import { Divider, Tooltip } from 'antd';
 import clsx from 'clsx';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon } from 'lucide-react';
 import Draggable, { DraggableData, DraggableEvent } from 'react-draggable';
 import { useTranslation } from 'react-i18next';
 
@@ -41,6 +41,8 @@ import { Settings } from './settings';
 import { ScreenTimelapse } from './settings/ai/screen-timelapse';
 import { Storage } from './storage';
 import { Terminal } from './terminal';
+import { TOOLS, usePinnedTools, type ToolId } from './toolbar-config.ts';
+import { ToolsPanel } from './toolbar.tsx';
 import { Volume } from './volume';
 import { Wol } from './wol';
 
@@ -102,6 +104,9 @@ export const Menu = () => {
   const [mobileMenuBounds, setMobileMenuBounds] = useState<MenuDragBounds>(initialMobileMenuBounds);
   const [desktopMenuOffset, setDesktopMenuOffset] = useState({ x: 0, y: 0 });
   const [dismissMenuKey, setDismissMenuKey] = useState(0);
+  // Barre de Rigel (08/12) : boutons épinglés et panneau « + ».
+  const { pinned, save: savePinned } = usePinnedTools();
+  const [isToolsOpen, setIsToolsOpen] = useState(false);
 
   const { isMenuExpanded, isMenuHidden, handleHovered, handleMoved, setIsMenuExpanded } =
     useMenuVisibility();
@@ -289,6 +294,123 @@ export const Menu = () => {
       <div key={`group-${key}`} data-menu-group={group} className="contents">
         {children}
       </div>
+    );
+  }
+
+  // Ce que la barre sait afficher, outil par outil : mêmes conditions que la
+  // liste d'avant (réglages du menu, mode vidéo WebRTC, timelapse actif).
+  function isToolAvailable(id: ToolId): boolean {
+    const isWebRTCVideoMode = videoMode === 'h264-webrtc' || videoMode === 'h265-webrtc';
+    switch (id) {
+      case 'volume':
+      case 'microphone':
+        return isEnabled(id) && isWebRTCVideoMode;
+      case 'pictureInPicture':
+      case 'image':
+      case 'script':
+      case 'terminal':
+      case 'wol':
+      case 'power':
+      case 'fullscreen':
+        return isEnabled(id);
+      case 'screenTimelapse':
+        return isScreenTimelapseEnabled && isEnabled('screenTimelapse');
+      default:
+        return true;
+    }
+  }
+
+  function renderTool(id: ToolId, placement: 'bottom' | 'left' | 'right' = 'bottom'): ReactNode {
+    switch (id) {
+      case 'screen':
+        return <Screen />;
+      case 'portal':
+        return <Portal tooltipPlacement={placement} />;
+      case 'screenText':
+        return <ScreenText />;
+      case 'connectionStats':
+        return <ConnectionStatsToggle />;
+      case 'recorder':
+        return <Recorder />;
+      case 'colors':
+        return <Colors />;
+      case 'pictureInPicture':
+        return <PictureInPicture tooltipPlacement={placement} />;
+      case 'volume':
+        return <Volume />;
+      case 'microphone':
+        return <Microphone tooltipPlacement={placement} />;
+      case 'keyboard':
+        return <Keyboard />;
+      case 'mouse':
+        return <Mouse />;
+      case 'macros':
+        return <Macros />;
+      case 'preview':
+        return <Preview />;
+      case 'image':
+        return <Storage />;
+      case 'script':
+        return <Script />;
+      case 'terminal':
+        return <Terminal />;
+      case 'wol':
+        return <Wol />;
+      case 'screenTimelapse':
+        return <ScreenTimelapse variant="menu" tooltipPlacement={placement} />;
+      case 'power':
+        return <FingerRobot />;
+      case 'fullscreen':
+        return <Fullscreen />;
+    }
+  }
+
+  function setToolsOpen(open: boolean) {
+    setIsToolsOpen(open);
+    // Le panneau tient la barre visible, même au toucher où il n'y a pas de
+    // survol pour la retenir.
+    handleHovered(open);
+  }
+
+  function renderDesktopBar(): ReactNode {
+    const shown = pinned.filter(isToolAvailable);
+    const groupOf = (id: ToolId) => TOOLS.find((tool) => tool.id === id)?.group ?? 'tools';
+    return (
+      <>
+        {shown.map((id) =>
+          renderGroup(groupOf(id), <span className="contents">{renderTool(id)}</span>, `pin-${id}`)
+        )}
+        {shown.length > 0 && <Divider type="vertical" />}
+        <Tooltip
+          title={isToolsOpen ? undefined : t('settings.rigelKvm.barMore')}
+          placement="bottom"
+          mouseEnterDelay={0.3}
+        >
+          <ButtonBase
+            aria-label={t('settings.rigelKvm.barMore')}
+            aria-expanded={isToolsOpen}
+            onClick={() => setToolsOpen(!isToolsOpen)}
+            className={clsx(
+              'flex h-[30px] w-[30px] items-center justify-center rounded transition-colors',
+              isToolsOpen
+                ? 'bg-blue-600 text-white'
+                : 'text-neutral-300 hover:bg-neutral-700/80 hover:text-white'
+            )}
+          >
+            <PlusIcon
+              size={18}
+              className={clsx('transition-transform duration-200', isToolsOpen && 'rotate-45')}
+            />
+          </ButtonBase>
+        </Tooltip>
+        {renderGroup(
+          'system',
+          <>
+            <Settings key="settings" tooltipPlacement="bottom" />
+            {isEnabled('collapse') && <Collapse key="collapse" toggleMenu={setIsMenuExpanded} />}
+          </>
+        )}
+      </>
     );
   }
 
@@ -533,7 +655,13 @@ export const Menu = () => {
                   }
                 }}
               >
-                {isTouchLandscapeMenu && <ChevronDownIcon size={16} aria-hidden="true" />}
+                {isTouchLandscapeMenu ? (
+                  <ChevronDownIcon size={16} aria-hidden="true" />
+                ) : (
+                  // 08/12 : barre cachée, une petite poignée reste visible en
+                  // haut pour savoir où la retrouver (avant : zone invisible).
+                  <span className="absolute left-1/2 top-[10px] flex h-[6px] w-14 -translate-x-1/2 rounded-full bg-neutral-500/50 shadow shadow-black/40" />
+                )}
               </ButtonBase>
             )}
 
@@ -558,10 +686,24 @@ export const Menu = () => {
                 <Divider type="vertical" />
 
                 <MobileMenuItemProvider dismissMenuKey={dismissMenuKey}>
-                  {renderMenuItems('desktop')}
+                  {renderDesktopBar()}
                 </MobileMenuItemProvider>
               </div>
             </div>
+
+            {isToolsOpen && isMenuExpanded && !isMenuHidden && (
+              <div className="absolute left-1/2 top-[50px] -translate-x-1/2">
+                <MobileMenuItemProvider dismissMenuKey={dismissMenuKey}>
+                  <ToolsPanel
+                    pinned={pinned}
+                    available={isToolAvailable}
+                    render={(id) => renderTool(id)}
+                    onChange={savePinned}
+                    onClose={() => setToolsOpen(false)}
+                  />
+                </MobileMenuItemProvider>
+              </div>
+            )}
 
             {/* Menubar expand button */}
             {!isMenuExpanded && (

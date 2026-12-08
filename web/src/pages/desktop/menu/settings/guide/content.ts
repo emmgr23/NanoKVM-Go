@@ -106,7 +106,7 @@ const en: GuideSection[] = [
       },
       {
         title: 'USB webcam',
-        text: 'The camera of the browser becomes a USB webcam of the computer (MJPEG, 1280x720 or 640x480). It needs the USB webcam function in the kernel and two free USB endpoints; the page says when one is missing.',
+        text: 'The camera of the browser becomes a USB webcam of the computer (MJPEG, 1280x720 or 640x480). It needs the USB webcam function in the kernel and two free USB endpoints. Measured on 8 December 2026: the NanoKVM Go+ kernel (4.19.125) has no USB webcam function, so the webcam cannot work on it; the page says so.',
         beta: true
       },
       {
@@ -195,7 +195,7 @@ const en: GuideSection[] = [
       },
       { feature: 'Connection quality panel', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Bluetooth keyboard and mouse', sipeed: 'No', rigel: 'Yes' },
-      { feature: 'USB webcam from the browser', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'USB webcam from the browser', sipeed: 'No', rigel: 'Not on the Go+ (no webcam function in its kernel)' },
       { feature: 'Real-time screen recording', sipeed: 'Timelapse only', rigel: 'Yes' },
       { feature: 'Color correction', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Updates on trial with automatic return', sipeed: 'No', rigel: 'Yes' },
@@ -477,7 +477,7 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Webcam USB',
-        text: 'La caméra du navigateur devient une webcam USB de l’ordinateur (MJPEG, 1280x720 ou 640x480). Il faut la fonction webcam USB dans le noyau et deux points d’accès USB libres ; la page dit quand l’un manque.',
+        text: 'La caméra du navigateur devient une webcam USB de l’ordinateur (MJPEG, 1280x720 ou 640x480). Il faut la fonction webcam USB dans le noyau et deux points d’accès USB libres. Mesuré le 8 décembre 2026 : le noyau du NanoKVM Go+ (4.19.125) n’a pas de fonction webcam USB, la webcam ne peut donc pas y marcher ; la page le dit.',
         beta: true
       },
       {
@@ -562,7 +562,7 @@ const fr: GuideSection[] = [
       },
       { feature: 'Panneau de qualité de connexion', sipeed: 'Non', rigel: 'Oui' },
       { feature: 'Clavier et souris Bluetooth', sipeed: 'Non', rigel: 'Oui' },
-      { feature: 'Webcam USB depuis le navigateur', sipeed: 'Non', rigel: 'Oui' },
+      { feature: 'Webcam USB depuis le navigateur', sipeed: 'Non', rigel: 'Pas sur le Go+ (pas de fonction webcam dans son noyau)' },
       {
         feature: 'Enregistrement de l’écran en temps réel',
         sipeed: 'Accéléré seulement',

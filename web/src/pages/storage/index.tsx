@@ -509,7 +509,7 @@ const StorageContent = ({ view, active, headerExtra }: StorageViewProps) => {
       <div
         className={clsx(
           'mx-auto flex min-h-0 flex-col',
-          view === 'files' ? 'h-full w-full max-w-6xl' : 'max-w-xl'
+          view === 'files' ? 'h-full w-full max-w-6xl' : 'w-full max-w-3xl'
         )}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 pb-5">
@@ -679,7 +679,7 @@ const StorageContent = ({ view, active, headerExtra }: StorageViewProps) => {
               </div>
             </div>
 
-            <div className="flex max-h-[55vh] flex-col gap-4 overflow-auto">
+            <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto">
               {isLoading ? (
                 <div className="flex items-center justify-center py-6 text-neutral-400">
                   <LoaderCircleIcon size={18} className="animate-spin" />
@@ -704,106 +704,138 @@ const StorageContent = ({ view, active, headerExtra }: StorageViewProps) => {
     </div>
   );
 
+  // 08/12, refonte demandée par Emm : des boutons avec leur nom, et l'image
+  // montée visible au premier coup d'oeil (fond, filet bleu et pastille
+  // « Monté » avec le mode), au lieu de petites icônes sans texte.
   function renderRows(items: api.MediaItem[]) {
+    const rowButton =
+      'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40';
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {items.map((item) => {
           const key = `${item.type}:${item.rel}`;
           const isBusy = busy === key;
+          const mountBlocked =
+            busy !== '' || state.state === 'image' || (mountAsCdrom && !api.isOpticalImage(item));
+          const mountHint =
+            state.state === 'image'
+              ? t('storage.add.blocked')
+              : mountAsCdrom && !api.isOpticalImage(item)
+                ? t('storage.add.cdromOnlyIso')
+                : undefined;
 
           return (
             <div
               key={key}
-              className="group flex items-center gap-3 rounded-lg border border-solid border-neutral-700 px-3 py-2.5 text-sm transition-colors"
+              className={clsx(
+                'flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-xl border border-solid px-4 py-3 text-sm transition-colors',
+                item.attached
+                  ? 'border-blue-500/50 bg-blue-500/[0.07]'
+                  : 'border-neutral-700/80 bg-white/[0.02] hover:border-neutral-600'
+              )}
             >
               <div
                 className={clsx(
-                  'flex h-9 w-9 shrink-0 items-center justify-center',
-                  item.attached ? 'text-blue-400' : 'text-neutral-300'
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                  item.attached
+                    ? 'bg-blue-500/15 text-blue-300'
+                    : 'bg-white/[0.04] text-neutral-300'
                 )}
               >
-                <MediaIcon item={item} size={17} />
+                <MediaIcon item={item} size={18} />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-neutral-100" title={item.name}>
+              <div className="flex min-w-[140px] flex-1 flex-col gap-0.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-medium text-neutral-100" title={item.name}>
                     {item.type === 'partition' ? t('storage.typePartition') : item.name}
                   </span>
                   {item.attached && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-500/20 px-2 py-0.5 text-[11px] font-medium text-blue-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-blue-300" />
+                      {t('image.mounted')}
+                    </span>
                   )}
                 </div>
-                <span className="text-xs text-neutral-300">
+                <span className="text-xs text-neutral-400">
                   {item.type === 'partition' ? t('storage.volumeLabel') : formatSize(item.size)}
                   {item.fs && item.fs !== 'unknown' ? ` · ${item.fs}` : ''}
+                  {item.attached && item.type === 'image'
+                    ? ` · ${state.cdrom ? t('storage.mountModeCdrom') : t('storage.mountModeDisk')}${
+                        state.readOnly || state.cdrom ? ` · ${t('image.readOnly')}` : ''
+                      }`
+                    : ''}
                 </span>
               </div>
 
-              <div
-                className="flex shrink-0 items-center space-x-1"
-                onClick={(event) => event.stopPropagation()}
-              >
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {item.attached ? (
-                  <Tooltip title={t('storage.eject')}>
-                    <Button
-                      type="default"
-                      size="small"
-                      icon={<UnplugIcon size={14} />}
-                      onClick={() => void eject()}
-                    />
-                  </Tooltip>
-                ) : (
-                  <Tooltip
-                    title={
-                      state.state === 'image'
-                        ? t('storage.add.blocked')
-                        : mountAsCdrom && !api.isOpticalImage(item)
-                          ? t('storage.add.cdromOnlyIso')
-                          : t('storage.mount')
-                    }
+                  <ButtonBase
+                    className={clsx(
+                      rowButton,
+                      'bg-neutral-100 text-neutral-900 enabled:hover:bg-white'
+                    )}
+                    onClick={() => void eject()}
                   >
-                    <Button
-                      type="default"
-                      size="small"
-                      loading={isBusy}
-                      disabled={
-                        busy !== '' ||
-                        state.state === 'image' ||
-                        (mountAsCdrom && !api.isOpticalImage(item))
-                      }
-                      icon={<PlugIcon size={14} />}
-                      onClick={() => void mount(item, mountAsCdrom, { readOnly })}
-                    />
+                    <UnplugIcon size={14} />
+                    {t('storage.eject')}
+                  </ButtonBase>
+                ) : (
+                  <Tooltip title={mountHint}>
+                    <span className="inline-flex">
+                      <ButtonBase
+                        className={clsx(
+                          rowButton,
+                          'bg-blue-600 text-white enabled:hover:bg-blue-500'
+                        )}
+                        disabled={mountBlocked}
+                        onClick={() => void mount(item, mountAsCdrom, { readOnly })}
+                      >
+                        {isBusy ? (
+                          <LoaderCircleIcon size={14} className="animate-spin" />
+                        ) : (
+                          <PlugIcon size={14} />
+                        )}
+                        {t('storage.mount')}
+                      </ButtonBase>
+                    </span>
                   </Tooltip>
                 )}
 
                 {item.type === 'image' && (
                   <>
-                    <Tooltip
-                      title={item.attached ? t('storage.add.blocked') : t('storage.downloadImage')}
-                    >
-                      <Button
-                        type="default"
-                        size="small"
-                        disabled={item.attached}
-                        icon={<DownloadIcon size={14} />}
-                        onClick={() => void downloadImage(item)}
-                      />
+                    <Tooltip title={item.attached ? t('storage.add.blocked') : undefined}>
+                      <span className="inline-flex">
+                        <ButtonBase
+                          className={clsx(
+                            rowButton,
+                            'bg-white/[0.05] text-neutral-200 enabled:hover:bg-white/[0.1]'
+                          )}
+                          disabled={item.attached}
+                          aria-label={t('storage.downloadImage')}
+                          onClick={() => void downloadImage(item)}
+                        >
+                          <DownloadIcon size={14} />
+                          {t('storage.downloadImage')}
+                        </ButtonBase>
+                      </span>
                     </Tooltip>
                     <Tooltip
-                      title={
-                        dataOwned || item.attached ? t('storage.add.blocked') : t('storage.delete')
-                      }
+                      title={dataOwned || item.attached ? t('storage.add.blocked') : undefined}
                     >
-                      <Button
-                        type="default"
-                        size="small"
-                        danger
-                        disabled={!state.localWritable || item.attached}
-                        icon={<Trash2Icon size={14} />}
-                        onClick={() => confirmDelete(item)}
-                      />
+                      <span className="inline-flex">
+                        <ButtonBase
+                          className={clsx(
+                            rowButton,
+                            'bg-transparent text-red-300 enabled:hover:bg-red-500/10'
+                          )}
+                          disabled={!state.localWritable || item.attached}
+                          onClick={() => confirmDelete(item)}
+                        >
+                          <Trash2Icon size={14} />
+                          {t('storage.delete')}
+                        </ButtonBase>
+                      </span>
                     </Tooltip>
                   </>
                 )}

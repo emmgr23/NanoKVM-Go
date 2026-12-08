@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -311,4 +312,103 @@ func (l *Lecteurs) Routes(api gin.IRoutes) {
 		}
 		rsp.OkRspWithData(c, e)
 	})
+}
+
+// SupportPrincipal : l'image que le menu Stockage de Sipeed a mise dans
+// mass_storage.disk0/lun.0, avec ses réglages. usbdev.sh ne la garde nulle
+// part (le serveur de Sipeed l'écrit dans lun.0/file APRÈS le script) : un
+// « usbdev.sh restart » lancé par Rigel la vidait. Mesuré le 08/12 : après le
+// changement du nombre de lecteurs, rigel-a.img montée à 19:57 n'était plus
+// là (« Storage menu drive : Empty »).
+type SupportPrincipal struct {
+	Fichier, CDROM, Lecture string
+	Inquiry, InquiryCDROM   string
+	Produit                 string
+}
+
+// lunPrincipal : dossier de lun.0 de disk0, seulement si disk0 est lié dans
+// la configuration (disk1 est le disque partagé /exfat.img, que le script
+// remet lui même).
+func lunPrincipal() string {
+	if _, err := os.Stat(filepath.Join(RacineGadget, "configs/c.1/mass_storage.disk0")); err != nil {
+		return ""
+	}
+	return filepath.Join(RacineGadget, "functions/mass_storage.disk0/lun.0")
+}
+
+// SauverPrincipal : à appeler juste avant « usbdev.sh restart ». Vide si
+// aucune image n'est montée.
+func SauverPrincipal() SupportPrincipal {
+	lun := lunPrincipal()
+	if lun == "" {
+		return SupportPrincipal{}
+	}
+	s := SupportPrincipal{Fichier: lireFichierTexte(filepath.Join(lun, "file"))}
+	if s.Fichier == "" {
+		return SupportPrincipal{}
+	}
+	s.CDROM = lireFichierTexte(filepath.Join(lun, "cdrom"))
+	s.Lecture = lireFichierTexte(filepath.Join(lun, "ro"))
+	s.Inquiry = lireFichierTexte(filepath.Join(lun, "inquiry_string"))
+	s.InquiryCDROM = lireFichierTexte(filepath.Join(lun, "inquiry_string_cdrom"))
+	s.Produit = lireFichierTexte(filepath.Join(RacineGadget, "strings/0x409/product"))
+	return s
+}
+
+// RemettrePrincipal : après le redémarrage, remet l'image dans le même ordre
+// que Sipeed (service/storage/gadget.go, attachMedium) : cdrom, ro, noms,
+// fichier, puis débranche et rebranche le contrôleur pour que l'ordinateur
+// revoie le disque. Rien à faire si le script a déjà remis un fichier, si
+// disk0 n'est plus lié ou si l'image a disparu de /data.
+func RemettrePrincipal(s SupportPrincipal) error {
+	if s.Fichier == "" {
+		return nil
+	}
+	lun := lunPrincipal()
+	if lun == "" || lireFichierTexte(filepath.Join(lun, "file")) != "" {
+		return nil
+	}
+	if info, err := os.Stat(s.Fichier); err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
+	ecrire := func(nom, v string) error {
+		if v == "" {
+			return nil
+		}
+		return os.WriteFile(filepath.Join(lun, nom), []byte(v), 0o644)
+	}
+	for _, e := range []struct{ nom, v string }{{"cdrom", s.CDROM}, {"ro", s.Lecture}} {
+		if err := ecrire(e.nom, e.v); err != nil {
+			return err
+		}
+	}
+	// Noms : erreurs ignorées comme chez Sipeed (attribut absent sur les
+	// anciens noyaux pour inquiry_string_cdrom).
+	_ = ecrire("inquiry_string", s.Inquiry)
+	if _, err := os.Stat(filepath.Join(lun, "inquiry_string_cdrom")); err == nil {
+		_ = ecrire("inquiry_string_cdrom", s.InquiryCDROM)
+	}
+	if s.Produit != "" {
+		_ = os.WriteFile(filepath.Join(RacineGadget, "strings/0x409/product"), []byte(s.Produit), 0o644)
+	}
+	if err := ecrire("file", s.Fichier); err != nil {
+		return err
+	}
+	return rebrancherUDC()
+}
+
+// rebrancherUDC : comme rebindUDC de Sipeed, contrôleur détaché puis
+// rattaché après 100 ms (même délai que Sipeed).
+var rebrancherUDC = func() error {
+	noms, err := os.ReadDir("/sys/class/udc")
+	if err != nil {
+		return err
+	}
+	if len(noms) == 0 {
+		return errors.New("no USB device controller")
+	}
+	udc := filepath.Join(RacineGadget, "UDC")
+	_ = os.WriteFile(udc, []byte("\n"), 0o644)
+	time.Sleep(100 * time.Millisecond)
+	return os.WriteFile(udc, []byte(noms[0].Name()+"\n"), 0o644)
 }

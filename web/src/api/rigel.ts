@@ -489,6 +489,7 @@ export type WebcamState = {
   available: boolean;
   enabled: boolean;
   reason?: string;
+  unsupported?: boolean;
   streaming: boolean;
   format?: string;
   frames: number;

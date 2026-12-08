@@ -100,6 +100,8 @@ const allowedSameAsEnglishByLanguage = {
   // These storage labels are also native words or established loanwords in
   // the listed languages; identical spelling does not indicate missing copy.
   da: new Set([
+    // « System » et « Picture in picture » s'écrivent ainsi dans cette langue (08/12).
+    'settings.rigelKvm.barGSystem',
     'screen.upload',
     'mouse.inputAdapter.touchpad',
     'script.upload',
@@ -113,6 +115,8 @@ const allowedSameAsEnglishByLanguage = {
     'storage.files.download'
   ]),
   de: new Set([
+    // « System » et « Picture in picture » s'écrivent ainsi dans cette langue (08/12).
+    'settings.rigelKvm.barGSystem',
     'settings.rigelKvm.taskName',
     'mouse.inputAdapter.touchpad',
     'storage.files.sort.name',
@@ -142,6 +146,8 @@ const allowedSameAsEnglishByLanguage = {
     'storage.files.itemCount_one'
   ]),
   it: new Set([
+    // « System » et « Picture in picture » s'écrivent ainsi dans cette langue (08/12).
+    'settings.rigelKvm.toolPip',
     // "Audio" is the correct Italian loanword (l'audio), not untranslated English.
     'onboarding.steps.media.title',
     'volume.title',
@@ -153,7 +159,12 @@ const allowedSameAsEnglishByLanguage = {
     'settings.account.title',
     'settings.account.password'
   ]),
-  nb: new Set(['settings.tailscale.run', 'storage.files.sort.type', 'settings.rigelKvm.homeFull']),
+  nb: new Set([
+    'settings.tailscale.run',
+    'storage.files.sort.type',
+    'settings.rigelKvm.homeFull',
+    'settings.rigelKvm.barGSystem'
+  ]),
   nl: new Set([
     'onboarding.prompt.later',
     'volume.title',
@@ -164,7 +175,11 @@ const allowedSameAsEnglishByLanguage = {
     'storage.files.itemCount_one',
     'storage.files.itemCount_other'
   ]),
-  pl: new Set(['mouse.inputAdapter.touchpad', 'storage.files.folder'])
+  pl: new Set([
+    'mouse.inputAdapter.touchpad',
+    'storage.files.folder',
+    'settings.rigelKvm.barGSystem'
+  ])
 };
 
 function readText(file) {

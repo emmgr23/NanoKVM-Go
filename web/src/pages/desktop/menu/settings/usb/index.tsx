@@ -88,7 +88,8 @@ export const Usb = () => {
             onChange={(n) => void act(api.setDriveCount(n), setD)}
           />
         </Row>
-        {d && !d.available && <Notice>{d.reason ?? k('drivesOff')}</Notice>}
+        {/* 08/12 : le motif anglais du serveur ne disait pas où aller. */}
+        {d && !d.available && <Notice>{k('drivesNeedMain')}</Notice>}
         {d?.available && (
           <Row
             label={
@@ -147,14 +148,33 @@ export const Usb = () => {
       </Section>
 
       <Section title={k('webcamTitle')}>
-        <Row label={k('webcamEnable')} hint={k('webcamHint')}>
-          <Switch
-            checked={!!w?.enabled}
-            loading={busy}
-            onChange={(v) => void act(api.setWebcam(v), setW)}
-          />
-        </Row>
-        {w?.enabled && !w.available && <Notice>{w.reason || k('webcamUnavailable')}</Notice>}
+        {w?.unsupported ? (
+          // 08/12 : le noyau du Go+ n'a pas la fonction webcam, l'interrupteur
+          // laissait croire que c'était un réglage.
+          <>
+            <Notice>{k('webcamNoKernel')}</Notice>
+            {w.enabled && (
+              <Row label={k('webcamEnable')}>
+                <Switch
+                  checked
+                  loading={busy}
+                  onChange={() => void act(api.setWebcam(false), setW)}
+                />
+              </Row>
+            )}
+          </>
+        ) : (
+          <>
+            <Row label={k('webcamEnable')} hint={k('webcamHint')}>
+              <Switch
+                checked={!!w?.enabled}
+                loading={busy}
+                onChange={(v) => void act(api.setWebcam(v), setW)}
+              />
+            </Row>
+            {w?.enabled && !w.available && <Notice>{w.reason || k('webcamUnavailable')}</Notice>}
+          </>
+        )}
         {w?.available && (
           <>
             <Row

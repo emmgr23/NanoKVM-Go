@@ -83,6 +83,10 @@ type EtatWebcam struct {
 	Disponible bool   `json:"available"` // le gadget a la fonction UVC
 	Active     bool   `json:"enabled"`   // demandée (/boot/rigel.uvc)
 	Raison     string `json:"reason,omitempty"`
+	// Impossible : le noyau n'a pas la fonction webcam (08/12, Go+ en
+	// 4.19.125 : « mkdir functions/uvc.essai » refusé, aucun usb_f_uvc sur
+	// le disque). La page retire alors l'interrupteur.
+	Impossible bool   `json:"unsupported"`
 	Diffuse    bool   `json:"streaming"` // l'ordinateur lit la webcam
 	Format     string `json:"format,omitempty"`
 	Images     int64  `json:"frames"`
@@ -121,6 +125,7 @@ func peripheriqueUVC() string {
 func (w *Webcam) Etat() EtatWebcam {
 	_, err := os.Stat(FichierUVCBoot)
 	e := EtatWebcam{Active: err == nil, Raison: lireFichierTexte(FichierUVCEtat)}
+	e.Impossible = webcamImpossible(e.Raison)
 	if runtime.GOARCH != "arm" {
 		e.Raison = "webcam needs the KVM's 32-bit ARM processor"
 		return e
@@ -463,8 +468,18 @@ var imageNoire = []byte{
 	0xFA, 0x28, 0xA2, 0x80, 0x3F, 0xFF, 0xD9,
 }
 
+// webcamImpossible : la raison écrite par usbdev.sh quand le noyau n'a pas
+// la fonction webcam (rigel_uvc_start).
+func webcamImpossible(raison string) bool {
+	return strings.Contains(raison, "no USB webcam function")
+}
+
 // Activer : écrit ou retire /boot/rigel.uvc et relance l'USB.
 func (w *Webcam) Activer(oui bool) error {
+	// Un essai déjà refusé par le noyau ne relance plus l'USB pour rien.
+	if oui && webcamImpossible(lireFichierTexte(FichierUVCEtat)) {
+		return errors.New("the webcam is not available on this KVM: its system has no USB webcam function")
+	}
 	if err := ecrireOuEffacer(FichierUVCBoot, oui, "1"); err != nil {
 		return err
 	}

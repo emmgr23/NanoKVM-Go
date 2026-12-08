@@ -63,7 +63,9 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
   // typed in instead.
   const [checksum, setChecksum] = useState('');
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  // Plusieurs fichiers à la fois (08/12 : déposer deux images n'en gardait
+  // qu'une, sans rien dire). Ils partent l'un après l'autre.
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
   const [urlForm] = Form.useForm();
@@ -268,19 +270,19 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
     setTransfer((value) => (value?.state === 'failed' ? null : value));
   }
 
-  async function uploadImage(file: File | null) {
-    if (!file || !localWritable || (task.current && !task.current.finished)) return;
+  async function uploadImage(file: File | null, sumGiven?: string): Promise<boolean> {
+    if (!file || !localWritable || (task.current && !task.current.finished)) return false;
 
     const name = file.name.toLowerCase();
     if (!name.endsWith('.iso') && !name.endsWith('.img')) {
       onError(t('storage.add.onlyImages'));
-      return;
+      return false;
     }
 
-    const sum = checksum.trim();
+    const sum = (sumGiven ?? checksum).trim();
     if (sum && !sha256Pattern.test(sum)) {
       onError(t('download.invalidSHA256'));
-      return;
+      return false;
     }
 
     // Close the picker before starting the transfer so progress and errors are
@@ -337,6 +339,7 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
           );
       }
       finish(current.id, 'success');
+      return true;
     } catch (error) {
       try {
         await downloadApi.cancelImageUpload(uploadId);
@@ -348,6 +351,17 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
         controller.signal.aborted ? 'cancelled' : 'failed',
         error instanceof Error ? error.message : t('storage.add.uploadFailed')
       );
+      return false;
+    }
+  }
+
+  // La file d'envoi : un fichier après l'autre, la somme de contrôle ne vaut
+  // que pour un fichier seul. Un envoi annulé arrête la file.
+  async function uploadImages(files: File[]) {
+    const sum = files.length === 1 ? checksum : '';
+    for (const file of files) {
+      const ok = await uploadImage(file, sum);
+      if (!ok && task.current?.controller?.signal.aborted) break;
     }
   }
 
@@ -389,7 +403,7 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
 
   function closeUpload() {
     setIsUploadOpen(false);
-    setPendingFile(null);
+    setPendingFiles([]);
     setChecksum('');
     setIsDragging(false);
   }
@@ -406,7 +420,7 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
       event.preventDefault();
       setIsDragging(false);
       if (!localWritable) return;
-      setPendingFile(event.dataTransfer?.files?.[0] ?? null);
+      setPendingFiles(Array.from(event.dataTransfer?.files ?? []));
     }
   };
 
@@ -418,10 +432,11 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
       <input
         ref={imageInputRef}
         type="file"
+        multiple
         accept=".iso,.img"
         className="hidden"
         onChange={(event) => {
-          setPendingFile(event.target.files?.[0] ?? null);
+          setPendingFiles(Array.from(event.target.files ?? []));
           if (imageInputRef.current) imageInputRef.current.value = '';
         }}
       />
@@ -432,9 +447,9 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
         okText={t('storage.yes')}
         cancelText={t('storage.no')}
         okButtonProps={{
-          disabled: !pendingFile || !localWritable || transfer?.state === 'running'
+          disabled: pendingFiles.length === 0 || !localWritable || transfer?.state === 'running'
         }}
-        onOk={() => void uploadImage(pendingFile)}
+        onOk={() => void uploadImages(pendingFiles)}
         onCancel={closeUpload}
       >
         <div className="flex flex-col space-y-3">
@@ -450,27 +465,34 @@ export function useAddMedia({ active, localWritable, onChanged, onError }: Props
             )}
           >
             <UploadIcon size={24} className={isDragging ? 'text-blue-400' : 'text-neutral-500'} />
-            {pendingFile ? (
-              <span
-                className="max-w-full truncate text-sm text-neutral-200"
-                title={pendingFile.name}
-              >
-                {pendingFile.name} · {formatSize(pendingFile.size)}
-              </span>
+            {pendingFiles.length > 0 ? (
+              <div className="flex max-w-full flex-col items-center gap-0.5">
+                {pendingFiles.map((f) => (
+                  <span
+                    key={f.name}
+                    className="max-w-full truncate text-sm text-neutral-200"
+                    title={f.name}
+                  >
+                    {f.name} · {formatSize(f.size)}
+                  </span>
+                ))}
+              </div>
             ) : (
               <span className="text-sm text-neutral-400">{t('storage.add.dropHint')}</span>
             )}
           </div>
 
-          <div className="flex flex-col space-y-1">
-            <span className="text-xs text-neutral-500">{t('download.sha256')}</span>
-            <Input
-              allowClear
-              placeholder={t('download.sha256Placeholder')}
-              value={checksum}
-              onChange={(event) => setChecksum(event.target.value)}
-            />
-          </div>
+          {pendingFiles.length <= 1 && (
+            <div className="flex flex-col space-y-1">
+              <span className="text-xs text-neutral-500">{t('download.sha256')}</span>
+              <Input
+                allowClear
+                placeholder={t('download.sha256Placeholder')}
+                value={checksum}
+                onChange={(event) => setChecksum(event.target.value)}
+              />
+            </div>
+          )}
         </div>
       </Modal>
 

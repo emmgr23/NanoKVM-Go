@@ -409,24 +409,36 @@ rigel_uvc_start() {
     # Rigel (04/12) : webcam UVC (la caméra du navigateur vue comme une webcam
     # USB par l'ordinateur), seulement si /boot/rigel.uvc existe. MJPEG
     # 1280x720 et 640x480 à 30 i/s. Points d'accès en entrée : 7 au plus sur
-    # ce contrôleur (relevé par Kuroneko) ; la webcam en prend 2. En cas de
+    # ce contrôleur (mesuré le 08/12 sur le Go+ : dwc3 « EP NUM:16 », 8 en entrée
+    # dont celui du contrôle de base) ; la webcam en prend 2. En cas de
     # refus, la raison va dans /run/rigel-uvc.state et le reste de l'USB
     # démarre comme d'habitude.
     local f=functions/uvc.usb0
     local entrees=3 frame
     rm -f /run/rigel-uvc.state
     [ -e /boot/rigel.uvc ] || return 0
-    [ -d functions/mass_storage.disk0 ] || [ -d functions/mass_storage.disk1 ] && entrees=$((entrees + 1))
-    [ -d functions/rndis.usb0 ] && entrees=$((entrees + 2))
-    [ -d functions/ncm.usb0 ] && entrees=$((entrees + 2))
-    [ -d functions/acm.usb0 ] && entrees=$((entrees + 2))
-    [ -d functions/uac2.usb0 ] && entrees=$((entrees + 1))
-    if [ $((entrees + 2)) -gt 7 ]; then
-        echo "not enough USB endpoints ($entrees of 7 in use, webcam needs 2): turn off USB network, serial or audio" > /run/rigel-uvc.state
+    # Rigel (08/12) : d'abord savoir si le noyau a la fonction webcam. Mesuré
+    # sur le Go+ (noyau 4.19.125) : « mkdir functions/uvc.essai » répond « No
+    # such file or directory », la fonction n'existe pas ; avant, le compte
+    # des points d'accès passait en premier et donnait un faux motif.
+    modprobe usb_f_uvc 2>/dev/null || true
+    if ! mkdir "$f" 2>/dev/null; then
+        echo "this KVM's system has no USB webcam function (uvc), so the webcam cannot work on it" > /run/rigel-uvc.state
         return 0
     fi
-    if ! mkdir "$f" 2>/dev/null; then
-        echo "this kernel has no USB webcam function (uvc)" > /run/rigel-uvc.state
+    # Rigel (08/12) : le message nomme ce qui prend les points d'accès, pour
+    # savoir quoi couper (le 08/12, « 7 of 7 » ne disait pas lesquels).
+    local qui="keyboard, mouse and touch 3"
+    if [ -d functions/mass_storage.disk0 ] || [ -d functions/mass_storage.disk1 ]; then
+        entrees=$((entrees + 1)); qui="$qui, storage 1"
+    fi
+    [ -d functions/rndis.usb0 ] && { entrees=$((entrees + 2)); qui="$qui, USB network (RNDIS) 2"; }
+    [ -d functions/ncm.usb0 ] && { entrees=$((entrees + 2)); qui="$qui, Virtual Network 2"; }
+    [ -d functions/acm.usb0 ] && { entrees=$((entrees + 2)); qui="$qui, serial 2"; }
+    [ -d functions/uac2.usb0 ] && { entrees=$((entrees + 1)); qui="$qui, Virtual Audio 1"; }
+    if [ $((entrees + 2)) -gt 7 ]; then
+        echo "not enough USB endpoints: $entrees of 7 in use ($qui), the webcam needs 2. Turn off one of them in Settings > Device." > /run/rigel-uvc.state
+        rmdir "$f" 2>/dev/null || true
         return 0
     fi
     mkdir -p "$f/streaming/mjpeg/m"
@@ -601,6 +613,12 @@ hid_start() {
 
     if [ "$storage_ready" = 1 ] && [ -e /boot/usb.disk0 ]; then
         mkdir functions/mass_storage.disk0
+        # Rigel (08/12) : les lecteurs en plus se créent AVANT le lien dans
+        # configs/c.1. Une fois la fonction liée, le noyau refuse mkdir lun.N
+        # (fsg_lun_make rend -EBUSY dès que refcnt > 0, et le lien l'incrémente
+        # par fsg_alloc) ; mesuré le 08/12 : deux redémarrages USB, lun.1
+        # toujours absent.
+        rigel_extra_luns functions/mass_storage.disk0
         ln -s functions/mass_storage.disk0 configs/c.1/
         echo 1 > functions/mass_storage.disk0/lun.0/removable
 
@@ -620,12 +638,17 @@ hid_start() {
             echo 1 > functions/mass_storage.disk0/lun.0/ro
             echo 0 > functions/mass_storage.disk0/lun.0/cdrom
         fi
-        rigel_extra_luns functions/mass_storage.disk0
     fi
 
     if [ "$storage_ready" = 1 ] && [ ! -e /boot/usb.disk0 ] && [ -e /boot/usb.disk1 ] && [ -e /exfat.img ]; then
 
         mkdir functions/mass_storage.disk1
+        # Rigel (08/12) : les lecteurs en plus se créent AVANT le lien dans
+        # configs/c.1. Une fois la fonction liée, le noyau refuse mkdir lun.N
+        # (fsg_lun_make rend -EBUSY dès que refcnt > 0, et le lien l'incrémente
+        # par fsg_alloc) ; mesuré le 08/12 : deux redémarrages USB, lun.1
+        # toujours absent.
+        rigel_extra_luns functions/mass_storage.disk1
         ln -s functions/mass_storage.disk1 configs/c.1/
         echo 1 > functions/mass_storage.disk1/lun.0/removable
         echo 0 > functions/mass_storage.disk1/lun.0/ro || return 1
@@ -643,7 +666,6 @@ hid_start() {
         fi
 
         echo /exfat.img > functions/mass_storage.disk1/lun.0/file || return 1
-        rigel_extra_luns functions/mass_storage.disk1
     fi
 
     if [ -e /boot/usb.uac2 ]; then

@@ -110,7 +110,10 @@ export const Storage = () => {
       {/* Keep the mount view alive so closing the window preserves uploads and their progress. */}
       <Modal
         open={modalView === 'mount'}
-        width={560}
+        // 08/12 : une vraie fenêtre (80 % de l'écran, 880 px au plus) au
+        // lieu d'un carré de 560 px où les boutons n'avaient pas de nom.
+        width="80%"
+        style={{ maxWidth: '880px' }}
         centered
         footer={null}
         closable={false}

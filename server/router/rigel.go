@@ -240,8 +240,16 @@ func rigelRouter(r *gin.Engine) {
 	// Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, mises à
 	// jour à l'essai, rapports de test, flotte de KVM.
 	noterBloc := func(source string) func(string) {
-		return func(m string) { rigel.NoterJournal(rigel.DefaultDir, source, "info", m) }
+		// Aussi dans le Live (08/12) : le journal copié par Emm pendant le
+		// test Bluetooth n'avait aucune ligne « bluetooth », même défaut que
+		// la sonde de l'ordinateur le 03/12.
+		return func(m string) {
+			rigel.NoterJournal(rigel.DefaultDir, source, "info", m)
+			rigel.DefaultActivite.Noter(source, "info", m)
+		}
 	}
+	// Barre d'outils (08/12) : boutons épinglés, gardés sur le KVM.
+	(&rigel.Barre{}).Routes(api)
 	bt := rigel.NouveauBluetooth(noterBloc("bluetooth"))
 	bt.Routes(api)
 	hid.RigelRediriger(bt)
@@ -432,8 +440,14 @@ func redemarrerUSB() error {
 		h.OpenNoLock()
 		h.Unlock()
 	}()
+	// L'image du menu Stockage n'est pas gardée par le script : on la note
+	// avant et on la remet après (08/12, elle sautait à chaque changement).
+	principal := rigel.SauverPrincipal()
 	if out, err := exec.Command("bash", hid.USBScript, "restart").CombinedOutput(); err != nil {
 		return fmt.Errorf("USB restart failed: %s", strings.TrimSpace(string(out)))
+	}
+	if err := rigel.RemettrePrincipal(principal); err != nil {
+		log.Warnf("failed to put the Storage menu image back after USB restart: %s", err)
 	}
 	// 3 s, comme Sipeed après un changement de mode : l'ordinateur doit
 	// revoir le clavier avant la prochaine frappe.

@@ -106,11 +106,16 @@ type Bluetooth struct {
 	mgmt     int
 	attente  map[uint16]chan reponseMgmt
 	serveurs []int
-	ctrl     int
-	intr     int
-	envoi    sync.Mutex
-	arret    chan struct{}
-	journal  func(string)
+	// enfants : connexions SDP acceptées encore ouvertes. Le noyau garde le
+	// PSM pris tant qu'elles vivent (08/12 : réactivation refusée par
+	// « listen PSM 0x0001: address already in use », le Mac avait gardé sa
+	// connexion SDP ouverte) ; eteindre les ferme avec les serveurs.
+	enfants map[int]struct{}
+	ctrl    int
+	intr    int
+	envoi   sync.Mutex
+	arret   chan struct{}
+	journal func(string)
 }
 
 type reponseMgmt struct {
@@ -231,6 +236,7 @@ func (b *Bluetooth) erreur(err error) error {
 	b.mu.Lock()
 	b.etat.Erreur = err.Error()
 	b.mu.Unlock()
+	b.noter("bluetooth: error: " + err.Error())
 	return err
 }
 
@@ -440,10 +446,12 @@ func (b *Bluetooth) evenement(code uint16, p []byte) {
 	case evDemandeConfirm:
 		// Just Works : sans écran ni clavier de notre côté, on confirme.
 		if len(p) >= 7 {
+			b.noter("bluetooth: pairing request from " + adresseTexte(p[:6]) + ", confirmed (Just Works)")
 			b.envoiBrut(mgmtConfirmer, p[:7])
 		}
 	case evDemandePIN:
 		if len(p) >= 7 {
+			b.noter("bluetooth: PIN request from " + adresseTexte(p[:6]) + ", answered 0000")
 			// Anciens appareils sans SSP : PIN 0000 (Sipeed).
 			r := append(append([]byte(nil), p[:7]...), 4)
 			pin := make([]byte, 16)
@@ -479,6 +487,11 @@ func (b *Bluetooth) evenement(code uint16, p []byte) {
 		if len(p) >= 8 {
 			b.noter(fmt.Sprintf("bluetooth: pairing failed with %s (status 0x%02x)", adresseTexte(p[:6]), p[7]))
 		}
+	case 0x0006, 0x0007: // nouveaux réglages, classe changée : sans intérêt
+	default:
+		// 08/12 : tout autre événement est noté, pour voir l'appairage pas à
+		// pas au prochain essai (le premier n'a laissé aucune trace).
+		b.noter(fmt.Sprintf("bluetooth: kernel event 0x%04x, %d bytes", code, len(p)))
 	}
 }
 
@@ -509,15 +522,37 @@ func (b *Bluetooth) accepterSDP(fd int, sdp ServeurSDP, arret chan struct{}) {
 			}
 			return
 		}
+		b.mu.Lock()
+		if b.enfants == nil {
+			b.enfants = map[int]struct{}{}
+		}
+		b.enfants[c] = struct{}{}
+		b.mu.Unlock()
+		b.noter("bluetooth: SDP connection")
 		go func() {
-			defer unix.Close(c)
+			defer func() {
+				b.mu.Lock()
+				_, encore := b.enfants[c]
+				delete(b.enfants, c)
+				b.mu.Unlock()
+				if encore {
+					unix.Close(c)
+				}
+			}()
 			tampon := make([]byte, 1024)
+			demandes := 0
 			for {
 				n, err := unix.Read(c, tampon)
 				if err != nil || n == 0 {
+					b.noter(fmt.Sprintf("bluetooth: SDP connection closed after %d request(s)", demandes))
 					return
 				}
-				if r := sdp.Repondre(tampon[:n]); r != nil {
+				demandes++
+				r := sdp.Repondre(tampon[:n])
+				// Trace de l'appairage raté du 08/12 (« Pairing took too
+				// long » sur le Mac) : quelle demande, et si on a répondu.
+				b.noter(fmt.Sprintf("bluetooth: SDP request 0x%02x, %d bytes, answer %d bytes", tampon[0], n, len(r)))
+				if r != nil {
 					if _, err := unix.Write(c, r); err != nil {
 						return
 					}
@@ -545,6 +580,7 @@ func (b *Bluetooth) accepterHID(fd int, psm uint16, arret chan struct{}) {
 		if l2, ok := sa.(*unix.SockaddrL2); ok {
 			adresse = fmt.Sprintf("%02X:%02X:%02X:%02X:%02X:%02X", l2.Addr[0], l2.Addr[1], l2.Addr[2], l2.Addr[3], l2.Addr[4], l2.Addr[5])
 		}
+		b.noter(fmt.Sprintf("bluetooth: HID channel 0x%04x opened by %s", psm, adresse))
 		b.canalOuvert(psm, c, adresse)
 	}
 }
@@ -704,7 +740,12 @@ func (b *Bluetooth) eteindre() {
 		close(b.arret)
 		b.arret = nil
 	}
-	for _, fd := range append(b.serveurs, b.ctrl, b.intr, b.mgmt) {
+	fds := append(b.serveurs, b.ctrl, b.intr, b.mgmt)
+	for c := range b.enfants {
+		fds = append(fds, c)
+	}
+	b.enfants = nil
+	for _, fd := range fds {
 		if fd >= 0 {
 			// shutdown réveille un accept ou un read bloqué dans un autre fil ;
 			// close seul ne le fait pas sous Linux.

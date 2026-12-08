@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw';
 
 import { ok } from '../response.ts';
 
+let mockToolbar: string[] | null = null;
+
 // Journal de Rigel en mode simulé : des lignes du même format que celles du
 // boîtier (événements réels de Rigel, du garde et des services de Sipeed),
 // pour développer et vérifier la page Journal sans boîtier.
@@ -440,9 +442,25 @@ export function createRigelHandlers(origin: string) {
     ),
     http.post(`${origin}/api/rigel/drives/count`, () => ok(null)),
     http.post(`${origin}/api/rigel/drives/insert`, () => ok(null)),
+    // 08/12 : comme le Go+ réel, noyau sans fonction webcam.
     http.get(`${origin}/api/rigel/webcam`, () =>
-      ok({ available: true, enabled: true, streaming: false, frames: 0 })
+      ok({
+        available: false,
+        enabled: false,
+        unsupported: true,
+        reason:
+          "this KVM's system has no USB webcam function (uvc), so the webcam cannot work on it",
+        streaming: false,
+        frames: 0
+      })
     ),
+    // Barre d'outils (08/12) : gardée en mémoire le temps de la page.
+    http.get(`${origin}/api/rigel/toolbar`, () => ok({ pinned: mockToolbar })),
+    http.post(`${origin}/api/rigel/toolbar`, async ({ request }) => {
+      const body = (await request.json()) as { pinned?: string[] };
+      mockToolbar = body.pinned ?? [];
+      return ok({ pinned: mockToolbar });
+    }),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
     http.get(`${origin}/api/rigel/update-trial`, () =>
       ok({
