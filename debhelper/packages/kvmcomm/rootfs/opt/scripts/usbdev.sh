@@ -136,8 +136,16 @@ gen_udhcpd_conf() {
     echo "lease_file /var/lib/misc/udhcpd.${interface}.leases"
     echo "option subnet 255.255.255.0"
     echo "option lease 864000"
-    echo "option router ${gateway}"
-    echo "option dns ${dns}"
+    # Rigel (08/12) : sans partage de connexion (/boot/<mode>.forward), le KVM
+    # ne fait pas suivre le trafic. Annoncer un routeur et des DNS poussait
+    # l'iPad et l'iPhone (qui préfèrent le câble au Wi-Fi) à envoyer tout leur
+    # trafic au KVM, qui le jetait : plus d'Internet tant que Virtual Network
+    # était actif. Sans routeur annoncé, l'ordinateur garde sa route par le
+    # Wi-Fi et joint toujours le KVM sur le sous-réseau USB.
+    if [ "${5:-0}" = "1" ]; then
+        echo "option router ${gateway}"
+        echo "option dns ${dns}"
+    fi
 }
 
 start_dhcp_client() {
@@ -207,7 +215,9 @@ start_dhcp_service() {
     fi
 
     # 生成配置并启动服务
-    gen_udhcpd_conf $ifname "${ipv4_prefix}" "${gateway}" "${dns}" > /etc/udhcpd.${ifname}.conf
+    local partage=0
+    [ -e /boot/${mode}.forward ] && partage=1
+    gen_udhcpd_conf $ifname "${ipv4_prefix}" "${gateway}" "${dns}" "${partage}" > /etc/udhcpd.${ifname}.conf
     ip link set $ifname up
     ip addr add ${device_ip} dev $ifname
     env -u NANOKVM_STORAGE_LOCK_FD udhcpd -S /etc/udhcpd.${ifname}.conf 3>&-
