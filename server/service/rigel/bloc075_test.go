@@ -184,8 +184,16 @@ func lecteursDeTest(t *testing.T) (*Lecteurs, string) {
 	for _, n := range []string{"win.iso", "pilotes.img", "notes.txt"} {
 		_ = os.WriteFile(filepath.Join(data, n), []byte("x"), 0o644)
 	}
+	// Contrôleur USB simulé : on compte les détachements et rattachements.
+	oldDet, oldRat := detacherUDC, rattacherUDC
+	t.Cleanup(func() { detacherUDC, rattacherUDC = oldDet, oldRat })
+	udcTest = [2]int{}
+	detacherUDC = func() (string, error) { udcTest[0]++; return "udc-test", nil }
+	rattacherUDC = func(string) error { udcTest[1]++; return nil }
 	return &Lecteurs{}, g
 }
+
+var udcTest [2]int
 
 func TestLecteurs(t *testing.T) {
 	l, g := lecteursDeTest(t)
@@ -222,8 +230,19 @@ func TestLecteurs(t *testing.T) {
 	if _, err := l.Inserer(2, "pilotes.img", false, false); err == nil {
 		t.Fatal("même image dans deux lecteurs")
 	}
+	if b, _ := os.ReadFile(filepath.Join(lun, "inquiry_string")); string(b) != "sipeed  pilotes         1.00" {
+		t.Fatalf("nom vu par l'ordinateur %q", b)
+	}
 	if _, err := l.Inserer(1, "", false, false); err != nil {
 		t.Fatal(err)
+	}
+	// 09/12 : l'éjection vide bien le fichier et passe par un détachement du
+	// contrôleur (le Mac gardait le disque après le X).
+	if b, _ := os.ReadFile(filepath.Join(lun, "file")); strings.TrimSpace(string(b)) != "" {
+		t.Fatalf("fichier après éjection %q", b)
+	}
+	if udcTest[0] != 2 || udcTest[1] != 2 {
+		t.Fatalf("contrôleur détaché %d fois, rattaché %d fois", udcTest[0], udcTest[1])
 	}
 	if _, err := os.Stat(filepath.Join(DossierBoot, "rigel.lun1")); err == nil {
 		t.Fatal("support gardé après éjection")

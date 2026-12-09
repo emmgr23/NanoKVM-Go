@@ -248,16 +248,25 @@ func (l *Lecteurs) Inserer(index int, rel string, cdrom, lecture bool) (EtatLect
 	if err := ecrireOuEffacer(base+".ro", lecture && chemin != "", ""); err != nil {
 		return e, err
 	}
-	// À chaud, si la LUN existe : éjecter d'abord (forced_eject passe outre
-	// le verrou de l'ordinateur), régler, puis insérer.
+	// À chaud, si la LUN existe. Mesuré le 09/12 : après le X du lecteur 1,
+	// la page disait « Empty » mais le Mac gardait le disque. Sur le noyau
+	// 4.19 de Sipeed il n'y a pas de forced_eject (arrivé en 5.11), et
+	// l'ordinateur verrouille le support (PREVENT MEDIUM REMOVAL) : vider
+	// lun.N/file est alors refusé, et l'erreur était ignorée. On fait donc
+	// comme Sipeed pour son lecteur (attachMedium puis rebindUDC) : le
+	// contrôleur est détaché, ce qui lève le verrou, la LUN est réglée, puis
+	// le contrôleur est rattaché et l'ordinateur relit les disques.
 	if e.Fonction != "" {
 		lun := filepath.Join(RacineGadget, "functions", e.Fonction, "lun."+strconv.Itoa(index))
 		if _, err := os.Stat(lun); err == nil {
-			// forced_eject n'existe qu'à partir du noyau 5.11 ; sur le 4.19 de
-			// Sipeed, on vide simplement le fichier (refusé si l'ordinateur
-			// verrouille le support : l'erreur remonte alors à l'insertion).
-			if err := os.WriteFile(filepath.Join(lun, "forced_eject"), []byte("1"), 0o644); err != nil {
-				_ = os.WriteFile(filepath.Join(lun, "file"), []byte("\n"), 0o644)
+			udc, errDet := detacherUDC()
+			defer func() {
+				if errDet == nil {
+					_ = rattacherUDC(udc)
+				}
+			}()
+			if err := os.WriteFile(filepath.Join(lun, "file"), []byte("\n"), 0o644); err != nil {
+				return l.etatSansVerrou(), errors.New("the computer kept the drive locked: " + err.Error())
 			}
 			if chemin != "" {
 				_ = os.WriteFile(filepath.Join(lun, "cdrom"), []byte(unZero(cdrom)), 0o644)
@@ -409,17 +418,31 @@ func RemettrePrincipal(s SupportPrincipal) error {
 // rebrancherUDC : comme rebindUDC de Sipeed, contrôleur détaché puis
 // rattaché après 100 ms (même délai que Sipeed).
 var rebrancherUDC = func() error {
-	noms, err := os.ReadDir("/sys/class/udc")
+	udc, err := detacherUDC()
 	if err != nil {
 		return err
 	}
-	if len(noms) == 0 {
-		return errors.New("no USB device controller")
+	return rattacherUDC(udc)
+}
+
+// detacherUDC : détache le contrôleur USB du gadget et rend son nom. Le
+// clavier et la souris décrochent jusqu'au rattachement (100 ms plus tard,
+// même délai que rebindUDC de Sipeed).
+var detacherUDC = func() (string, error) {
+	noms, err := os.ReadDir("/sys/class/udc")
+	if err != nil {
+		return "", err
 	}
-	udc := filepath.Join(RacineGadget, "UDC")
-	_ = os.WriteFile(udc, []byte("\n"), 0o644)
+	if len(noms) == 0 {
+		return "", errors.New("no USB device controller")
+	}
+	_ = os.WriteFile(filepath.Join(RacineGadget, "UDC"), []byte("\n"), 0o644)
 	time.Sleep(100 * time.Millisecond)
-	return os.WriteFile(udc, []byte(noms[0].Name()+"\n"), 0o644)
+	return noms[0].Name(), nil
+}
+
+var rattacherUDC = func(udc string) error {
+	return os.WriteFile(filepath.Join(RacineGadget, "UDC"), []byte(udc+"\n"), 0o644)
 }
 
 // nomDeLecteur : chaîne SCSI INQUIRY au format de Sipeed (setMediumName de
