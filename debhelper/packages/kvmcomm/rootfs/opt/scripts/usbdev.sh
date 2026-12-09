@@ -389,7 +389,17 @@ rigel_extra_luns() {
         if [ -s "/boot/rigel.lun${i}" ]; then
             backing=$(cat "/boot/rigel.lun${i}")
             case "$backing" in
-                /data/*) [ -f "$backing" ] && echo "$backing" > "$lun/file" 2>/dev/null || true ;;
+                /data/*)
+                    if [ -f "$backing" ]; then
+                        # Rigel (09/12) : même nom que le lecteur de Sipeed
+                        # (8 car. fournisseur, 16 produit, révision), au lieu
+                        # de « Linux File-Stor Gadget » vu par le Mac.
+                        local nom
+                        nom=$(basename "$backing"); nom="${nom%.*}"
+                        printf '%-8s%-16s%s' sipeed "${nom:0:16}" 1.00 > "$lun/inquiry_string" 2>/dev/null || true
+                        [ -e "$lun/inquiry_string_cdrom" ] && printf '%-8s%-16s%s' sipeed "${nom:0:16}" 1.00 > "$lun/inquiry_string_cdrom" 2>/dev/null
+                        echo "$backing" > "$lun/file" 2>/dev/null || true
+                    fi ;;
             esac
         fi
     done

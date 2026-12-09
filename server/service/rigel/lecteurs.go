@@ -14,6 +14,7 @@ package rigel
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -261,6 +262,14 @@ func (l *Lecteurs) Inserer(index int, rel string, cdrom, lecture bool) (EtatLect
 			if chemin != "" {
 				_ = os.WriteFile(filepath.Join(lun, "cdrom"), []byte(unZero(cdrom)), 0o644)
 				_ = os.WriteFile(filepath.Join(lun, "ro"), []byte(unZero(lecture)), 0o644)
+				// Nom vu par l'ordinateur, comme le lecteur de Sipeed (09/12 :
+				// l'Utilitaire de disque montrait « Linux File-Stor Gadget »
+				// pour le lecteur 1 et « sipeed rigel-a » pour le principal).
+				nom := nomDeLecteur(chemin)
+				_ = os.WriteFile(filepath.Join(lun, "inquiry_string"), []byte(nom), 0o644)
+				if _, err := os.Stat(filepath.Join(lun, "inquiry_string_cdrom")); err == nil {
+					_ = os.WriteFile(filepath.Join(lun, "inquiry_string_cdrom"), []byte(nom), 0o644)
+				}
 				if err := os.WriteFile(filepath.Join(lun, "file"), []byte(chemin), 0o644); err != nil {
 					return l.etatSansVerrou(), errors.New("the drive refused the image: " + err.Error())
 				}
@@ -411,4 +420,15 @@ var rebrancherUDC = func() error {
 	_ = os.WriteFile(udc, []byte("\n"), 0o644)
 	time.Sleep(100 * time.Millisecond)
 	return os.WriteFile(udc, []byte(noms[0].Name()+"\n"), 0o644)
+}
+
+// nomDeLecteur : chaîne SCSI INQUIRY au format de Sipeed (setMediumName de
+// service/storage/gadget.go) : fournisseur sur 8 caractères, produit sur 16
+// (le nom de l'image sans extension, coupé), révision « 1.00 ».
+func nomDeLecteur(chemin string) string {
+	nom := strings.TrimSuffix(filepath.Base(chemin), filepath.Ext(chemin))
+	if r := []rune(nom); len(r) > 16 {
+		nom = string(r[:16])
+	}
+	return fmt.Sprintf("%-8s%-16s%s", "sipeed", nom, "1.00")
 }

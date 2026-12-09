@@ -74,3 +74,12 @@ func TestPrincipalRemisApresRedemarrage(t *testing.T) {
 		t.Fatalf("vide attendu, %+v", s)
 	}
 }
+
+func TestNomDeLecteur(t *testing.T) {
+	if got := nomDeLecteur("/data/rigel-b.img"); got != "sipeed  rigel-b         1.00" {
+		t.Fatalf("%q", got)
+	}
+	if got := nomDeLecteur("/data/un-nom-vraiment-tres-long.iso"); got != "sipeed  un-nom-vraiment-1.00" {
+		t.Fatalf("%q", got)
+	}
+}
