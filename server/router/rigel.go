@@ -299,7 +299,7 @@ func rigelRouter(r *gin.Engine) {
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",
-				"mcp_test_reports", "fleet", "mcp_fleet", "webcam"},
+				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
@@ -310,6 +310,7 @@ func rigelRouter(r *gin.Engine) {
 				"scenarios": "/api/rigel/scenarios", "watchers": "/api/rigel/watchers", "upstream": "/api/rigel/upstream",
 				"bluetooth": "/api/rigel/bluetooth", "drives": "/api/rigel/drives", "update_trial": "/api/rigel/update-trial",
 				"reports": "/api/rigel/reports", "fleet": "/api/rigel/fleet",
+				"webcam": "/api/rigel/webcam", "toolbar": "/api/rigel/toolbar",
 			},
 		})
 	})
