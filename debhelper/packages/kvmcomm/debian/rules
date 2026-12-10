@@ -25,5 +25,6 @@ override_dh_installsystemd:
 	dh_installsystemd --name=wifi --no-stop-on-upgrade wifi.service
 	dh_installsystemd --name=usbdev usbdev.service
 	dh_installsystemd --name=rigel-essai --no-stop-on-upgrade rigel-essai.service
+	dh_installsystemd --name=rigel-demarrage --no-start --no-stop-on-upgrade rigel-demarrage.service
 	dh_installsystemd --no-enable --no-start --name=data --no-stop-on-upgrade data.mount
 	dh_installsystemd --name=nano_ocr --no-enable --no-start --no-stop-on-upgrade nano_ocr.service

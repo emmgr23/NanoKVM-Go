@@ -1,0 +1,12 @@
+[Unit]
+Description=Rigel boot trace (what each start waits for, kept on disk)
+DefaultDependencies=no
+After=local-fs.target
+Before=usbdev.service kvmcomm.service
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /opt/scripts/rigel-demarrage.sh
+
+[Install]
+WantedBy=sysinit.target

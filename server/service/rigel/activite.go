@@ -378,6 +378,11 @@ func (a *Activite) NoterDemarrage() {
 		return
 	}
 	duree := time.Duration(sec) * time.Second
+	// 10/12 : démarrage d'avant resté bloqué (logo), voir demarrages.go.
+	for _, l := range RapportDemarrages(champs[0]) {
+		a.Noter("demarrage", "warn", l)
+		NoterJournal(a.Journal, "demarrage", "warn", l)
+	}
 	// Une ligne de démarrage dans l'activité aussi, pour séparer les
 	// démarrages quand leurs heures se chevauchent (horloge sans pile).
 	a.Noter("demarrage", "info", fmt.Sprintf("--- server started, box up for %s ---", duree.Round(time.Second)))
