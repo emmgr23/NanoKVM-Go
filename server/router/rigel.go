@@ -250,6 +250,8 @@ func rigelRouter(r *gin.Engine) {
 	}
 	// Barre d'outils (08/12) : boutons épinglés, gardés sur le KVM.
 	(&rigel.Barre{}).Routes(api)
+	// Copie du firmware à télécharger (11/12), voir firmware.go.
+	rigel.RoutesFirmware(api)
 	bt := rigel.NouveauBluetooth(noterBloc("bluetooth"))
 	bt.Routes(api)
 	hid.RigelRediriger(bt)
@@ -299,7 +301,7 @@ func rigelRouter(r *gin.Engine) {
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",
-				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar"},
+				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar", "firmware_backup"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",

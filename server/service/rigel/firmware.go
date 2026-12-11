@@ -1,0 +1,237 @@
+package rigel
+
+// Copie du firmware Rigel installé (11/12, demande d'Emm : « imagine, la
+// 0.2.8 de Sipeed arrive, quelqu'un l'installe et tout disparaît »).
+//
+// Quand une version est confirmée (essai.go), Rigel garde une copie des
+// fichiers de son paquet (/root/.kvmcache/nanokvm-go_<v>/ : les deux .deb et
+// leurs fiches .json) dans DossierFirmware. La page Mise à jour la propose en
+// téléchargement sous la forme exacte d'un paquet de mise à jour hors ligne
+// (nanokvm-go_<v>.tar.gz, dossier racine nanokvm-go_<v>/, comme
+// support/scripts/package_update.py). Si un autre firmware remplace Rigel,
+// ce fichier se réinstalle par « Mise à jour hors ligne », puis le fichier
+// de réglages se restaure.
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
+
+	"github.com/gin-gonic/gin"
+
+	"NanoKVM-Server/proto"
+)
+
+var DossierFirmware = "/var/lib/rigel/firmware"
+
+// Fichiers attendus dans le dossier d'un paquet : kvmcomm et nanokvm-go, un
+// .deb et un .json chacun (package_update.py, PACKAGES), exactement à la
+// version v (0.2.7 ne doit pas prendre les fichiers de 0.2.70).
+func fichierDeVersion(nom, v string) bool {
+	for _, p := range []string{"kvmcomm", "nanokvm-go"} {
+		if nom == p+"_"+v+"_armhf.deb" || nom == p+"_"+v+".json" {
+			return true
+		}
+	}
+	return false
+}
+
+// Marge d'espace libre : 2 fois la taille de la copie, pour ne jamais
+// remplir le disque du boîtier (paquet d'environ 55 Mo, mesuré au build 40).
+const margeEspaceFirmware = 2
+
+type EtatFirmware struct {
+	Version    string `json:"version"`
+	Disponible bool   `json:"available"`
+	Taille     int64  `json:"size"`
+	Raison     string `json:"reason,omitempty"`
+}
+
+func fichiersDuPaquet(dossier, v string) ([]string, int64, error) {
+	entrees, err := os.ReadDir(dossier)
+	if err != nil {
+		return nil, 0, err
+	}
+	var noms []string
+	var total int64
+	for _, e := range entrees {
+		if e.Type().IsRegular() && fichierDeVersion(e.Name(), v) {
+			info, err := e.Info()
+			if err != nil {
+				return nil, 0, err
+			}
+			noms = append(noms, e.Name())
+			total += info.Size()
+		}
+	}
+	debs := 0
+	for _, n := range noms {
+		if strings.HasSuffix(n, ".deb") {
+			debs++
+		}
+	}
+	if debs != 2 {
+		return nil, 0, fmt.Errorf("package of %s incomplete (%d of 2 .deb files)", v, debs)
+	}
+	trierChaines(noms)
+	return noms, total, nil
+}
+
+func espaceLibre(dossier string) (int64, error) {
+	var s syscall.Statfs_t
+	if err := syscall.Statfs(dossier, &s); err != nil {
+		return 0, err
+	}
+	return int64(s.Bavail) * int64(s.Bsize), nil
+}
+
+// GarderFirmware : copie le paquet de la version v dans DossierFirmware et
+// retire les copies d'autres versions (une seule gardée). copie vaut faux
+// quand la copie existait déjà (rien à dire au journal).
+func GarderFirmware(v string) (copie bool, err error) {
+	if v == "" {
+		return false, errors.New("no installed version")
+	}
+	cible := filepath.Join(DossierFirmware, "nanokvm-go_"+v)
+	if _, _, err := fichiersDuPaquet(cible, v); err == nil {
+		return false, nil
+	}
+	source := filepath.Join(DossierCacheMaj, "nanokvm-go_"+v)
+	noms, total, err := fichiersDuPaquet(source, v)
+	if err != nil {
+		return false, err
+	}
+	if err := os.MkdirAll(DossierFirmware, 0o755); err != nil {
+		return false, err
+	}
+	if libre, err := espaceLibre(DossierFirmware); err == nil && libre < margeEspaceFirmware*total {
+		return false, fmt.Errorf("not enough free space to keep a copy (%d MB free, %d MB needed)", libre>>20, (margeEspaceFirmware*total)>>20)
+	}
+	tmp := cible + ".tmp"
+	_ = os.RemoveAll(tmp)
+	if err := os.MkdirAll(tmp, 0o755); err != nil {
+		return false, err
+	}
+	for _, n := range noms {
+		if err := copierFichier(filepath.Join(source, n), filepath.Join(tmp, n)); err != nil {
+			_ = os.RemoveAll(tmp)
+			return false, err
+		}
+	}
+	_ = os.RemoveAll(cible)
+	if err := os.Rename(tmp, cible); err != nil {
+		return false, err
+	}
+	// Une seule copie : les autres versions partent.
+	if entrees, err := os.ReadDir(DossierFirmware); err == nil {
+		for _, e := range entrees {
+			if e.Name() != filepath.Base(cible) {
+				_ = os.RemoveAll(filepath.Join(DossierFirmware, e.Name()))
+			}
+		}
+	}
+	return true, nil
+}
+
+func copierFichier(de, vers string) error {
+	src, err := os.Open(de)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	dst, err := os.Create(vers)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(dst, src); err != nil {
+		dst.Close()
+		return err
+	}
+	if err := dst.Sync(); err != nil {
+		dst.Close()
+		return err
+	}
+	return dst.Close()
+}
+
+func EtatDuFirmware() EtatFirmware {
+	v := VersionInstallee()
+	e := EtatFirmware{Version: v}
+	if v == "" {
+		e.Raison = "installed version unknown"
+		return e
+	}
+	_, total, err := fichiersDuPaquet(filepath.Join(DossierFirmware, "nanokvm-go_"+v), v)
+	if err != nil {
+		e.Raison = "no copy of version " + v + " yet: it is made once this version is confirmed, 90 s after it starts"
+		return e
+	}
+	e.Disponible, e.Taille = true, total
+	return e
+}
+
+// ecrireArchive : le paquet de mise à jour hors ligne, même forme que
+// package_update.py (gzip, tar, dossier racine puis ses fichiers).
+func ecrireArchive(w io.Writer, v string) error {
+	dossier := filepath.Join(DossierFirmware, "nanokvm-go_"+v)
+	noms, _, err := fichiersDuPaquet(dossier, v)
+	if err != nil {
+		return err
+	}
+	gz := gzip.NewWriter(w)
+	tw := tar.NewWriter(gz)
+	racine := "nanokvm-go_" + v
+	if err := tw.WriteHeader(&tar.Header{Name: racine + "/", Typeflag: tar.TypeDir, Mode: 0o755, Format: tar.FormatPAX}); err != nil {
+		return err
+	}
+	for _, n := range noms {
+		f, err := os.Open(filepath.Join(dossier, n))
+		if err != nil {
+			return err
+		}
+		info, err := f.Stat()
+		if err != nil {
+			f.Close()
+			return err
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: racine + "/" + n, Typeflag: tar.TypeReg, Mode: 0o644, Size: info.Size(), Format: tar.FormatPAX}); err != nil {
+			f.Close()
+			return err
+		}
+		if _, err := io.Copy(tw, f); err != nil {
+			f.Close()
+			return err
+		}
+		f.Close()
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return gz.Close()
+}
+
+// RoutesFirmware : GET /firmware-backup (état), GET /firmware-backup/file
+// (le paquet à télécharger).
+func RoutesFirmware(api gin.IRoutes) {
+	api.GET("/firmware-backup", func(c *gin.Context) {
+		var rsp proto.Response
+		rsp.OkRspWithData(c, EtatDuFirmware())
+	})
+	api.GET("/firmware-backup/file", func(c *gin.Context) {
+		e := EtatDuFirmware()
+		if !e.Disponible {
+			var rsp proto.Response
+			rsp.ErrRsp(c, -1, e.Raison)
+			return
+		}
+		c.Header("Content-Type", "application/gzip")
+		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="nanokvm-go_%s.tar.gz"`, e.Version))
+		_ = ecrireArchive(c.Writer, e.Version)
+	})
+}

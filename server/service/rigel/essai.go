@@ -109,6 +109,7 @@ func ConfirmerVersion(ctx context.Context, journal func(string)) {
 		lancerSurveillanceEssai()
 	}
 	if confirmee == v {
+		garderFirmwareJournal(v, journal)
 		return
 	}
 	select {
@@ -129,6 +130,21 @@ func ConfirmerVersion(ctx context.Context, journal func(string)) {
 		} else {
 			journal("update trial: " + v + " confirmed (previous " + confirmee + ")")
 		}
+	}
+	garderFirmwareJournal(v, journal)
+}
+
+// garderFirmwareJournal : la copie de sauvegarde du firmware (firmware.go),
+// faite une fois la version confirmée, et dite dans le journal.
+func garderFirmwareJournal(v string, journal func(string)) {
+	copie, err := GarderFirmware(v)
+	if journal == nil {
+		return
+	}
+	if err != nil {
+		journal("firmware backup: no copy of " + v + ": " + err.Error())
+	} else if copie {
+		journal("firmware backup: copy of " + v + " kept, ready to download in Settings, Update")
 	}
 }
 

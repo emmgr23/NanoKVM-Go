@@ -1,5 +1,8 @@
 # NanoKVM-Go
 
+> This fork carries **Rigel**, an unofficial firmware built on Sipeed's NanoKVM-Go.
+> Install, backup and return to the official firmware: [RIGEL.md](RIGEL.md).
+
 English | [中文](README.zh.md)
 
 <div align="center">

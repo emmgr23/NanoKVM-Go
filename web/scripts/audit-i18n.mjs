@@ -179,7 +179,9 @@ const allowedSameAsEnglishByLanguage = {
     'mouse.inputAdapter.touchpad',
     'storage.files.folder',
     'settings.rigelKvm.barGSystem'
-  ])
+  ]),
+  // « Rigel firmware » s'écrit ainsi en hongrois (11/12).
+  hu: new Set(['settings.rigelKvm.fwTitle'])
 };
 
 function readText(file) {

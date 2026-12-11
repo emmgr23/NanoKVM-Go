@@ -239,7 +239,12 @@ export type RigelKvmMessages = Record<
   | 'toolTimelapse'
   | 'barShow'
   | 'drivesNeedMain'
-  | 'webcamNoKernel',
+  | 'webcamNoKernel'
+  | 'fwTitle'
+  | 'fwHint'
+  | 'fwSave'
+  | 'fwWait'
+  | 'offlineBackupFirst',
   string
 >;
 
@@ -380,7 +385,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Run',
     backupTitle: 'Settings backup',
     backupHint:
-      'Screen, time zone, services, Mac user, AI trust, macros, scenarios, watchers and tasks. No password and no key.',
+      'Screen, time zone, services, Mac user, AI trust, macros, scenarios, watchers, tasks, toolbar and extra drives. No password and no key.',
     backupSave: 'Save to a file',
     backupRestore: 'Restore a file',
     backupRestored: 'Restored: {{list}}',
@@ -501,7 +506,16 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: 'Show the bar',
     drivesNeedMain:
       'Mount an image in the Storage menu first (hard drive button in the bar): the extra drives are added to it.',
-    webcamNoKernel: "This KVM's system has no USB webcam function, so the webcam cannot work on it."
+    webcamNoKernel:
+      "This KVM's system has no USB webcam function, so the webcam cannot work on it.",
+    fwTitle: 'Rigel firmware',
+    fwHint:
+      'A copy of the Rigel firmware installed on this KVM, version {{v}}. If another firmware ever replaces Rigel, install this file with Offline update, then restore your settings file.',
+    fwSave: 'Download the firmware ({{size}} MB)',
+    fwWait:
+      'The copy of version {{v}} is made 90 seconds after this version starts. Come back in a moment.',
+    offlineBackupFirst:
+      'Before installing, download the Rigel firmware and your settings in Backup, below, to put everything back if needed.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -639,7 +653,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Lancer',
     backupTitle: 'Sauvegarde des réglages',
     backupHint:
-      "Écran, fuseau, services, utilisateur du Mac, confiance de l'IA, macros, scénarios, guetteurs et tâches. Ni mot de passe, ni clé.",
+      "Écran, fuseau, services, utilisateur du Mac, confiance de l'IA, macros, scénarios, guetteurs, tâches, barre d'outils et lecteurs en plus. Ni mot de passe, ni clé.",
     backupSave: 'Enregistrer dans un fichier',
     backupRestore: 'Restaurer un fichier',
     backupRestored: 'Restauré : {{list}}',
@@ -763,7 +777,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       "Montez d'abord une image dans le menu Stockage (bouton disque dur de la barre) : les lecteurs en plus s'y ajoutent.",
     webcamNoKernel:
-      "Le système de ce KVM n'a pas de fonction webcam USB, la webcam ne peut donc pas marcher."
+      "Le système de ce KVM n'a pas de fonction webcam USB, la webcam ne peut donc pas marcher.",
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Une copie du firmware Rigel installé sur ce KVM, version {{v}}. Si un autre firmware remplace un jour Rigel, installez ce fichier avec Mise à jour hors ligne, puis restaurez votre fichier de réglages.',
+    fwSave: 'Télécharger le firmware ({{size}} Mo)',
+    fwWait:
+      'La copie de la version {{v}} se fait 90 secondes après le démarrage de cette version. Revenez dans un instant.',
+    offlineBackupFirst:
+      "Avant d'installer, téléchargez le firmware Rigel et vos réglages dans Sauvegarde, plus bas, pour tout remettre si besoin."
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -903,7 +925,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Ejecutar',
     backupTitle: 'Copia de los ajustes',
     backupHint:
-      'Pantalla, zona horaria, servicios, usuario del Mac, confianza de la IA, macros, escenarios, vigilantes y tareas. Sin contraseñas ni claves.',
+      'Pantalla, zona horaria, servicios, usuario del Mac, confianza de la IA, macros, escenarios, vigilantes, tareas, barra de herramientas y unidades adicionales. Sin contraseñas ni claves.',
     backupSave: 'Guardar en un archivo',
     backupRestore: 'Restaurar un archivo',
     backupRestored: 'Restaurado: {{list}}',
@@ -1027,7 +1049,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Monta primero una imagen en el menú Almacenamiento (botón de disco duro de la barra): las unidades adicionales se añaden a ella.',
     webcamNoKernel:
-      'El sistema de este KVM no tiene función de cámara web USB, así que la cámara web no puede funcionar.'
+      'El sistema de este KVM no tiene función de cámara web USB, así que la cámara web no puede funcionar.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Una copia del firmware Rigel instalado en este KVM, versión {{v}}. Si otro firmware reemplaza a Rigel, instala este archivo con Actualización sin conexión y luego restaura tu archivo de ajustes.',
+    fwSave: 'Descargar el firmware ({{size}} MB)',
+    fwWait:
+      'La copia de la versión {{v}} se hace 90 segundos después de que arranque esta versión. Vuelve en un momento.',
+    offlineBackupFirst:
+      'Antes de instalar, descarga el firmware Rigel y tus ajustes en Copia, más abajo, para poder volver atrás si hace falta.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1167,7 +1197,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Starten',
     backupTitle: 'Sicherung der Einstellungen',
     backupHint:
-      'Bildschirm, Zeitzone, Dienste, Mac-Benutzer, KI-Vertrauen, Makros, Abläufe, Wächter und Aufgaben. Keine Passwörter, keine Schlüssel.',
+      'Bildschirm, Zeitzone, Dienste, Mac-Benutzer, KI-Vertrauen, Makros, Abläufe, Wächter, Aufgaben, Werkzeugleiste und zusätzliche Laufwerke. Keine Passwörter, keine Schlüssel.',
     backupSave: 'In Datei speichern',
     backupRestore: 'Datei wiederherstellen',
     backupRestored: 'Wiederhergestellt: {{list}}',
@@ -1290,7 +1320,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Binde zuerst ein Image im Speicher-Menü ein (Festplatten-Schaltfläche der Leiste): die zusätzlichen Laufwerke werden dort angehängt.',
     webcamNoKernel:
-      'Das System dieses KVM hat keine USB-Webcam-Funktion, die Webcam kann daher nicht funktionieren.'
+      'Das System dieses KVM hat keine USB-Webcam-Funktion, die Webcam kann daher nicht funktionieren.',
+    fwTitle: 'Rigel-Firmware',
+    fwHint:
+      'Eine Kopie der auf diesem KVM installierten Rigel-Firmware, Version {{v}}. Ersetzt einmal eine andere Firmware Rigel, installiere diese Datei mit Offline-Update und stelle dann deine Einstellungsdatei wieder her.',
+    fwSave: 'Firmware herunterladen ({{size}} MB)',
+    fwWait:
+      'Die Kopie der Version {{v}} entsteht 90 Sekunden nach dem Start dieser Version. Schau gleich noch einmal vorbei.',
+    offlineBackupFirst:
+      'Lade vor der Installation die Rigel-Firmware und deine Einstellungen unter Sicherung weiter unten herunter, um bei Bedarf alles zurückzuholen.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1432,7 +1470,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Avvia',
     backupTitle: 'Backup delle impostazioni',
     backupHint:
-      "Schermo, fuso orario, servizi, utente del Mac, fiducia dell'IA, macro, scenari, sentinelle e attività. Niente password né chiavi.",
+      "Schermo, fuso orario, servizi, utente del Mac, fiducia dell'IA, macro, scenari, sentinelle, attività, barra degli strumenti e unità aggiuntive. Niente password né chiavi.",
     backupSave: 'Salva in un file',
     backupRestore: 'Ripristina un file',
     backupRestored: 'Ripristinato: {{list}}',
@@ -1555,7 +1593,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       "Monta prima un'immagine nel menu Archiviazione (pulsante disco della barra): le unità aggiuntive si aggiungono a essa.",
     webcamNoKernel:
-      'Il sistema di questo KVM non ha la funzione webcam USB, quindi la webcam non può funzionare.'
+      'Il sistema di questo KVM non ha la funzione webcam USB, quindi la webcam non può funzionare.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Una copia del firmware Rigel installato su questo KVM, versione {{v}}. Se un altro firmware sostituisce Rigel, installa questo file con Aggiornamento offline, poi ripristina il file delle impostazioni.',
+    fwSave: 'Scarica il firmware ({{size}} MB)',
+    fwWait:
+      "La copia della versione {{v}} si fa 90 secondi dopo l'avvio di questa versione. Torna tra un momento.",
+    offlineBackupFirst:
+      'Prima di installare, scarica il firmware Rigel e le impostazioni in Backup, qui sotto, per rimettere tutto se serve.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -1695,7 +1741,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Executar',
     backupTitle: 'Cópia das definições',
     backupHint:
-      'Ecrã, fuso horário, serviços, utilizador do Mac, confiança da IA, macros, cenários, vigias e tarefas. Sem palavras-passe nem chaves.',
+      'Ecrã, fuso horário, serviços, utilizador do Mac, confiança da IA, macros, cenários, vigias, tarefas, barra de ferramentas e unidades extra. Sem palavras-passe nem chaves.',
     backupSave: 'Guardar num ficheiro',
     backupRestore: 'Restaurar um ficheiro',
     backupRestored: 'Restaurado: {{list}}',
@@ -1817,7 +1863,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Monte primeiro uma imagem no menu Armazenamento (botão de disco da barra): as unidades extra juntam-se a ela.',
     webcamNoKernel:
-      'O sistema deste KVM não tem função de webcam USB, por isso a webcam não pode funcionar.'
+      'O sistema deste KVM não tem função de webcam USB, por isso a webcam não pode funcionar.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Uma cópia do firmware Rigel instalado neste KVM, versão {{v}}. Se outro firmware substituir o Rigel, instale este ficheiro com Atualização offline e depois restaure o ficheiro de definições.',
+    fwSave: 'Transferir o firmware ({{size}} MB)',
+    fwWait:
+      'A cópia da versão {{v}} é feita 90 segundos depois de esta versão arrancar. Volte daqui a pouco.',
+    offlineBackupFirst:
+      'Antes de instalar, transfira o firmware Rigel e as suas definições em Cópia, mais abaixo, para repor tudo se for preciso.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -1957,7 +2011,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Starten',
     backupTitle: 'Back-up van instellingen',
     backupHint:
-      "Scherm, tijdzone, diensten, Mac-gebruiker, AI-vertrouwen, macro's, scenario's, wachters en taken. Geen wachtwoorden of sleutels.",
+      "Scherm, tijdzone, diensten, Mac-gebruiker, AI-vertrouwen, macro's, scenario's, wachters, taken, werkbalk en extra stations. Geen wachtwoorden of sleutels.",
     backupSave: 'Opslaan in een bestand',
     backupRestore: 'Bestand terugzetten',
     backupRestored: 'Teruggezet: {{list}}',
@@ -2080,7 +2134,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Koppel eerst een image in het menu Opslag (harde-schijfknop in de balk): de extra stations komen erbij.',
     webcamNoKernel:
-      'Het systeem van deze KVM heeft geen USB-webcamfunctie, dus de webcam kan niet werken.'
+      'Het systeem van deze KVM heeft geen USB-webcamfunctie, dus de webcam kan niet werken.',
+    fwTitle: 'Rigel-firmware',
+    fwHint:
+      'Een kopie van de Rigel-firmware op deze KVM, versie {{v}}. Vervangt een andere firmware ooit Rigel, installeer dan dit bestand met Offline update en zet daarna je instellingenbestand terug.',
+    fwSave: 'Firmware downloaden ({{size}} MB)',
+    fwWait:
+      'De kopie van versie {{v}} wordt 90 seconden na de start van deze versie gemaakt. Kom zo terug.',
+    offlineBackupFirst:
+      'Download voor het installeren de Rigel-firmware en je instellingen bij Back-up, hieronder, om alles terug te kunnen zetten.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2219,7 +2281,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Uruchom',
     backupTitle: 'Kopia ustawień',
     backupHint:
-      'Ekran, strefa czasowa, usługi, użytkownik Maca, zaufanie AI, makra, scenariusze, strażnicy i zadania. Bez haseł i kluczy.',
+      'Ekran, strefa czasowa, usługi, użytkownik Maca, zaufanie AI, makra, scenariusze, strażnicy, zadania, pasek narzędzi i dodatkowe napędy. Bez haseł i kluczy.',
     backupSave: 'Zapisz do pliku',
     backupRestore: 'Przywróć z pliku',
     backupRestored: 'Przywrócono: {{list}}',
@@ -2340,7 +2402,14 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: 'Pokaż pasek',
     drivesNeedMain:
       'Najpierw zamontuj obraz w menu Pamięć (przycisk dysku na pasku): dodatkowe napędy dołączają do niego.',
-    webcamNoKernel: 'System tego KVM nie ma funkcji kamery USB, więc kamera nie może działać.'
+    webcamNoKernel: 'System tego KVM nie ma funkcji kamery USB, więc kamera nie może działać.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Kopia firmware Rigel zainstalowanego na tym KVM, wersja {{v}}. Jeśli inny firmware zastąpi kiedyś Rigel, zainstaluj ten plik przez Aktualizację offline, a potem przywróć plik ustawień.',
+    fwSave: 'Pobierz firmware ({{size}} MB)',
+    fwWait: 'Kopia wersji {{v}} powstaje 90 sekund po uruchomieniu tej wersji. Wróć za chwilę.',
+    offlineBackupFirst:
+      'Przed instalacją pobierz firmware Rigel i ustawienia w sekcji Kopia poniżej, aby w razie potrzeby wszystko przywrócić.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2478,7 +2547,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Spustit',
     backupTitle: 'Záloha nastavení',
     backupHint:
-      'Obrazovka, časové pásmo, služby, uživatel Macu, důvěra AI, makra, scénáře, hlídače a úlohy. Žádná hesla ani klíče.',
+      'Obrazovka, časové pásmo, služby, uživatel Macu, důvěra AI, makra, scénáře, hlídače, úlohy, lišta nástrojů a další jednotky. Žádná hesla ani klíče.',
     backupSave: 'Uložit do souboru',
     backupRestore: 'Obnovit ze souboru',
     backupRestored: 'Obnoveno: {{list}}',
@@ -2599,7 +2668,14 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: 'Zobrazit lištu',
     drivesNeedMain:
       'Nejdřív připojte obraz v nabídce Úložiště (tlačítko disku v liště): další jednotky se připojí k němu.',
-    webcamNoKernel: 'Systém tohoto KVM nemá funkci USB webkamery, webkamera proto nemůže fungovat.'
+    webcamNoKernel: 'Systém tohoto KVM nemá funkci USB webkamery, webkamera proto nemůže fungovat.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Kopie firmwaru Rigel nainstalovaného v tomto KVM, verze {{v}}. Pokud Rigel někdy nahradí jiný firmware, nainstalujte tento soubor přes Offline aktualizaci a pak obnovte soubor nastavení.',
+    fwSave: 'Stáhnout firmware ({{size}} MB)',
+    fwWait: 'Kopie verze {{v}} vzniká 90 sekund po spuštění této verze. Vraťte se za chvíli.',
+    offlineBackupFirst:
+      'Před instalací si stáhněte firmware Rigel a nastavení v části Záloha níže, abyste mohli vše vrátit.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -2738,7 +2814,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Kør',
     backupTitle: 'Sikkerhedskopi af indstillinger',
     backupHint:
-      'Skærm, tidszone, tjenester, Mac-bruger, AI-tillid, makroer, scenarier, vagter og opgaver. Ingen adgangskoder eller nøgler.',
+      'Skærm, tidszone, tjenester, Mac-bruger, AI-tillid, makroer, scenarier, vagter, opgaver, værktøjslinje og ekstra drev. Ingen adgangskoder eller nøgler.',
     backupSave: 'Gem i en fil',
     backupRestore: 'Gendan en fil',
     backupRestored: 'Gendannet: {{list}}',
@@ -2860,7 +2936,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Montér først et image i menuen Lager (harddiskknappen i bjælken): de ekstra drev føjes til det.',
     webcamNoKernel:
-      'Systemet på denne KVM har ingen USB-webcamfunktion, så webcammet kan ikke virke.'
+      'Systemet på denne KVM har ingen USB-webcamfunktion, så webcammet kan ikke virke.',
+    fwTitle: 'Rigel-firmware',
+    fwHint:
+      'En kopi af Rigel-firmwaren på denne KVM, version {{v}}. Hvis en anden firmware en dag erstatter Rigel, så installer denne fil med Offline-opdatering og gendan derefter din indstillingsfil.',
+    fwSave: 'Download firmwaren ({{size}} MB)',
+    fwWait:
+      'Kopien af version {{v}} laves 90 sekunder efter, at denne version er startet. Kom tilbage om lidt.',
+    offlineBackupFirst:
+      'Download Rigel-firmwaren og dine indstillinger under Sikkerhedskopi nedenfor, før du installerer, så du kan sætte alt tilbage.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -2998,7 +3082,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Indítás',
     backupTitle: 'Beállítások mentése',
     backupHint:
-      'Képernyő, időzóna, szolgáltatások, Mac-felhasználó, MI-bizalom, makrók, forgatókönyvek, őrök és feladatok. Jelszó és kulcs nélkül.',
+      'Képernyő, időzóna, szolgáltatások, Mac-felhasználó, MI-bizalom, makrók, forgatókönyvek, őrök, feladatok, eszköztár és további meghajtók. Jelszó és kulcs nélkül.',
     backupSave: 'Mentés fájlba',
     backupRestore: 'Visszaállítás fájlból',
     backupRestored: 'Visszaállítva: {{list}}',
@@ -3121,7 +3205,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Előbb csatolj egy lemezképet a Tárolás menüben (merevlemez gomb a sávban): a további meghajtók ehhez kapcsolódnak.',
     webcamNoKernel:
-      'Ennek a KVM-nek a rendszerében nincs USB-webkamera funkció, így a webkamera nem működhet.'
+      'Ennek a KVM-nek a rendszerében nincs USB-webkamera funkció, így a webkamera nem működhet.',
+    fwTitle: 'Rigel firmware',
+    fwHint:
+      'A KVM-re telepített Rigel firmware másolata, {{v}} verzió. Ha egyszer másik firmware váltja le a Rigelt, telepítsd ezt a fájlt az Offline frissítéssel, majd állítsd vissza a beállításfájlt.',
+    fwSave: 'Firmware letöltése ({{size}} MB)',
+    fwWait:
+      'A {{v}} verzió másolata 90 másodperccel a verzió indulása után készül el. Nézz vissza kicsit később.',
+    offlineBackupFirst:
+      'Telepítés előtt töltsd le a Rigel firmware-t és a beállításokat lent, a Mentés részben, hogy szükség esetén mindent visszaállíthass.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3260,7 +3352,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Jalankan',
     backupTitle: 'Cadangan pengaturan',
     backupHint:
-      'Layar, zona waktu, layanan, pengguna Mac, kepercayaan AI, makro, skenario, penjaga, dan tugas. Tanpa kata sandi dan kunci.',
+      'Layar, zona waktu, layanan, pengguna Mac, kepercayaan AI, makro, skenario, penjaga, tugas, bilah alat, dan drive tambahan. Tanpa kata sandi dan kunci.',
     backupSave: 'Simpan ke berkas',
     backupRestore: 'Pulihkan berkas',
     backupRestored: 'Dipulihkan: {{list}}',
@@ -3381,7 +3473,16 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: 'Tampilkan bilah',
     drivesNeedMain:
       'Pasang dulu sebuah image di menu Penyimpanan (tombol hard disk di bilah): drive tambahan ditambahkan padanya.',
-    webcamNoKernel: 'Sistem KVM ini tidak punya fungsi webcam USB, jadi webcam tidak bisa berjalan.'
+    webcamNoKernel:
+      'Sistem KVM ini tidak punya fungsi webcam USB, jadi webcam tidak bisa berjalan.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Salinan firmware Rigel yang terpasang di KVM ini, versi {{v}}. Jika suatu saat firmware lain menggantikan Rigel, pasang file ini dengan Pembaruan offline, lalu pulihkan file pengaturan Anda.',
+    fwSave: 'Unduh firmware ({{size}} MB)',
+    fwWait:
+      'Salinan versi {{v}} dibuat 90 detik setelah versi ini berjalan. Kembali sebentar lagi.',
+    offlineBackupFirst:
+      'Sebelum memasang, unduh firmware Rigel dan pengaturan Anda di Cadangan, di bawah, agar semuanya bisa dikembalikan.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -3517,7 +3618,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: '실행',
     backupTitle: '설정 백업',
     backupHint:
-      '화면, 시간대, 서비스, Mac 사용자, AI 신뢰, 매크로, 시나리오, 감시, 작업. 비밀번호와 키는 제외.',
+      '화면, 시간대, 서비스, Mac 사용자, AI 신뢰, 매크로, 시나리오, 감시, 작업, 도구 막대, 추가 드라이브. 비밀번호와 키는 제외.',
     backupSave: '파일로 저장',
     backupRestore: '파일에서 복원',
     backupRestored: '복원됨: {{list}}',
@@ -3637,7 +3738,14 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: '바 표시',
     drivesNeedMain:
       '먼저 저장소 메뉴(바의 하드 디스크 버튼)에서 이미지를 마운트하세요. 추가 드라이브는 거기에 붙습니다.',
-    webcamNoKernel: '이 KVM의 시스템에는 USB 웹캠 기능이 없어 웹캠을 사용할 수 없습니다.'
+    webcamNoKernel: '이 KVM의 시스템에는 USB 웹캠 기능이 없어 웹캠을 사용할 수 없습니다.',
+    fwTitle: 'Rigel 펌웨어',
+    fwHint:
+      '이 KVM에 설치된 Rigel 펌웨어의 사본, 버전 {{v}}. 다른 펌웨어가 Rigel을 대체하면 오프라인 업데이트로 이 파일을 설치한 다음 설정 파일을 복원하세요.',
+    fwSave: '펌웨어 다운로드 ({{size}} MB)',
+    fwWait: '버전 {{v}}의 사본은 이 버전이 시작되고 90초 후에 만들어집니다. 잠시 후 다시 오세요.',
+    offlineBackupFirst:
+      '설치하기 전에 아래 백업에서 Rigel 펌웨어와 설정을 다운로드해 두면 필요할 때 모두 되돌릴 수 있습니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -3776,7 +3884,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Kjør',
     backupTitle: 'Sikkerhetskopi av innstillinger',
     backupHint:
-      'Skjerm, tidssone, tjenester, Mac-bruker, KI-tillit, makroer, scenarier, vakter og oppgaver. Ingen passord eller nøkler.',
+      'Skjerm, tidssone, tjenester, Mac-bruker, KI-tillit, makroer, scenarier, vakter, oppgaver, verktøylinje og ekstra stasjoner. Ingen passord eller nøkler.',
     backupSave: 'Lagre i en fil',
     backupRestore: 'Gjenopprett en fil',
     backupRestored: 'Gjenopprettet: {{list}}',
@@ -3898,7 +4006,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Monter først et bilde i Lagring-menyen (harddiskknappen i linjen): de ekstra stasjonene legges til der.',
     webcamNoKernel:
-      'Systemet på denne KVM-en har ingen USB-webkamerafunksjon, så webkameraet kan ikke virke.'
+      'Systemet på denne KVM-en har ingen USB-webkamerafunksjon, så webkameraet kan ikke virke.',
+    fwTitle: 'Rigel-fastvare',
+    fwHint:
+      'En kopi av Rigel-fastvaren på denne KVM-en, versjon {{v}}. Hvis en annen fastvare en dag erstatter Rigel, installer denne filen med Frakoblet oppdatering og gjenopprett deretter innstillingsfilen.',
+    fwSave: 'Last ned fastvaren ({{size}} MB)',
+    fwWait:
+      'Kopien av versjon {{v}} lages 90 sekunder etter at denne versjonen starter. Kom tilbake om litt.',
+    offlineBackupFirst:
+      'Last ned Rigel-fastvaren og innstillingene dine under Sikkerhetskopi nedenfor før du installerer, så du kan sette alt tilbake.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4034,7 +4150,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'เริ่ม',
     backupTitle: 'สำรองการตั้งค่า',
     backupHint:
-      'หน้าจอ เขตเวลา บริการ ผู้ใช้ Mac ความไว้วางใจ AI มาโคร สถานการณ์ ตัวเฝ้า และงาน ไม่มีรหัสผ่านหรือกุญแจ',
+      'หน้าจอ เขตเวลา บริการ ผู้ใช้ Mac ความไว้วางใจ AI มาโคร สถานการณ์ ตัวเฝ้า งาน แถบเครื่องมือ และไดรฟ์เพิ่มเติม ไม่มีรหัสผ่านหรือกุญแจ',
     backupSave: 'บันทึกเป็นไฟล์',
     backupRestore: 'กู้คืนจากไฟล์',
     backupRestored: 'กู้คืนแล้ว: {{list}}',
@@ -4154,7 +4270,15 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: 'แสดงแถบ',
     drivesNeedMain:
       'เมานต์อิมเมจในเมนูที่เก็บข้อมูลก่อน (ปุ่มฮาร์ดดิสก์ในแถบ) ไดรฟ์เพิ่มเติมจะต่อเข้ากับอิมเมจนั้น',
-    webcamNoKernel: 'ระบบของ KVM นี้ไม่มีฟังก์ชันเว็บแคม USB เว็บแคมจึงใช้งานไม่ได้'
+    webcamNoKernel: 'ระบบของ KVM นี้ไม่มีฟังก์ชันเว็บแคม USB เว็บแคมจึงใช้งานไม่ได้',
+    fwTitle: 'เฟิร์มแวร์ Rigel',
+    fwHint:
+      'สำเนาของเฟิร์มแวร์ Rigel ที่ติดตั้งใน KVM นี้ เวอร์ชัน {{v}} หากวันหนึ่งเฟิร์มแวร์อื่นมาแทน Rigel ให้ติดตั้งไฟล์นี้ด้วยการอัปเดตแบบออฟไลน์ แล้วกู้คืนไฟล์การตั้งค่า',
+    fwSave: 'ดาวน์โหลดเฟิร์มแวร์ ({{size}} MB)',
+    fwWait:
+      'สำเนาของเวอร์ชัน {{v}} จะถูกสร้าง 90 วินาทีหลังจากเวอร์ชันนี้เริ่มทำงาน กลับมาอีกครั้งในอีกสักครู่',
+    offlineBackupFirst:
+      'ก่อนติดตั้ง ให้ดาวน์โหลดเฟิร์มแวร์ Rigel และการตั้งค่าในส่วนสำรองข้อมูลด้านล่าง เพื่อนำทุกอย่างกลับมาได้'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4292,7 +4416,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Chạy',
     backupTitle: 'Sao lưu cài đặt',
     backupHint:
-      'Màn hình, múi giờ, dịch vụ, người dùng Mac, mức tin cậy AI, macro, kịch bản, trình theo dõi và tác vụ. Không có mật khẩu hay khóa.',
+      'Màn hình, múi giờ, dịch vụ, người dùng Mac, mức tin cậy AI, macro, kịch bản, trình theo dõi, tác vụ, thanh công cụ và ổ đĩa bổ sung. Không có mật khẩu hay khóa.',
     backupSave: 'Lưu vào tệp',
     backupRestore: 'Khôi phục từ tệp',
     backupRestored: 'Đã khôi phục: {{list}}',
@@ -4413,7 +4537,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Hãy gắn một image trong menu Lưu trữ trước (nút ổ cứng trên thanh): các ổ thêm sẽ được gắn vào đó.',
     webcamNoKernel:
-      'Hệ thống của KVM này không có chức năng webcam USB, nên webcam không thể hoạt động.'
+      'Hệ thống của KVM này không có chức năng webcam USB, nên webcam không thể hoạt động.',
+    fwTitle: 'Firmware Rigel',
+    fwHint:
+      'Bản sao firmware Rigel đã cài trên KVM này, phiên bản {{v}}. Nếu một ngày firmware khác thay thế Rigel, hãy cài tệp này bằng Cập nhật ngoại tuyến rồi khôi phục tệp cài đặt.',
+    fwSave: 'Tải firmware ({{size}} MB)',
+    fwWait:
+      'Bản sao của phiên bản {{v}} được tạo 90 giây sau khi phiên bản này khởi động. Hãy quay lại sau ít phút.',
+    offlineBackupFirst:
+      'Trước khi cài, hãy tải firmware Rigel và cài đặt của bạn ở mục Sao lưu bên dưới để có thể khôi phục mọi thứ.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -4546,7 +4678,8 @@ const locales: Record<string, RigelKvmMessages> = {
     diagHint: '网络、路由器、互联网、视频输入、USB 连接、电脑、存储、文本识别和蓝牙，每项一行。',
     diagRun: '运行',
     backupTitle: '设置备份',
-    backupHint: '屏幕、时区、服务、Mac 用户、AI 信任、宏、场景、监视和任务。不含密码和密钥。',
+    backupHint:
+      '屏幕、时区、服务、Mac 用户、AI 信任、宏、场景、监视、任务、工具栏和额外驱动器。不含密码和密钥。',
     backupSave: '保存到文件',
     backupRestore: '从文件恢复',
     backupRestored: '已恢复：{{list}}',
@@ -4662,7 +4795,13 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: '显示工具栏',
     drivesNeedMain:
       '请先在存储菜单（工具栏中的硬盘按钮）中挂载一个镜像：额外驱动器会附加到它上面。',
-    webcamNoKernel: '此 KVM 的系统没有 USB 摄像头功能，因此摄像头无法使用。'
+    webcamNoKernel: '此 KVM 的系统没有 USB 摄像头功能，因此摄像头无法使用。',
+    fwTitle: 'Rigel 固件',
+    fwHint:
+      '此 KVM 上安装的 Rigel 固件副本，版本 {{v}}。如果将来其他固件替换了 Rigel，请用离线更新安装此文件，然后恢复设置文件。',
+    fwSave: '下载固件（{{size}} MB）',
+    fwWait: '版本 {{v}} 的副本会在该版本启动 90 秒后生成，请稍后再来。',
+    offlineBackupFirst: '安装前，请在下方备份中下载 Rigel 固件和设置，以便需要时全部恢复。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -4796,7 +4935,8 @@ const locales: Record<string, RigelKvmMessages> = {
       '網路、路由器、網際網路、影像輸入、USB 連線、電腦、儲存空間、文字辨識與藍牙，每項一行。',
     diagRun: '執行',
     backupTitle: '設定備份',
-    backupHint: '螢幕、時區、服務、Mac 使用者、AI 信任、巨集、情境、監看與工作。不含密碼與金鑰。',
+    backupHint:
+      '螢幕、時區、服務、Mac 使用者、AI 信任、巨集、情境、監看、工作、工具列與額外磁碟。不含密碼與金鑰。',
     backupSave: '儲存到檔案',
     backupRestore: '從檔案還原',
     backupRestored: '已還原：{{list}}',
@@ -4912,7 +5052,13 @@ const locales: Record<string, RigelKvmMessages> = {
     barShow: '顯示工具列',
     drivesNeedMain:
       '請先在儲存選單（工具列中的硬碟按鈕）中掛載一個映像：額外磁碟機會附加到它上面。',
-    webcamNoKernel: '這台 KVM 的系統沒有 USB 網路攝影機功能，因此網路攝影機無法使用。'
+    webcamNoKernel: '這台 KVM 的系統沒有 USB 網路攝影機功能，因此網路攝影機無法使用。',
+    fwTitle: 'Rigel 韌體',
+    fwHint:
+      '此 KVM 上安裝的 Rigel 韌體副本，版本 {{v}}。若日後其他韌體取代了 Rigel，請用離線更新安裝此檔案，再還原設定檔。',
+    fwSave: '下載韌體（{{size}} MB）',
+    fwWait: '版本 {{v}} 的副本會在該版本啟動 90 秒後產生，請稍後再來。',
+    offlineBackupFirst: '安裝前，請在下方備份中下載 Rigel 韌體與設定，以便需要時全部還原。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5050,7 +5196,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Запустить',
     backupTitle: 'Резервная копия настроек',
     backupHint:
-      'Экран, часовой пояс, службы, пользователь Mac, доверие ИИ, макросы, сценарии, наблюдатели и задачи. Без паролей и ключей.',
+      'Экран, часовой пояс, службы, пользователь Mac, доверие ИИ, макросы, сценарии, наблюдатели, задачи, панель инструментов и дополнительные диски. Без паролей и ключей.',
     backupSave: 'Сохранить в файл',
     backupRestore: 'Восстановить из файла',
     backupRestored: 'Восстановлено: {{list}}',
@@ -5173,7 +5319,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Сначала подключите образ в меню Хранилище (кнопка диска на панели): дополнительные диски добавляются к нему.',
     webcamNoKernel:
-      'В системе этого KVM нет функции USB-веб-камеры, поэтому веб-камера не может работать.'
+      'В системе этого KVM нет функции USB-веб-камеры, поэтому веб-камера не может работать.',
+    fwTitle: 'Прошивка Rigel',
+    fwHint:
+      'Копия прошивки Rigel, установленной на этом KVM, версия {{v}}. Если другая прошивка когда-нибудь заменит Rigel, установите этот файл через Офлайн-обновление, затем восстановите файл настроек.',
+    fwSave: 'Скачать прошивку ({{size}} МБ)',
+    fwWait:
+      'Копия версии {{v}} создаётся через 90 секунд после запуска этой версии. Загляните чуть позже.',
+    offlineBackupFirst:
+      'Перед установкой скачайте прошивку Rigel и настройки в разделе Резервная копия ниже, чтобы при необходимости всё вернуть.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -5312,7 +5466,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: 'Запустити',
     backupTitle: 'Резервна копія налаштувань',
     backupHint:
-      'Екран, часовий пояс, служби, користувач Mac, довіра ШІ, макроси, сценарії, спостерігачі та завдання. Без паролів і ключів.',
+      'Екран, часовий пояс, служби, користувач Mac, довіра ШІ, макроси, сценарії, спостерігачі, завдання, панель інструментів і додаткові диски. Без паролів і ключів.',
     backupSave: 'Зберегти у файл',
     backupRestore: 'Відновити з файлу',
     backupRestored: 'Відновлено: {{list}}',
@@ -5435,7 +5589,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       'Спершу підключіть образ у меню Сховище (кнопка диска на панелі): додаткові диски додаються до нього.',
     webcamNoKernel:
-      'У системі цього KVM немає функції USB-вебкамери, тож вебкамера не може працювати.'
+      'У системі цього KVM немає функції USB-вебкамери, тож вебкамера не може працювати.',
+    fwTitle: 'Прошивка Rigel',
+    fwHint:
+      'Копія прошивки Rigel, встановленої на цьому KVM, версія {{v}}. Якщо інша прошивка колись замінить Rigel, встановіть цей файл через Офлайн-оновлення, потім відновіть файл налаштувань.',
+    fwSave: 'Завантажити прошивку ({{size}} МБ)',
+    fwWait:
+      'Копія версії {{v}} створюється через 90 секунд після запуску цієї версії. Загляньте трохи згодом.',
+    offlineBackupFirst:
+      'Перед встановленням завантажте прошивку Rigel і налаштування в розділі Резервна копія нижче, щоб за потреби все повернути.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -5575,7 +5737,7 @@ const locales: Record<string, RigelKvmMessages> = {
     diagRun: '実行',
     backupTitle: '設定のバックアップ',
     backupHint:
-      '画面、タイムゾーン、サービス、Mac ユーザー、AI の信頼、マクロ、シナリオ、ウォッチャー、タスク。パスワードと鍵は含みません。',
+      '画面、タイムゾーン、サービス、Mac ユーザー、AI の信頼、マクロ、シナリオ、ウォッチャー、タスク、ツールバー、追加ドライブ。パスワードと鍵は含みません。',
     backupSave: 'ファイルに保存',
     backupRestore: 'ファイルから復元',
     backupRestored: '復元しました：{{list}}',
@@ -5697,7 +5859,15 @@ const locales: Record<string, RigelKvmMessages> = {
     drivesNeedMain:
       '先にストレージメニュー（バーのハードディスクボタン）でイメージをマウントしてください。追加ドライブはそこに加わります。',
     webcamNoKernel:
-      'この KVM のシステムには USB ウェブカメラ機能がないため、ウェブカメラは使えません。'
+      'この KVM のシステムには USB ウェブカメラ機能がないため、ウェブカメラは使えません。',
+    fwTitle: 'Rigel ファームウェア',
+    fwHint:
+      'この KVM にインストールされている Rigel ファームウェアのコピー、バージョン {{v}}。ほかのファームウェアが Rigel を置き換えた場合は、オフライン更新でこのファイルをインストールし、設定ファイルを復元してください。',
+    fwSave: 'ファームウェアをダウンロード（{{size}} MB）',
+    fwWait:
+      'バージョン {{v}} のコピーは、このバージョンの起動から 90 秒後に作られます。少し後でもう一度どうぞ。',
+    offlineBackupFirst:
+      'インストールする前に、下のバックアップで Rigel ファームウェアと設定をダウンロードしておくと、必要なときにすべて戻せます。'
   }
 };
 

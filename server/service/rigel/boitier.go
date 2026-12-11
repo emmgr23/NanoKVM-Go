@@ -272,7 +272,9 @@ func EtatBoitier() map[string]any {
 // l'IA en plus des réglages de l'écran, du fuseau, des services et de
 // l'utilisateur du Mac (version 1 de l'app). Jamais de mot de passe, de
 // jeton, de clé ni de certificat.
-const versionSauvegarde = 2
+// Version 3 (11/12) : boutons de la barre d'outils et nombre de lecteurs
+// en plus (les images elles mêmes restent dans /data, pas dans ce fichier).
+const versionSauvegarde = 3
 
 var (
 	clesEcran = map[string]*regexp.Regexp{
@@ -296,6 +298,8 @@ type Sauvegarde struct {
 	Scenarios []Scenario        `json:"scenarios"`
 	Guetteurs []Guetteur        `json:"watchers"`
 	Taches    []Tache           `json:"tasks"`
+	Barre     []string          `json:"toolbar,omitempty"`
+	Lecteurs  int               `json:"extra_drives,omitempty"`
 }
 
 func lireCleValeur(chemin string) map[string]string {
@@ -344,6 +348,10 @@ func Exporter() Sauvegarde {
 	s.Scenarios = lireListe[Scenario](FichierScenarios)
 	s.Guetteurs = lireListe[Guetteur](FichierGuetteurs)
 	s.Taches = LireTaches()
+	s.Barre = (&Barre{}).Lire().Epingles
+	if n, err := strconv.Atoi(lireFichierTexte(filepath.Join(DossierBoot, "rigel.luns"))); err == nil && n > 0 && n <= MaxLecteurs {
+		s.Lecteurs = n
+	}
 	return s
 }
 
@@ -351,8 +359,11 @@ func Exporter() Sauvegarde {
 // clé SSH du Mac et son empreinte ne sont pas touchées (seul l'utilisateur
 // change). Rend la liste de ce qui a été restauré.
 func Restaurer(s Sauvegarde) ([]string, error) {
-	if s.Version != 1 && s.Version != versionSauvegarde {
-		return nil, fmt.Errorf("not a Rigel settings file (version 1 or %d expected)", versionSauvegarde)
+	if s.Version < 1 || s.Version > versionSauvegarde {
+		return nil, fmt.Errorf("not a Rigel settings file (version 1 to %d expected)", versionSauvegarde)
+	}
+	if s.Lecteurs < 0 || s.Lecteurs > MaxLecteurs {
+		return nil, errors.New("number of extra drives not accepted")
 	}
 	for k, v := range s.Ecran {
 		if re := clesEcran[k]; re == nil || !re.MatchString(v) {
@@ -433,7 +444,7 @@ func Restaurer(s Sauvegarde) ([]string, error) {
 		}
 		faits = append(faits, "ai_trust")
 	}
-	if s.Version == versionSauvegarde {
+	if s.Version >= 2 {
 		for _, p := range []struct {
 			nom string
 			f   func() error
@@ -448,6 +459,20 @@ func Restaurer(s Sauvegarde) ([]string, error) {
 			}
 			faits = append(faits, p.nom)
 		}
+	}
+	if s.Version >= 3 {
+		if s.Barre != nil {
+			if err := (&Barre{}).Ecrire(ReglageBarre{Epingles: s.Barre}); err != nil {
+				return faits, err
+			}
+			faits = append(faits, "toolbar")
+		}
+		// Le nombre seulement : il prend effet au prochain démarrage de l'USB
+		// (comme le réglage de la page), sans relancer l'USB ici.
+		if err := ecrireOuEffacer(filepath.Join(DossierBoot, "rigel.luns"), s.Lecteurs > 0, strconv.Itoa(s.Lecteurs)); err != nil {
+			return faits, err
+		}
+		faits = append(faits, "extra_drives")
 	}
 	DefaultActivite.Noter("sauvegarde", "info", "settings restored: "+strings.Join(faits, ", "))
 	return faits, nil

@@ -64,6 +64,12 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	f := func(n string) string { return filepath.Join(d, n) }
 	FichierReglagesEcran, cheminFuseau, FichierServicesActifs, FichierConfigMac, FichierConfiance = f("rigel.conf"), f("tz"), f("services.json"), f("mac.json"), f("confiance")
 	FichierMacros, FichierScenarios, FichierGuetteurs, FichierTaches = f("m.json"), f("s.json"), f("g.json"), f("t.json")
+	ancienBoot, ancienneBarre := DossierBoot, FichierBarre
+	defer func() { DossierBoot, FichierBarre = ancienBoot, ancienneBarre }()
+	DossierBoot, FichierBarre = d, f("toolbar.json")
+	// Version 3 (11/12) : barre d'outils et nombre de lecteurs en plus.
+	os.WriteFile(f("rigel.luns"), []byte("2\n"), 0o644)
+	_ = (&Barre{}).Ecrire(ReglageBarre{Epingles: []string{"keyboard", "image"}})
 	os.WriteFile(FichierReglagesEcran, []byte("langue=fr\ntheme=2\npin=secret\n"), 0o600)
 	os.WriteFile(FichierConfigMac, []byte(`{"user":"emm","host_key":"SHA256:abc"}`), 0o600)
 	os.WriteFile(FichierConfiance, []byte("approuve\n"), 0o600)
@@ -72,7 +78,12 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	if s.Ecran["pin"] != "" || s.Ecran["theme"] != "2" || s.UserMac != "emm" || len(s.Macros) != 1 || s.Confiance != "approuve" {
 		t.Fatalf("%+v", s)
 	}
+	if s.Version != 3 || s.Lecteurs != 2 || len(s.Barre) != 2 {
+		t.Fatalf("version 3 : %+v", s)
+	}
 	os.Remove(FichierMacros)
+	os.Remove(f("rigel.luns"))
+	_ = (&Barre{}).Ecrire(ReglageBarre{Epingles: []string{}})
 	s.Ecran["theme"] = "3"
 	faits, err := Restaurer(s)
 	if err != nil {
@@ -87,6 +98,12 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	}
 	if len(lireListe[Macro](FichierMacros)) != 1 || !strings.Contains(strings.Join(faits, ","), "macros") {
 		t.Fatal("macros pas restaurées", faits)
+	}
+	if b, _ := os.ReadFile(f("rigel.luns")); strings.TrimSpace(string(b)) != "2" {
+		t.Fatalf("lecteurs : %q", b)
+	}
+	if r := (&Barre{}).Lire(); len(r.Epingles) != 2 || r.Epingles[1] != "image" {
+		t.Fatalf("barre : %v", r.Epingles)
 	}
 	s.Ecran["theme"] = "9"
 	if _, err := Restaurer(s); err == nil {

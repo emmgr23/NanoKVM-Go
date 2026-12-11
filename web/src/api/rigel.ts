@@ -1,4 +1,5 @@
 import { http } from '@/lib/http.ts';
+import { getBaseUrl } from '@/lib/service.ts';
 
 // Journal de Rigel (interface tactile de ce firmware) et des services de
 // Sipeed, servis par /api/rigel (même jeton que le reste de l'API).
@@ -429,6 +430,16 @@ export function getBackup() {
 }
 export function restoreBackup(settings: unknown) {
   return http.post('/api/rigel/backup', settings);
+}
+
+// Copie du firmware installé (bloc 079, 11/12) : faite 90 s après le
+// démarrage d'une version, téléchargeable comme paquet hors ligne.
+export type FirmwareBackup = { version: string; available: boolean; size: number; reason?: string };
+export function getFirmwareBackup() {
+  return http.get('/api/rigel/firmware-backup');
+}
+export function firmwareBackupUrl(): string {
+  return `${getBaseUrl('http')}/api/rigel/firmware-backup/file`;
 }
 
 // Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, webcam, mises

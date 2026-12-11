@@ -87,7 +87,7 @@ const en: GuideSection[] = [
       },
       {
         title: 'Diagnostic and settings backup',
-        text: 'Settings, About: network, router, Internet, video, USB, computer, storage, text reader and Bluetooth. Settings, Update: save and restore all Rigel settings (no password, no key).',
+        text: 'Settings, About: network, router, Internet, video, USB, computer, storage, text reader and Bluetooth. Settings, Update: save and restore all Rigel settings (no password, no key), and download a copy of the installed Rigel firmware, to install again with Offline update if another firmware replaces it.',
         beta: true
       },
       {
@@ -195,7 +195,11 @@ const en: GuideSection[] = [
       },
       { feature: 'Connection quality panel', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Bluetooth keyboard and mouse', sipeed: 'No', rigel: 'Yes' },
-      { feature: 'USB webcam from the browser', sipeed: 'No', rigel: 'Not on the Go+ (no webcam function in its kernel)' },
+      {
+        feature: 'USB webcam from the browser',
+        sipeed: 'No',
+        rigel: 'Not on the Go+ (no webcam function in its kernel)'
+      },
       { feature: 'Real-time screen recording', sipeed: 'Timelapse only', rigel: 'Yes' },
       { feature: 'Color correction', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Updates on trial with automatic return', sipeed: 'No', rigel: 'Yes' },
@@ -458,7 +462,7 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Diagnostic et sauvegarde des réglages',
-        text: 'Réglages, À propos : réseau, box, Internet, vidéo, USB, ordinateur, stockage, lecteur de texte et Bluetooth. Réglages, Mise à jour : enregistrer et restaurer tous les réglages Rigel (ni mot de passe, ni clé).',
+        text: 'Réglages, À propos : réseau, box, Internet, vidéo, USB, ordinateur, stockage, lecteur de texte et Bluetooth. Réglages, Mise à jour : enregistrer et restaurer tous les réglages Rigel (ni mot de passe, ni clé), et télécharger une copie du firmware Rigel installé, à réinstaller avec Mise à jour hors ligne si un autre firmware le remplace.',
         beta: true
       },
       {
@@ -562,7 +566,11 @@ const fr: GuideSection[] = [
       },
       { feature: 'Panneau de qualité de connexion', sipeed: 'Non', rigel: 'Oui' },
       { feature: 'Clavier et souris Bluetooth', sipeed: 'Non', rigel: 'Oui' },
-      { feature: 'Webcam USB depuis le navigateur', sipeed: 'Non', rigel: 'Pas sur le Go+ (pas de fonction webcam dans son noyau)' },
+      {
+        feature: 'Webcam USB depuis le navigateur',
+        sipeed: 'Non',
+        rigel: 'Pas sur le Go+ (pas de fonction webcam dans son noyau)'
+      },
       {
         feature: 'Enregistrement de l’écran en temps réel',
         sipeed: 'Accéléré seulement',

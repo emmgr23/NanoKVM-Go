@@ -461,6 +461,10 @@ export function createRigelHandlers(origin: string) {
       mockToolbar = body.pinned ?? [];
       return ok({ pinned: mockToolbar });
     }),
+    // Copie du firmware (11/12) : 55 Mo, prête.
+    http.get(`${origin}/api/rigel/firmware-backup`, () =>
+      ok({ version: '0.3.0', available: true, size: 57671680 })
+    ),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
     http.get(`${origin}/api/rigel/update-trial`, () =>
       ok({

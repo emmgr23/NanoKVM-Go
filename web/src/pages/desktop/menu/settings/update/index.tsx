@@ -599,7 +599,14 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
     if (!selectedFile || busyRef.current || previewBusyRef.current || isBusy) return;
     modal.confirm({
       title: t('settings.update.offlineConfirmTitle'),
-      content: t('settings.update.offlineConfirmDesc', { name: selectedFile.name }),
+      // Bloc 079 (11/12) : rappeler la copie du firmware et des réglages,
+      // un paquet de Sipeed remplaçant Rigel.
+      content: (
+        <div className="space-y-2">
+          <div>{t('settings.update.offlineConfirmDesc', { name: selectedFile.name })}</div>
+          <div className="text-amber-300">{t('settings.rigelKvm.offlineBackupFirst')}</div>
+        </div>
+      ),
       okText: t('settings.update.confirm'),
       cancelText: t('settings.update.cancel'),
       centered: true,
