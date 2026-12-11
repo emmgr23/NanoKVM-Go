@@ -11,13 +11,28 @@
 
 D=/var/lib/rigel/demarrages
 mkdir -p "$D" || exit 0
-n=$(( $(cat "$D/compteur" 2>/dev/null || echo 0) + 1 ))
+# Numéro du démarrage (11/12) : le plus grand entre le compteur et les
+# fichiers déjà là, plus 1. Le compteur n'était pas forcé sur le disque :
+# après une coupure, il pouvait revenir en arrière et le démarrage suivant
+# aurait vidé la trace du démarrage bloqué en reprenant son numéro.
+n=$(cat "$D/compteur" 2>/dev/null || echo 0)
+case "$n" in ''|*[!0-9]*) n=0 ;; esac
+for f in "$D"/*.log; do
+    [ -e "$f" ] || continue
+    m=$(basename "$f" .log)
+    case "$m" in ''|*[!0-9]*) continue ;; esac
+    [ "$m" -gt "$n" ] && n=$m
+done
+n=$((n + 1))
 echo "$n" > "$D/compteur"
 F="$D/$n.log"
 # 10 démarrages gardés : assez pour voir un blocage sur plusieurs jours
 # (Emm débranche une à quelques fois par jour), quelques Ko chacun.
 rm -f "$D/$((n - 10)).log"
 : > "$F"
+# Tout sur le disque tout de suite (compteur, fichier, dossier) : sync sans
+# argument, une seule fois ici.
+sync
 
 note() {
     echo "$(cut -d' ' -f1 /proc/uptime) $*" >> "$F"

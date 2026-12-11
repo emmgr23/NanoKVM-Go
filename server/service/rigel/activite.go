@@ -379,9 +379,18 @@ func (a *Activite) NoterDemarrage() {
 	}
 	duree := time.Duration(sec) * time.Second
 	// 10/12 : démarrage d'avant resté bloqué (logo), voir demarrages.go.
-	for _, l := range RapportDemarrages(champs[0]) {
-		a.Noter("demarrage", "warn", l)
-		NoterJournal(a.Journal, "demarrage", "warn", l)
+	lignes, probleme := RapportDemarrages(champs[0])
+	niveau := "info"
+	if probleme {
+		niveau = "warn"
+	}
+	for _, l := range lignes {
+		// Un avertissement passe déjà au journal par Noter (noterCle) :
+		// l'écrire aussi ici le doublait.
+		a.Noter("demarrage", niveau, l)
+		if !probleme {
+			NoterJournal(a.Journal, "demarrage", niveau, l)
+		}
 	}
 	// Une ligne de démarrage dans l'activité aussi, pour séparer les
 	// démarrages quand leurs heures se chevauchent (horloge sans pile).

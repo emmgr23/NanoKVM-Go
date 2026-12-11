@@ -252,6 +252,12 @@ func rigelRouter(r *gin.Engine) {
 	(&rigel.Barre{}).Routes(api)
 	// Copie du firmware à télécharger (11/12), voir firmware.go.
 	rigel.RoutesFirmware(api)
+	// Traces de démarrage gardées sur le boîtier (11/12), en texte, à
+	// ouvrir ou télécharger depuis le navigateur.
+	api.GET("/boot-traces", func(c *gin.Context) {
+		c.Header("Content-Disposition", `inline; filename="rigel-boot-traces.txt"`)
+		c.String(200, rigel.TexteDemarrages())
+	})
 	bt := rigel.NouveauBluetooth(noterBloc("bluetooth"))
 	bt.Routes(api)
 	hid.RigelRediriger(bt)
