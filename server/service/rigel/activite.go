@@ -612,8 +612,13 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 			continue
 		}
 		parts := []string{}
+		calme := false
 		if video != nil {
 			l, h, ips := video()
+			// Personne ne regarde (0 image/s) : une ligne par minute au lieu
+			// d'une toutes les 6 s. Le journal d'Emm du 10/12 en avait 6 000
+			// pour 10 h de boîtier au repos (11/12).
+			calme = ips == 0
 			signal := "no video signal"
 			if l > 0 && h > 0 {
 				signal = fmt.Sprintf("%dx%d", l, h)
@@ -629,6 +634,9 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 				ancien = signal
 			}
 			parts = append(parts, fmt.Sprintf("video %s %d fps", signal, ips))
+		}
+		if calme && tours%30 != 0 { // 30 tours de 2 s : une minute
+			continue
 		}
 		parts = append(parts, etatSysteme()...)
 		a.Noter("etat", "debug", strings.Join(parts, " · "))
