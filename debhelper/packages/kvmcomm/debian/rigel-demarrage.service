@@ -1,7 +1,12 @@
 [Unit]
 Description=Rigel boot trace (what each start waits for, kept on disk)
 DefaultDependencies=no
-After=local-fs.target
+# Dès que la racine est en écriture (11/12) : avant, la trace attendait
+# local-fs.target, et un montage bloqué (/data depuis exfat.img) l'aurait
+# empêchée de partir sans rien laisser.
+After=systemd-remount-fs.service
+# Si /var était un montage à part, attendre seulement celui-là.
+RequiresMountsFor=/var/lib/rigel
 Before=usbdev.service kvmcomm.service
 
 [Service]

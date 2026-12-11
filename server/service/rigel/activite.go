@@ -384,13 +384,14 @@ func (a *Activite) NoterDemarrage() {
 	if probleme {
 		niveau = "warn"
 	}
+	// Rapport de démarrage dans l'activité seulement (11/12) : le serveur
+	// part 14 s après l'allumage, avant que l'horloge sans pile soit à
+	// l'heure. Le journal l'aurait rangé au jour et à l'heure fausse (le
+	// 10/12 à 21:26 pour un démarrage du 11/12) ; l'activité remet ces
+	// lignes à l'heure dès que l'horloge se règle (HorlogeReglee). La vue
+	// Aujourd'hui et le Live montrent les deux.
 	for _, l := range lignes {
-		// Un avertissement passe déjà au journal par Noter (noterCle) :
-		// l'écrire aussi ici le doublait.
-		a.Noter("demarrage", niveau, l)
-		if !probleme {
-			NoterJournal(a.Journal, "demarrage", niveau, l)
-		}
+		a.noterActivite("demarrage", niveau, l)
 	}
 	// Une ligne de démarrage dans l'activité aussi, pour séparer les
 	// démarrages quand leurs heures se chevauchent (horloge sans pile).
@@ -400,6 +401,31 @@ func (a *Activite) NoterDemarrage() {
 	} else {
 		NoterJournal(a.Journal, "demarrage", "info", fmt.Sprintf("server started, box up for %s", duree.Round(time.Minute)))
 	}
+	// La trace du démarrage en cours finit au plus tard 180 s après son
+	// départ (rigel-demarrage.sh) : on la relit à 200 s d'allumage.
+	if attente := 200*time.Second - duree; attente > 0 {
+		time.AfterFunc(attente, a.controlerDemarrage)
+	} else {
+		go a.controlerDemarrage()
+	}
+}
+
+func (a *Activite) controlerDemarrage() {
+	for _, l := range ControleDemarrageCourant() {
+		a.noterActivite("demarrage", "warn", l)
+	}
+}
+
+// noterActivite : une ligne dans l'activité quel que soit son niveau (Noter
+// envoie les avertissements au journal à la place).
+func (a *Activite) noterActivite(src, niveau, msg string) {
+	t := a.maintenant()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.seq++
+	e := EntreeActivite{Seq: a.seq, T: t.Format(formatActivite), Src: src, Lvl: niveau, Msg: msg}
+	a.ecrireFichier(t, e)
+	a.ajouterMemoire(e)
 }
 
 // Depuis rend les lignes après le numéro depuis (0 : les 200 dernières) et le

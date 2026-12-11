@@ -20,7 +20,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"syscall"
 
 	"github.com/gin-gonic/gin"
@@ -70,14 +69,11 @@ func fichiersDuPaquet(dossier, v string) ([]string, int64, error) {
 			total += info.Size()
 		}
 	}
-	debs := 0
-	for _, n := range noms {
-		if strings.HasSuffix(n, ".deb") {
-			debs++
-		}
-	}
-	if debs != 2 {
-		return nil, 0, fmt.Errorf("package of %s incomplete (%d of 2 .deb files)", v, debs)
+	// Les 4 fichiers : le vérificateur de la mise à jour hors ligne exige
+	// la fiche .json de chaque .deb (offline.go : « both signed package
+	// metadata files »), sans elles la copie ne se réinstallerait pas.
+	if len(noms) != 4 {
+		return nil, 0, fmt.Errorf("package of %s incomplete (%d of 4 files: 2 .deb and their .json)", v, len(noms))
 	}
 	trierChaines(noms)
 	return noms, total, nil
@@ -176,15 +172,20 @@ func EtatDuFirmware() EtatFirmware {
 	return e
 }
 
-// ecrireArchive : le paquet de mise à jour hors ligne, même forme que
+// EcrireArchive : le paquet de mise à jour hors ligne, même forme que
 // package_update.py (gzip, tar, dossier racine puis ses fichiers).
-func ecrireArchive(w io.Writer, v string) error {
+func EcrireArchive(w io.Writer, v string) error {
 	dossier := filepath.Join(DossierFirmware, "nanokvm-go_"+v)
 	noms, _, err := fichiersDuPaquet(dossier, v)
 	if err != nil {
 		return err
 	}
-	gz := gzip.NewWriter(w)
+	// Compression la plus rapide : les .deb sont déjà compressés, gagner
+	// quelques Ko coûterait des secondes de processeur au boîtier.
+	gz, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
+	if err != nil {
+		return err
+	}
 	tw := tar.NewWriter(gz)
 	racine := "nanokvm-go_" + v
 	if err := tw.WriteHeader(&tar.Header{Name: racine + "/", Typeflag: tar.TypeDir, Mode: 0o755, Format: tar.FormatPAX}); err != nil {
@@ -232,6 +233,6 @@ func RoutesFirmware(api gin.IRoutes) {
 		}
 		c.Header("Content-Type", "application/gzip")
 		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="nanokvm-go_%s.tar.gz"`, e.Version))
-		_ = ecrireArchive(c.Writer, e.Version)
+		_ = EcrireArchive(c.Writer, e.Version)
 	})
 }

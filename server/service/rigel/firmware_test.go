@@ -49,7 +49,7 @@ func TestFirmwareGardeEtArchive(t *testing.T) {
 	// L'archive a la forme du paquet hors ligne : dossier racine puis les
 	// quatre fichiers, avec leur contenu.
 	var buf bytes.Buffer
-	if err := ecrireArchive(&buf, "0.3.0"); err != nil {
+	if err := EcrireArchive(&buf, "0.3.0"); err != nil {
 		t.Fatal(err)
 	}
 	gz, err := gzip.NewReader(&buf)

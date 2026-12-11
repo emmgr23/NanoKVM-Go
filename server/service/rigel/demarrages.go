@@ -18,9 +18,10 @@ import (
 
 var DossierDemarrages = "/var/lib/rigel/demarrages"
 
-// 25 lignes recopiées : la dernière ligne d'état et une vingtaine de messages
-// du noyau, de quoi voir l'endroit du blocage sans noyer le journal.
-const lignesDuBlocage = 25
+// 40 lignes recopiées : la dernière ligne d'état, les derniers messages du
+// noyau et des journaux de l'écran et de la vidéo, de quoi voir l'endroit du
+// blocage sans noyer le journal. Tout le reste : GET /api/rigel/boot-traces.
+const lignesDuBlocage = 40
 
 // marqueSignale : ajoutée à la trace d'un démarrage bloqué une fois recopiée
 // au journal, pour ne la dire qu'une fois.
@@ -57,6 +58,12 @@ func ajouterLigne(chemin, ligne string) {
 func RapportDemarrages(uptime string) ([]string, bool) {
 	ns := numerosDemarrages()
 	if len(ns) == 0 {
+		// Juste après l'installation, le boîtier n'a pas encore été rallumé
+		// (le service de trace n'est pas lancé à l'installation) : pas une
+		// alerte. 120 s : un serveur qui part au démarrage est là vers 14 s.
+		if up, err := strconv.ParseFloat(uptime, 64); err == nil && up > 120 {
+			return []string{"boot trace: none yet, the first one is made at the next power on"}, false
+		}
 		return []string{"boot trace: no trace on disk, the rigel-demarrage service did not run at this start"}, true
 	}
 	n := ns[len(ns)-1]
@@ -75,6 +82,10 @@ func RapportDemarrages(uptime string) ([]string, bool) {
 	case errDebut != nil || errMaint != nil:
 		out = append(out, fmt.Sprintf("boot trace: start %d, trace unreadable", n))
 		probleme = true
+	case maintenant-debut > 120 && strings.Contains(string(texte), " server up"):
+		// Le serveur a déjà démarré sur ce démarrage du boîtier : il vient
+		// d'être relancé seul (mise à jour, plantage), sans rallumage.
+		out = append(out, fmt.Sprintf("boot trace: server restarted on start %d, box up for %.0f s", n, maintenant))
 	case maintenant-debut > 120 || maintenant < debut:
 		out = append(out, fmt.Sprintf("boot trace: no trace for this start (last trace is start %d), the rigel-demarrage service did not run", n))
 		probleme = true
@@ -82,25 +93,63 @@ func RapportDemarrages(uptime string) ([]string, bool) {
 		out = append(out, fmt.Sprintf("boot trace: start %d traced from %.0f s after power on, server up at %.0f s, %d starts kept", n, debut, maintenant, len(ns)))
 	}
 	for _, m := range ns[:len(ns)-1] {
-		chemin := filepath.Join(DossierDemarrages, strconv.Itoa(m)+".log")
-		b, err := os.ReadFile(chemin)
-		t := strings.TrimRight(string(b), "\n")
-		if err != nil || t == "" || strings.Contains(t, " server up") || strings.Contains(t, marqueSignale) {
-			continue
+		if l := signalerDemarrage(m); l != nil {
+			probleme = true
+			out = append(out, l...)
 		}
-		probleme = true
-		lignes := strings.Split(t, "\n")
-		d := 0
-		if len(lignes) > lignesDuBlocage {
-			d = len(lignes) - lignesDuBlocage
-		}
-		out = append(out, fmt.Sprintf("start %d never reached the server: it stopped there (seconds since power on, then what was going on):", m))
-		for _, l := range lignes[d:] {
-			out = append(out, "  "+l)
-		}
-		ajouterLigne(chemin, marqueSignale)
 	}
 	return out, probleme
+}
+
+// finIncomplete : la dernière ligne écrite par rigel-demarrage.sh quand le
+// serveur, l'écran ou la vidéo ne tournaient toujours pas après 180 s.
+const finIncomplete = "end of trace after 180 s, not running:"
+
+// signalerDemarrage : les lignes à mettre au journal pour la trace m si ce
+// démarrage a mal fini et n'a pas encore été signalé (nil sinon), puis la
+// marque comme signalée. Mal fini : jamais arrivé au serveur (câble
+// débranché sur un logo figé), ou arrivé au serveur mais avec l'écran ou la
+// vidéo qui ne tournaient pas encore 180 s après l'allumage (11/12 : le
+// logo figé avec le serveur lancé passait pour un démarrage réussi).
+func signalerDemarrage(m int) []string {
+	chemin := filepath.Join(DossierDemarrages, strconv.Itoa(m)+".log")
+	b, err := os.ReadFile(chemin)
+	t := strings.TrimRight(string(b), "\n")
+	if err != nil || t == "" || strings.Contains(t, marqueSignale) {
+		return nil
+	}
+	var titre string
+	switch {
+	case !strings.Contains(t, " server up"):
+		titre = fmt.Sprintf("start %d never reached the server: it stopped there (seconds since power on, then what was going on):", m)
+	case strings.Contains(t, finIncomplete):
+		titre = fmt.Sprintf("start %d reached the server, but the screen or video was still not running after 180 s (seconds since power on, then what was going on):", m)
+	default:
+		return nil
+	}
+	lignes := strings.Split(t, "\n")
+	d := 0
+	if len(lignes) > lignesDuBlocage {
+		d = len(lignes) - lignesDuBlocage
+	}
+	out := []string{titre}
+	for _, l := range lignes[d:] {
+		out = append(out, "  "+l)
+	}
+	ajouterLigne(chemin, marqueSignale)
+	return out
+}
+
+// ControleDemarrageCourant : à appeler quand la trace du démarrage en cours
+// est finie (185 s après l'allumage au plus). Rend ses lignes si l'écran ou
+// la vidéo ne tournaient pas : le journal le dit tout de suite, sans
+// attendre le démarrage suivant.
+func ControleDemarrageCourant() []string {
+	ns := numerosDemarrages()
+	if len(ns) == 0 {
+		return nil
+	}
+	return signalerDemarrage(ns[len(ns)-1])
 }
 
 // TexteDemarrages : toutes les traces gardées, la plus récente à la fin,
