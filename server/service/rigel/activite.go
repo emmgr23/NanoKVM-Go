@@ -478,7 +478,10 @@ func (a *Activite) MiddlewareHTTP() gin.HandlerFunc {
 			return
 		}
 		debut := time.Now()
-		longue := strings.EqualFold(c.GetHeader("Upgrade"), "websocket") || strings.Contains(chemin, "/stream")
+		// Flux d'évènements (SSE) aussi (13/12) : /api/ai/services/events
+		// sortait comme une requête de 126 s dans le journal d'Emm.
+		longue := strings.EqualFold(c.GetHeader("Upgrade"), "websocket") || strings.Contains(chemin, "/stream") ||
+			strings.Contains(c.GetHeader("Accept"), "text/event-stream") || strings.HasSuffix(chemin, "/events")
 		client := c.ClientIP()
 		if longue {
 			a.Noter("http", "info", fmt.Sprintf("%s %s opened by %s", c.Request.Method, chemin, client))
