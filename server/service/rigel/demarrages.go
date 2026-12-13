@@ -127,7 +127,7 @@ func signalerDemarrage(m int) []string {
 	default:
 		return nil
 	}
-	lignes := strings.Split(t, "\n")
+	lignes := strings.Split(sansCles(t), "\n")
 	d := 0
 	if len(lignes) > lignesDuBlocage {
 		d = len(lignes) - lignesDuBlocage
@@ -152,6 +152,20 @@ func ControleDemarrageCourant() []string {
 	return signalerDemarrage(ns[len(ns)-1])
 }
 
+// sansCles : retire les lignes « key: » que le pilote Wi-Fi aic8800 écrit au
+// noyau (clés de la connexion Wi-Fi en cours, vues dans la trace du 12/12),
+// pour les traces écrites avant que le script ne les filtre lui même.
+func sansCles(t string) string {
+	lignes := strings.Split(t, "\n")
+	garde := lignes[:0]
+	for _, l := range lignes {
+		if !strings.Contains(l, "] key: ") {
+			garde = append(garde, l)
+		}
+	}
+	return strings.Join(garde, "\n")
+}
+
 // TexteDemarrages : toutes les traces gardées, la plus récente à la fin,
 // pour les télécharger (GET /api/rigel/boot-traces).
 func TexteDemarrages() string {
@@ -161,7 +175,7 @@ func TexteDemarrages() string {
 		if err != nil {
 			continue
 		}
-		fmt.Fprintf(&b, "===== start %d =====\n%s\n", m, strings.TrimRight(string(t), "\n"))
+		fmt.Fprintf(&b, "===== start %d =====\n%s\n", m, sansCles(strings.TrimRight(string(t), "\n")))
 	}
 	if b.Len() == 0 {
 		return "no boot trace on this KVM\n"

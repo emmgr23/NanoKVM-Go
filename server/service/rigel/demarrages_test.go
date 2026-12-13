@@ -77,6 +77,10 @@ func TestRapportDemarrages(t *testing.T) {
 		t.Fatalf("signalé deux fois : %q", c)
 	}
 
+	ecrire("9.log", "1.0 boot 9\nkernel: [   14.763498] key: 00000000: dc b2 6f 52\n")
+	if s := TexteDemarrages(); strings.Contains(s, "dc b2") {
+		t.Fatalf("clé Wi-Fi recopiée : %q", s)
+	}
 	if s := TexteDemarrages(); !strings.Contains(s, "===== start 3 =====") || !strings.Contains(s, "===== start 6 =====") {
 		t.Fatalf("%q", s)
 	}

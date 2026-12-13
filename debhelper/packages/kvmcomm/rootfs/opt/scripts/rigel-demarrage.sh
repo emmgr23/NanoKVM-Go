@@ -104,7 +104,10 @@ while :; do
         # démarrage normal en compte quelques centaines, ~40 Ko) ; ensuite,
         # 40 lignes par tour de 2 s au plus.
         garde=40; [ "$vus" -eq 0 ] && garde=400
-        dmesg 2>/dev/null | tail -n $((total - vus)) | tail -n "$garde" | sed 's/^/kernel: /' >> "$F"
+        # Sans les lignes « key: » (13/12) : le pilote Wi-Fi aic8800 écrit au
+        # noyau les clés de chiffrement de la connexion en cours (vu dans la
+        # trace du 12/12) ; elles ne doivent pas rester sur le disque.
+        dmesg 2>/dev/null | tail -n $((total - vus)) | tail -n "$garde" | grep -v '\] key: ' | sed 's/^/kernel: /' >> "$F"
         sync "$F" 2>/dev/null || sync
         vus=$total
     fi
