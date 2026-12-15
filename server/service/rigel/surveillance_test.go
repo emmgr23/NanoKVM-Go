@@ -19,7 +19,7 @@ idle 2500000000
 
 func TestLireReleve(t *testing.T) {
 	r := LireReleve(sortieSondeMac)
-	if r.Boot != 1796200000 || r.Batterie != 12 || r.Secteur || r.LibrePct != 4 || !r.InactifOK || r.Inactif != 2500*time.Millisecond {
+	if r.Boot != 1796200000 || r.Batterie != 12 || r.Secteur || r.LibrePct != 4 || r.LibreGo != 40 || !r.InactifOK || r.Inactif != 2500*time.Millisecond {
 		t.Fatalf("relevé : %+v", r)
 	}
 	r = LireReleve("{ sec = 5 }\nNow drawing from 'AC Power'\n")
@@ -125,5 +125,14 @@ func TestSurveillanceAbsenceEtEcranFige(t *testing.T) {
 	}
 	if l, _ := filepath.Glob(filepath.Join(DossierCaptures, "intrusion-*.jpg")); len(l) != 1 {
 		t.Fatalf("capture d'intrusion : %v", l)
+	}
+}
+
+// Le disque du Mac d'Emm le 15/12 (df -k mesuré : 1948455240 Kio, 32758408
+// libres) : 1 % et 33 Go, ce que l'alerte doit dire.
+func TestReleveDisqueEmm(t *testing.T) {
+	r := LireReleve("/dev/disk3s5 1948455240 1915696832 32758408 99% 1 1 0% /System/Volumes/Data\n")
+	if r.LibrePct != 1 || r.LibreGo != 33 {
+		t.Fatalf("%+v", r)
 	}
 }

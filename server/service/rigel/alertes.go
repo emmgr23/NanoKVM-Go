@@ -92,6 +92,11 @@ func (a *Alertes) Lever(typ, niveau, message, detail, source string) Alerte {
 	a.ecrire(l)
 	a.mu.Unlock()
 	NoterJournal(a.Journal, "alerte", niveau, typ+": "+al.Message)
+	// Aussi dans l'activité (15/12) : le Live n'en montrait rien, l'alerte
+	// « disque presque plein » était introuvable dans le journal copié.
+	if DefaultActivite != nil {
+		DefaultActivite.noterActivite("alerte", niveau, typ+": "+al.Message)
+	}
 	if a.FichierEcran != "" {
 		_ = os.MkdirAll(filepath.Dir(a.FichierEcran), 0o755)
 		_ = ecrireAtomique(a.FichierEcran, []byte(al.ID+"\t"+al.Type+"\t"+al.Detail+"\n"))

@@ -64,6 +64,7 @@ type Releve struct {
 	Batterie  int // -1 : pas de batterie (Mac de bureau)
 	Secteur   bool
 	LibrePct  int // -1 : illisible
+	LibreGo   int // espace libre en Go (1 Go = 10^9 octets, comme le Finder)
 	Inactif   time.Duration
 	InactifOK bool
 }
@@ -83,6 +84,8 @@ func LireReleve(sortie string) Releve {
 		libre, _ := strconv.ParseFloat(m[2], 64)
 		if total > 0 {
 			r.LibrePct = int(libre * 100 / total)
+			// df -k compte en Kio : × 1024 octets, puis en Go comme le Finder.
+			r.LibreGo = int(libre * 1024 / 1e9)
 		}
 	}
 	if m := reIdle.FindStringSubmatch(sortie); m != nil {
@@ -188,7 +191,10 @@ func (s *Surveillance) Tour(ctx context.Context) {
 	if r.LibrePct >= 0 {
 		plein := r.LibrePct < seuilDisquePct
 		if plein && !s.disque {
-			s.Alertes.Lever("disque", "warn", fmt.Sprintf("Mac disk almost full: %d%% free", r.LibrePct), fmt.Sprintf("%d%%", r.LibrePct), "surveillance")
+			// Le détail montré sur l'écran du boîtier dit aussi les Go libres
+			// (15/12 : « 1% » seul a été lu comme de la mémoire vive).
+			s.Alertes.Lever("disque", "warn", fmt.Sprintf("Mac disk almost full: %d%% free (%d GB left)", r.LibrePct, r.LibreGo),
+				fmt.Sprintf("%d%% · %d GB", r.LibrePct, r.LibreGo), "surveillance")
 		}
 		s.disque = plein
 	}
