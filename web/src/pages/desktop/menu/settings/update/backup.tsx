@@ -93,7 +93,7 @@ export const Backup = () => {
   }
 
   return (
-    <Card>
+    <Card className="p-4">
       {firmware && (
         <div className="mb-4 border-x-0 border-b border-t-0 border-solid border-neutral-700/50 pb-4">
           <div className="mb-1 text-[13px] font-medium text-neutral-200">{k('fwTitle')}</div>

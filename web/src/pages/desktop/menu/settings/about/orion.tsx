@@ -54,7 +54,7 @@ export const Orion = () => {
   return (
     <div style={{ breakInside: 'avoid' }}>
       <SectionLabel>{k('orionTitle')}</SectionLabel>
-      <Card>
+      <Card className="p-4">
         <div className="flex items-start gap-3">
           <ShieldCheckIcon
             size={18}
@@ -73,7 +73,7 @@ export const Orion = () => {
       </Card>
 
       <SectionLabel>{k('integTitle')}</SectionLabel>
-      <Card>
+      <Card className="p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[13px] text-neutral-400">{k('integHint')}</span>
           <button
@@ -112,7 +112,8 @@ export const Orion = () => {
               <div className="mt-1 text-[11.5px] text-neutral-500">
                 {k('integLast', {
                   files: etat.files.toLocaleString(i18n.language),
-                  mb: Math.round(etat.bytes / 1048576),
+                  // Mo décimaux, comme le Finder (942 560 327 octets : 943 Mo).
+                  mb: Math.round(etat.bytes / 1e6),
                   s: etat.duration_s ?? 0,
                   date
                 })}

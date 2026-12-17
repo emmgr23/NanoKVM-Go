@@ -29,7 +29,7 @@ export const Diagnostic = () => {
   return (
     <div style={{ breakInside: 'avoid' }}>
       <SectionLabel>{k('diagTitle')}</SectionLabel>
-      <Card>
+      <Card className="p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[13px] text-neutral-400">{k('diagHint')}</span>
           <button

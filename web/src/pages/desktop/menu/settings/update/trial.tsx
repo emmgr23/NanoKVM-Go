@@ -29,7 +29,7 @@ export const Trial = () => {
   return (
     <div style={{ breakInside: 'avoid' }}>
       <div className="mb-2 mt-5 text-[12px] font-medium text-neutral-500">{k('trialTitle')}</div>
-      <Card>
+      <Card className="p-4">
         <div className="mb-2 text-[13px] text-neutral-400">{k('trialHint')}</div>
         <div className="flex flex-col gap-1.5 text-[13px] text-neutral-200">
           <div className="flex items-center gap-2">
