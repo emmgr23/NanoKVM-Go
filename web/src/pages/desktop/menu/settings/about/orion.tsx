@@ -35,6 +35,14 @@ export const Orion = () => {
     return () => window.clearTimeout(minuterie.current);
   }, []);
 
+  const [changement, setChangement] = useState(false);
+  async function basculer(actif: boolean) {
+    setChangement(true);
+    await api.setOrion(actif).catch(() => undefined);
+    setChangement(false);
+    void lire();
+  }
+
   async function verifier() {
     await api.startIntegrityCheck().catch(() => undefined);
     void lire();
@@ -42,8 +50,16 @@ export const Orion = () => {
 
   if (!etat) return null;
   const o = etat.orion;
-  const orionTexte =
-    o.version === '1' ? 'orionOn' : o.version === 'partial' ? 'orionPartial' : 'orionOff';
+  const orionTexte = o.removed
+    ? 'orionRemoved'
+    : o.version === '1'
+      ? o.pending
+        ? 'orionPending'
+        : 'orionOn'
+      : o.version === 'partial'
+        ? 'orionPartial'
+        : 'orionOff';
+  const orionActif = o.version === '1' && !o.removed;
   const date = etat.finished
     ? new Date(etat.finished * 1000).toLocaleString(i18n.language, {
         dateStyle: 'medium',
@@ -60,15 +76,24 @@ export const Orion = () => {
             size={18}
             className={clsx(
               'mt-0.5 shrink-0',
-              o.version === '1' ? 'text-emerald-400' : 'text-neutral-500'
+              orionActif ? 'text-emerald-400' : 'text-neutral-500'
             )}
           />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-[13px] text-neutral-200">{k(orionTexte)}</div>
             <div className="mt-1 font-mono text-[11.5px] text-neutral-500">
               dtb {o.dtb} · watchdog {o.watchdog ? 'systemd' : 'off'}
             </div>
           </div>
+          {(o.dtb === 'orion' || o.dtb === 'sipeed') && (
+            <button
+              className="box-border inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-solid border-neutral-700/60 bg-neutral-800/60 px-3.5 font-[inherit] text-[13px] font-medium text-neutral-200 hover:border-neutral-500 disabled:cursor-default disabled:opacity-50"
+              disabled={changement}
+              onClick={() => void basculer(!orionActif)}
+            >
+              {k(orionActif ? 'orionRemove' : 'orionInstall')}
+            </button>
+          )}
         </div>
       </Card>
 

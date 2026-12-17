@@ -74,6 +74,9 @@ std::string systeme_lire();
 // {"build":24,"commit":"a1b2c3d",…}) : « 24 · a1b2c3d » ; vide si absent.
 std::string build_depuis(const std::string &contenu);
 std::string build_lire(const char *chemin = "/kvmapp/server/web/rigel-build.json");
+// Version de la base Orion écrite par le serveur (orion.go) : « 1 », « partial »
+// ou vide quand Orion n'est pas posé (17/12).
+std::string orion_lire(const char *chemin = "/var/lib/rigel/orion/version");
 // « courante<TAB>disponible<TAB>taille » écrit par le serveur ; taille 0 avec
 // rien de disponible : la vérification a échoué. Faux si le fichier manque
 // (serveur pas encore passé, 2 min après le démarrage).

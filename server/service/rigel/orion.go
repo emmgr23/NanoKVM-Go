@@ -1,0 +1,228 @@
+package rigel
+
+import (
+	"bytes"
+	"context"
+	"crypto/md5"
+	_ "embed"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	"NanoKVM-Server/proto"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Orion (17/12) : la base sous Rigel, posée par Rigel lui même (O13).
+// Deux fichiers, tous deux dans le système principal (p2), donc toujours
+// réparables par le bouton BOOT et Etcher (wiki Sipeed « Flash Image ») :
+//   - /boot/dtb.img : arbre de Sipeed sans l'interruption du chien de garde 0
+//     (le noyau ne le nourrit plus tout seul) et avec 1 Mo de mémoire
+//     ramoops (messages du noyau gardés à travers un redémarrage à chaud) ;
+//   - le réglage systemd qui nourrit le chien de garde toutes les 15 s.
+// Jamais boot.bin ni uboot.bin : sans eux, plus de récupération sans ouvrir
+// le boîtier. Rigel ne redémarre jamais le boîtier pour Orion : le nouvel
+// arbre sert au démarrage suivant.
+
+//go:embed orion/dtb_orion3.img
+var dtbOrion []byte
+
+//go:embed orion/orion-watchdog.conf
+var confOrion []byte
+
+const (
+	// Version d'Orion annoncée par l'écran et la page web.
+	VersionOrion = "1"
+	// 2 min après le lancement du serveur : le démarrage a fini de lire la
+	// mémoire, comme pour la copie du firmware (90 s).
+	orionDelai = 2 * time.Minute
+)
+
+// md5 mesurés le 17/12 : arbre de Sipeed de l'image v1.0.10, Orion 1 (sans
+// interruption) et Orion 1 + ramoops (celui qu'on pose). Variables pour les
+// tests.
+var (
+	md5DtbSipeed  = "77401d78eb334b190ea62195e374bb79"
+	md5DtbOrion1  = "c14d62ea78cd1ef3c38a3777e6948c3f"
+	md5DtbOrionV3 = "6b62b3adf289223ad931abd0e1d7cdb9"
+)
+
+var (
+	FichierDtb          = "/boot/dtb.img"
+	FichierDtbSipeed    = "/boot/dtb.img.sipeed"
+	FichierVersionOrion = "/var/lib/rigel/orion/version"
+	// Présent : Emm a retiré Orion, Rigel ne le repose pas.
+	FichierOrionRetire = "/var/lib/rigel/orion/retire"
+	// Relance de systemd pour relire son réglage ; variable pour les tests.
+	relancerSystemd = func() error { return exec.Command("systemctl", "daemon-reexec").Run() }
+)
+
+func md5Hex(b []byte) string {
+	s := md5.Sum(b)
+	return hex.EncodeToString(s[:])
+}
+
+// ecrireVerifie : écrit à côté, force sur la mémoire, relit et compare, puis
+// remplace. Le 17/12 un dtb.img vide (erreur de ma commande de copie) a fait
+// démarrer le boîtier en récupération : on ne remplace jamais sans avoir relu
+// le bon contenu.
+func ecrireVerifie(chemin string, donnees []byte, mode os.FileMode) error {
+	tmp := chemin + ".orion-tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(donnees); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return err
+	}
+	f.Close()
+	relu, err := os.ReadFile(tmp)
+	if err != nil || !bytes.Equal(relu, donnees) {
+		os.Remove(tmp)
+		if err == nil {
+			err = fmt.Errorf("%s: read back %d bytes, %s instead of %s", tmp, len(relu), md5Hex(relu), md5Hex(donnees))
+		}
+		return err
+	}
+	if err := os.Rename(tmp, chemin); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if d, err := os.Open(filepath.Dir(chemin)); err == nil {
+		_ = d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+type Orion struct {
+	Noter func(niveau, msg string)
+}
+
+func (o *Orion) noter(niveau, msg string) {
+	if o.Noter != nil {
+		o.Noter(niveau, msg)
+	}
+}
+
+func ecrireVersionOrion() {
+	e := LireEtatOrion()
+	_ = os.MkdirAll(filepath.Dir(FichierVersionOrion), 0o755)
+	_ = ecrireAtomique(FichierVersionOrion, []byte(e.Version+"\n"))
+}
+
+// Poser : met en place les deux fichiers s'il le faut. Ne fait rien si Emm a
+// retiré Orion, ni si l'arbre en place n'est ni celui de Sipeed ni un Orion
+// connu (autre image de Sipeed : son arbre peut être différent).
+func (o *Orion) Poser() error {
+	defer ecrireVersionOrion()
+	if _, err := os.Stat(FichierOrionRetire); err == nil {
+		o.noter("info", "orion: removed by the user, not installed")
+		return nil
+	}
+	actuel, err := os.ReadFile(FichierDtb)
+	if err != nil {
+		return fmt.Errorf("orion: %s unreadable: %w", FichierDtb, err)
+	}
+	m := md5Hex(actuel)
+	switch m {
+	case md5DtbOrionV3:
+		// déjà posé
+	case md5DtbSipeed, md5DtbOrion1:
+		if m == md5DtbSipeed {
+			if _, err := os.Stat(FichierDtbSipeed); err != nil {
+				if err := ecrireVerifie(FichierDtbSipeed, actuel, 0o644); err != nil {
+					return fmt.Errorf("orion: copy of Sipeed's tree failed, nothing changed: %w", err)
+				}
+			}
+		}
+		if err := ecrireVerifie(FichierDtb, dtbOrion, 0o644); err != nil {
+			return fmt.Errorf("orion: device tree not installed: %w", err)
+		}
+		o.noter("info", fmt.Sprintf("orion: device tree %s installed (was %s), used from the next start", md5DtbOrionV3, m))
+	default:
+		o.noter("warn", "orion: unknown device tree "+m+" (another Sipeed image?), Orion not installed")
+		return nil
+	}
+	if b, err := os.ReadFile(FichierChienGardeOrion); err != nil || !bytes.Equal(b, confOrion) {
+		if err := ecrireVerifie(FichierChienGardeOrion, confOrion, 0o644); err != nil {
+			return fmt.Errorf("orion: watchdog setting not installed: %w", err)
+		}
+		if err := relancerSystemd(); err != nil {
+			o.noter("warn", "orion: systemd not re-executed: "+err.Error())
+		} else {
+			o.noter("info", "orion: watchdog fed by systemd every 15 s (30 s timeout)")
+		}
+	}
+	return nil
+}
+
+// Retirer : remet l'arbre de Sipeed et enlève le réglage, et note le choix
+// pour que Rigel ne repose pas Orion au lancement suivant.
+func (o *Orion) Retirer() error {
+	defer ecrireVersionOrion()
+	sipeed, err := os.ReadFile(FichierDtbSipeed)
+	if err != nil || md5Hex(sipeed) != md5DtbSipeed {
+		return errors.New("orion: no verified copy of Sipeed's device tree, nothing changed")
+	}
+	if err := ecrireVerifie(FichierDtb, sipeed, 0o644); err != nil {
+		return err
+	}
+	if err := os.Remove(FichierChienGardeOrion); err == nil {
+		_ = relancerSystemd()
+	}
+	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)
+	_ = ecrireAtomique(FichierOrionRetire, []byte(time.Now().Format(time.RFC3339)+"\n"))
+	o.noter("info", "orion: removed, Sipeed's device tree is back from the next start")
+	return nil
+}
+
+func (o *Orion) Boucle(ctx context.Context) {
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(orionDelai):
+	}
+	if err := o.Poser(); err != nil {
+		o.noter("error", err.Error())
+	}
+}
+
+// Routes : POST /orion {"enabled": bool}. Remettre Orion efface la marque de
+// retrait puis le pose.
+func (o *Orion) Routes(api gin.IRoutes) {
+	api.POST("/orion", func(c *gin.Context) {
+		var rsp proto.Response
+		var req struct {
+			Enabled bool `json:"enabled"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			rsp.ErrRsp(c, -1, "invalid request")
+			return
+		}
+		var err error
+		if req.Enabled {
+			_ = os.Remove(FichierOrionRetire)
+			err = o.Poser()
+		} else {
+			err = o.Retirer()
+		}
+		if err != nil {
+			rsp.ErrRsp(c, -2, err.Error())
+			return
+		}
+		rsp.OkRspWithData(c, LireEtatOrion())
+	})
+}

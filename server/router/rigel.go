@@ -264,6 +264,15 @@ func rigelRouter(r *gin.Engine) {
 	})
 	integrite.Routes(api)
 	go integrite.Boucle(context.Background())
+	// Base Orion posée par Rigel (O13, 17/12), voir orion.go.
+	orion := &rigel.Orion{Noter: func(niveau, m string) {
+		if niveau == "info" {
+			rigel.NoterJournal(rigel.DefaultDir, "orion", niveau, m)
+		}
+		rigel.DefaultActivite.Noter("orion", niveau, m)
+	}}
+	orion.Routes(api)
+	go orion.Boucle(context.Background())
 	// Traces de démarrage gardées sur le boîtier (11/12), en texte, à
 	// ouvrir ou télécharger depuis le navigateur.
 	api.GET("/boot-traces", func(c *gin.Context) {
@@ -319,7 +328,7 @@ func rigelRouter(r *gin.Engine) {
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",
-				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar", "firmware_backup", "storage_integrity"},
+				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar", "firmware_backup", "storage_integrity", "orion"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",

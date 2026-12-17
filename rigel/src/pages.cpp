@@ -125,6 +125,7 @@ void ecran_defiler_bas()
 }
 
 std::string g_modele, g_systeme, g_build;
+std::string g_orion; // version de la base Orion, vide sans Orion (17/12)
 Systeme g_sys;
 void systeme_choisir(const Systeme &s) { g_sys = s; }
 // Auto : 10 s par disposition, assez pour lire une vue (à 3 ou 4 s, on n'a
@@ -225,6 +226,7 @@ void boitier_afficher(const std::string &modele, const std::string &systeme)
 	g_systeme = systeme;
 }
 void build_afficher(const std::string &build) { g_build = build; }
+void orion_afficher(const std::string &orion) { g_orion = orion; }
 void fuseau_afficher(bool automatique, const std::string &zone)
 {
 	g_fuseau_auto = automatique;
@@ -2036,18 +2038,20 @@ lv_obj_t *page_a_propos()
 	// Lignes de 36 px : libellé à gauche, valeur à droite, filet entre elles.
 	// 13 px centrés : décalage (36 - 16) / 2 = 10. La quatrième, le numéro du
 	// build (demande d'Emm le 02/12), n'apparaît que si le paquet le porte.
+	// Ligne Orion (17/12) : la base Orion, seulement si elle est posée.
 	const struct {
 		const char *nom, *valeur;
-	} infos[4] = {
+	} infos[5] = {
 		{ "Rigel", g_maj_courante.empty() ? VERSION_RIGEL : g_maj_courante.c_str() },
 		{ tr(T::BUILD), g_build.c_str() },
+		{ "Orion", g_orion.c_str() },
 		{ tr(T::MODELE), g_modele.empty() ? "-" : g_modele.c_str() },
 		{ tr(T::SYSTEME), g_systeme.empty() ? "-" : g_systeme.c_str() },
 	};
 	int n = 0;
-	int ordre[4];
-	for (int i = 0; i < 4; ++i)
-		if (i != 1 || !g_build.empty())
+	int ordre[5];
+	for (int i = 0; i < 5; ++i)
+		if ((i != 1 || !g_build.empty()) && (i != 2 || !g_orion.empty()))
 			ordre[n++] = i;
 	lv_obj_t *ci = boite(z, MARGE, 38 - y0, w, n * 36 + 8, surface(), RAYON);
 	for (int k = 0; k < n; ++k) {

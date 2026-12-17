@@ -483,13 +483,16 @@ export function createRigelHandlers(origin: string) {
         reference: '2026-12-17',
         orion: {
           dtb: 'orion',
-          dtb_md5: 'c14d62ea78cd1ef3c38a3777e6948c3f',
+          dtb_md5: '6b62b3adf289223ad931abd0e1d7cdb9',
           watchdog: true,
-          version: '1'
+          version: '1',
+          removed: false,
+          pending: false
         }
       })
     ),
     http.post(`${origin}/api/rigel/integrity/check`, () => ok(null)),
+    http.post(`${origin}/api/rigel/orion`, () => ok(null)),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
     http.get(`${origin}/api/rigel/update-trial`, () =>
       ok({

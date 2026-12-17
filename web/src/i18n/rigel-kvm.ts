@@ -256,7 +256,11 @@ export type RigelKvmMessages = Record<
   | 'integLast'
   | 'integOk'
   | 'integBad'
-  | 'integNever',
+  | 'integNever'
+  | 'orionPending'
+  | 'orionRemoved'
+  | 'orionRemove'
+  | 'orionInstall',
   string
 >;
 
@@ -541,7 +545,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} files ({{mb}} MB) checked in {{s}} s, {{date}}',
     integOk: 'No damaged file.',
     integBad: '{{n}} damaged or unreadable files',
-    integNever: 'Not checked yet.'
+    integNever: 'Not checked yet.',
+    orionPending: 'Installed, active from the next start of the KVM.',
+    orionRemoved:
+      "Removed: this KVM uses Sipeed's original base, Rigel will not install Orion again.",
+    orionRemove: 'Remove Orion',
+    orionInstall: 'Install Orion'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -825,7 +834,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} fichiers ({{mb}} Mo) vérifiés en {{s}} s, {{date}}',
     integOk: 'Aucun fichier abîmé.',
     integBad: '{{n}} fichiers abîmés ou illisibles',
-    integNever: 'Pas encore vérifié.'
+    integNever: 'Pas encore vérifié.',
+    orionPending: 'Installée, active au prochain démarrage du KVM.',
+    orionRemoved:
+      "Retirée : ce KVM utilise la base d'origine de Sipeed, Rigel ne reposera pas Orion.",
+    orionRemove: 'Retirer Orion',
+    orionInstall: 'Installer Orion'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1111,7 +1125,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} archivos ({{mb}} MB) comprobados en {{s}} s, {{date}}',
     integOk: 'Ningún archivo dañado.',
     integBad: '{{n}} archivos dañados o ilegibles',
-    integNever: 'Aún sin comprobar.'
+    integNever: 'Aún sin comprobar.',
+    orionPending: 'Instalada, activa a partir del próximo arranque del KVM.',
+    orionRemoved:
+      'Retirada: este KVM usa la base original de Sipeed, Rigel no volverá a instalar Orion.',
+    orionRemove: 'Quitar Orion',
+    orionInstall: 'Instalar Orion'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1396,7 +1415,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} Dateien ({{mb}} MB) in {{s}} s geprüft, {{date}}',
     integOk: 'Keine beschädigte Datei.',
     integBad: '{{n}} beschädigte oder unlesbare Dateien',
-    integNever: 'Noch nicht geprüft.'
+    integNever: 'Noch nicht geprüft.',
+    orionPending: 'Installiert, aktiv ab dem nächsten Start des KVM.',
+    orionRemoved:
+      'Entfernt: Dieser KVM nutzt die Originalbasis von Sipeed, Rigel installiert Orion nicht erneut.',
+    orionRemove: 'Orion entfernen',
+    orionInstall: 'Orion installieren'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1683,7 +1707,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} file ({{mb}} MB) controllati in {{s}} s, {{date}}',
     integOk: 'Nessun file danneggiato.',
     integBad: '{{n}} file danneggiati o illeggibili',
-    integNever: 'Non ancora controllato.'
+    integNever: 'Non ancora controllato.',
+    orionPending: 'Installata, attiva dal prossimo avvio del KVM.',
+    orionRemoved:
+      'Rimossa: questo KVM usa la base originale di Sipeed, Rigel non reinstallerà Orion.',
+    orionRemove: 'Rimuovi Orion',
+    orionInstall: 'Installa Orion'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -1967,7 +1996,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} ficheiros ({{mb}} MB) verificados em {{s}} s, {{date}}',
     integOk: 'Nenhum ficheiro danificado.',
     integBad: '{{n}} ficheiros danificados ou ilegíveis',
-    integNever: 'Ainda não verificado.'
+    integNever: 'Ainda não verificado.',
+    orionPending: 'Instalada, ativa a partir do próximo arranque do KVM.',
+    orionRemoved:
+      'Removida: este KVM usa a base original da Sipeed, o Rigel não volta a instalar o Orion.',
+    orionRemove: 'Remover Orion',
+    orionInstall: 'Instalar Orion'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2252,7 +2286,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} bestanden ({{mb}} MB) gecontroleerd in {{s}} s, {{date}}',
     integOk: 'Geen beschadigd bestand.',
     integBad: '{{n}} beschadigde of onleesbare bestanden',
-    integNever: 'Nog niet gecontroleerd.'
+    integNever: 'Nog niet gecontroleerd.',
+    orionPending: 'Geïnstalleerd, actief vanaf de volgende start van de KVM.',
+    orionRemoved:
+      'Verwijderd: deze KVM gebruikt de originele basis van Sipeed, Rigel installeert Orion niet opnieuw.',
+    orionRemove: 'Orion verwijderen',
+    orionInstall: 'Orion installeren'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2533,7 +2572,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} plików ({{mb}} MB) sprawdzonych w {{s}} s, {{date}}',
     integOk: 'Brak uszkodzonych plików.',
     integBad: '{{n}} uszkodzonych lub nieczytelnych plików',
-    integNever: 'Jeszcze nie sprawdzono.'
+    integNever: 'Jeszcze nie sprawdzono.',
+    orionPending: 'Zainstalowana, działa od następnego uruchomienia KVM.',
+    orionRemoved:
+      'Usunięta: ten KVM używa oryginalnej bazy Sipeed, Rigel nie zainstaluje ponownie Oriona.',
+    orionRemove: 'Usuń Orion',
+    orionInstall: 'Zainstaluj Orion'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2812,7 +2856,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} souborů ({{mb}} MB) zkontrolováno za {{s}} s, {{date}}',
     integOk: 'Žádný poškozený soubor.',
     integBad: '{{n}} poškozených nebo nečitelných souborů',
-    integNever: 'Zatím nezkontrolováno.'
+    integNever: 'Zatím nezkontrolováno.',
+    orionPending: 'Nainstalováno, aktivní od příštího spuštění KVM.',
+    orionRemoved:
+      'Odebráno: tento KVM používá původní základ od Sipeed, Rigel Orion znovu neinstaluje.',
+    orionRemove: 'Odebrat Orion',
+    orionInstall: 'Nainstalovat Orion'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -3095,7 +3144,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} filer ({{mb}} MB) kontrolleret på {{s}} s, {{date}}',
     integOk: 'Ingen beskadigede filer.',
     integBad: '{{n}} beskadigede eller ulæselige filer',
-    integNever: 'Endnu ikke kontrolleret.'
+    integNever: 'Endnu ikke kontrolleret.',
+    orionPending: "Installeret, aktiv fra næste start af KVM'en.",
+    orionRemoved:
+      'Fjernet: denne KVM bruger Sipeeds originale base, Rigel installerer ikke Orion igen.',
+    orionRemove: 'Fjern Orion',
+    orionInstall: 'Installer Orion'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3377,7 +3431,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} fájl ({{mb}} MB) ellenőrizve {{s}} s alatt, {{date}}',
     integOk: 'Nincs sérült fájl.',
     integBad: '{{n}} sérült vagy olvashatatlan fájl',
-    integNever: 'Még nincs ellenőrizve.'
+    integNever: 'Még nincs ellenőrizve.',
+    orionPending: 'Telepítve, a KVM következő indulásától aktív.',
+    orionRemoved:
+      'Eltávolítva: ez a KVM a Sipeed eredeti alapját használja, a Rigel nem telepíti újra az Oriont.',
+    orionRemove: 'Orion eltávolítása',
+    orionInstall: 'Orion telepítése'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3659,7 +3718,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} file ({{mb}} MB) diperiksa dalam {{s}} dtk, {{date}}',
     integOk: 'Tidak ada file rusak.',
     integBad: '{{n}} file rusak atau tidak terbaca',
-    integNever: 'Belum diperiksa.'
+    integNever: 'Belum diperiksa.',
+    orionPending: 'Terpasang, aktif mulai KVM dinyalakan berikutnya.',
+    orionRemoved:
+      'Dihapus: KVM ini memakai basis asli Sipeed, Rigel tidak akan memasang Orion lagi.',
+    orionRemove: 'Hapus Orion',
+    orionInstall: 'Pasang Orion'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -3934,7 +3998,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '파일 {{files}}개({{mb}} MB)를 {{s}}초 동안 검사, {{date}}',
     integOk: '손상된 파일이 없습니다.',
     integBad: '손상되었거나 읽을 수 없는 파일 {{n}}개',
-    integNever: '아직 검사하지 않았습니다.'
+    integNever: '아직 검사하지 않았습니다.',
+    orionPending: '설치됨, KVM을 다음에 시작할 때부터 적용됩니다.',
+    orionRemoved:
+      '제거됨: 이 KVM은 Sipeed의 원래 기반을 사용하며 Rigel이 Orion을 다시 설치하지 않습니다.',
+    orionRemove: 'Orion 제거',
+    orionInstall: 'Orion 설치'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4217,7 +4286,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} filer ({{mb}} MB) kontrollert på {{s}} s, {{date}}',
     integOk: 'Ingen skadede filer.',
     integBad: '{{n}} skadede eller uleselige filer',
-    integNever: 'Ikke kontrollert ennå.'
+    integNever: 'Ikke kontrollert ennå.',
+    orionPending: 'Installert, aktiv fra neste oppstart av KVM-en.',
+    orionRemoved:
+      'Fjernet: denne KVM-en bruker Sipeeds opprinnelige base, Rigel installerer ikke Orion igjen.',
+    orionRemove: 'Fjern Orion',
+    orionInstall: 'Installer Orion'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4493,7 +4567,11 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: 'ตรวจ {{files}} ไฟล์ ({{mb}} MB) ใน {{s}} วินาที, {{date}}',
     integOk: 'ไม่มีไฟล์เสียหาย',
     integBad: 'ไฟล์เสียหายหรืออ่านไม่ได้ {{n}} ไฟล์',
-    integNever: 'ยังไม่ได้ตรวจ'
+    integNever: 'ยังไม่ได้ตรวจ',
+    orionPending: 'ติดตั้งแล้ว ใช้งานตั้งแต่ KVM เริ่มทำงานครั้งถัดไป',
+    orionRemoved: 'ถอดออกแล้ว: KVM นี้ใช้ฐานเดิมของ Sipeed และ Rigel จะไม่ติดตั้ง Orion อีก',
+    orionRemove: 'ถอด Orion',
+    orionInstall: 'ติดตั้ง Orion'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4773,7 +4851,11 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: 'Đã kiểm tra {{files}} tệp ({{mb}} MB) trong {{s}} giây, {{date}}',
     integOk: 'Không có tệp hỏng.',
     integBad: '{{n}} tệp bị hỏng hoặc không đọc được',
-    integNever: 'Chưa kiểm tra.'
+    integNever: 'Chưa kiểm tra.',
+    orionPending: 'Đã cài, có hiệu lực từ lần khởi động KVM tiếp theo.',
+    orionRemoved: 'Đã gỡ: KVM này dùng nền gốc của Sipeed, Rigel sẽ không cài lại Orion.',
+    orionRemove: 'Gỡ Orion',
+    orionInstall: 'Cài Orion'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -5041,7 +5123,11 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '已检查 {{files}} 个文件（{{mb}} MB），用时 {{s}} 秒，{{date}}',
     integOk: '没有损坏的文件。',
     integBad: '{{n}} 个文件已损坏或无法读取',
-    integNever: '尚未检查。'
+    integNever: '尚未检查。',
+    orionPending: '已安装，KVM 下次启动时生效。',
+    orionRemoved: '已移除：此 KVM 使用 Sipeed 的原始基础系统，Rigel 不会再安装 Orion。',
+    orionRemove: '移除 Orion',
+    orionInstall: '安装 Orion'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5310,7 +5396,11 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '已檢查 {{files}} 個檔案（{{mb}} MB），用時 {{s}} 秒，{{date}}',
     integOk: '沒有損壞的檔案。',
     integBad: '{{n}} 個檔案已損壞或無法讀取',
-    integNever: '尚未檢查。'
+    integNever: '尚未檢查。',
+    orionPending: '已安裝，KVM 下次開機時生效。',
+    orionRemoved: '已移除：此 KVM 使用 Sipeed 的原始基礎系統，Rigel 不會再安裝 Orion。',
+    orionRemove: '移除 Orion',
+    orionInstall: '安裝 Orion'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5592,7 +5682,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: 'Проверено файлов: {{files}} ({{mb}} МБ) за {{s}} с, {{date}}',
     integOk: 'Повреждённых файлов нет.',
     integBad: 'Повреждённых или нечитаемых файлов: {{n}}',
-    integNever: 'Ещё не проверялось.'
+    integNever: 'Ещё не проверялось.',
+    orionPending: 'Установлена, начнёт работать при следующем запуске KVM.',
+    orionRemoved:
+      'Удалена: этот KVM использует исходную основу Sipeed, Rigel не будет снова ставить Orion.',
+    orionRemove: 'Удалить Orion',
+    orionInstall: 'Установить Orion'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -5875,7 +5970,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: 'Перевірено файлів: {{files}} ({{mb}} МБ) за {{s}} с, {{date}}',
     integOk: 'Пошкоджених файлів немає.',
     integBad: 'Пошкоджених або нечитабельних файлів: {{n}}',
-    integNever: 'Ще не перевірялося.'
+    integNever: 'Ще не перевірялося.',
+    orionPending: 'Встановлена, запрацює під час наступного запуску KVM.',
+    orionRemoved:
+      'Видалена: цей KVM використовує початкову основу Sipeed, Rigel не встановлюватиме Orion знову.',
+    orionRemove: 'Видалити Orion',
+    orionInstall: 'Встановити Orion'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -6157,7 +6257,12 @@ const locales: Record<string, RigelKvmMessages> = {
     integLast: '{{files}} 個のファイル（{{mb}} MB）を {{s}} 秒で確認、{{date}}',
     integOk: '破損したファイルはありません。',
     integBad: '破損または読めないファイル {{n}} 個',
-    integNever: 'まだ確認していません。'
+    integNever: 'まだ確認していません。',
+    orionPending: 'インストール済み。次に KVM を起動したときから有効です。',
+    orionRemoved:
+      '削除済み: この KVM は Sipeed の元のベースを使い、Rigel は Orion を再インストールしません。',
+    orionRemove: 'Orion を削除',
+    orionInstall: 'Orion をインストール'
   }
 };
 

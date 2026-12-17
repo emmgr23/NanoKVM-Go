@@ -129,6 +129,7 @@ void fuseau_afficher(bool automatique, const std::string &zone);
 void boitier_afficher(const std::string &modele, const std::string &systeme);
 // Numéro du build de Rigel (« 24 · a1b2c3d ») ; vide : ligne masquée.
 void build_afficher(const std::string &build);
+void orion_afficher(const std::string &orion);
 // Mise à jour de Rigel disponible (« 0.3.1 ») ; vide : aucune. Montrée par une
 // pastille dans la barre d'état et, une fois par version, par une notification
 // en haut de l'accueil.

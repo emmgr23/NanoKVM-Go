@@ -1120,6 +1120,7 @@ int main(int argc, char **argv)
 		const std::string build = materiel::build_lire();
 		build_afficher(build);
 		journal(Niveau::INFO, "boitier", "build %s", build.empty() ? "absent" : build.c_str());
+		orion_afficher(materiel::orion_lire());
 		// Mesure du 01/12 : le préfixe de l'efuse d'un Go simple n'est pas
 		// encore connu ; on n'en écrit que 15 signes, la longueur de « NanoKVM-Go-Plus ».
 		// Mesure : capteur de température présent ou non (thermal_zone0).
@@ -1194,6 +1195,13 @@ int main(int argc, char **argv)
 				build_affiche = b;
 				build_afficher(b);
 				journal(Niveau::INFO, "boitier", "build %s", b.empty() ? "unknown" : b.c_str());
+			}
+			// Orion relu avec le build : le serveur le pose 2 min après son
+			// lancement (orion.go).
+			static std::string orion_affiche = materiel::orion_lire();
+			if (const std::string o = materiel::orion_lire(); o != orion_affiche) {
+				orion_affiche = o;
+				orion_afficher(o);
 			}
 			materiel::Etat nouveau = materiel::lire();
 			if (!(nouveau == etat)) {

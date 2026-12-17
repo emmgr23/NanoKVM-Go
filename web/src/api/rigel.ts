@@ -458,8 +458,19 @@ export type IntegrityState = {
   problem_count: number;
   error?: string;
   reference?: string;
-  orion: { dtb: string; dtb_md5: string; watchdog: boolean; version: string };
+  orion: OrionState;
 };
+export type OrionState = {
+  dtb: string;
+  dtb_md5: string;
+  watchdog: boolean;
+  version: string;
+  removed?: boolean;
+  pending?: boolean;
+};
+export function setOrion(enabled: boolean) {
+  return http.post('/api/rigel/orion', { enabled });
+}
 export function getIntegrity() {
   return http.get('/api/rigel/integrity');
 }

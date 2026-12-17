@@ -248,6 +248,21 @@ std::string build_lire(const char *chemin)
 	return build_depuis(std::string(tampon, lu));
 }
 
+std::string orion_lire(const char *chemin)
+{
+	FILE *f = std::fopen(chemin, "r");
+	if (!f)
+		return {};
+	// 16 octets suffisent : « 1 », « partial ».
+	char tampon[16] = {};
+	const size_t lu = std::fread(tampon, 1, sizeof tampon - 1, f);
+	std::fclose(f);
+	std::string v(tampon, lu);
+	while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' '))
+		v.pop_back();
+	return v == "none" ? std::string() : v;
+}
+
 std::string version_image(const std::string &contenu)
 {
 	std::string v = contenu;

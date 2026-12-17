@@ -309,6 +309,7 @@ lv_obj_t *page_a_propos_demo()
 {
 	boitier_afficher("NanoKVM Go+", "v1.0.10");
 	build_afficher("24 · a1b2c3d");
+	orion_afficher("1");
 	return page_a_propos();
 }
 // Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.

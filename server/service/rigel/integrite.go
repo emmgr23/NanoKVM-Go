@@ -105,30 +105,45 @@ type EtatOrion struct {
 	DtbMd5     string `json:"dtb_md5"`
 	ChienGarde bool   `json:"watchdog"` // réglage systemd présent
 	Version    string `json:"version"`
+	Retire     bool   `json:"removed"` // retiré par l'utilisateur
+	Prochain   bool   `json:"pending"` // posé, servira au prochain démarrage
 }
 
 // Empreintes des dtb.img connus (md5 mesurés le 17/12).
-var dtbConnus = map[string]string{
-	"77401d78eb334b190ea62195e374bb79": "sipeed",
-	"c14d62ea78cd1ef3c38a3777e6948c3f": "orion",
+func dtbConnus() map[string]string {
+	return map[string]string{md5DtbSipeed: "sipeed", md5DtbOrion1: "orion", md5DtbOrionV3: "orion"}
 }
 
 var FichierChienGardeOrion = "/etc/systemd/system.conf.d/orion-watchdog.conf"
 
 func LireEtatOrion() EtatOrion {
 	e := EtatOrion{Dtb: "unknown"}
+	if _, err := os.Stat(FichierOrionRetire); err == nil {
+		e.Retire = true
+	}
+	// Arbre posé mais pas encore celui du démarrage en cours : le noyau
+	// garde une interruption sur le chien de garde 0 tant qu'on n'a pas
+	// redémarré.
+	if b, err := os.ReadFile("/sys/firmware/devicetree/base/soc/watchdog@4840000/status"); err == nil && len(b) > 0 {
+		if _, err := os.Stat("/sys/firmware/devicetree/base/soc/watchdog@4840000/interrupts"); err == nil {
+			e.Prochain = true
+		}
+	}
 	if b, err := os.ReadFile(filepath.Join(RacineIntegrite, "boot/dtb.img")); err == nil {
 		s := md5.Sum(b)
 		e.DtbMd5 = hex.EncodeToString(s[:])
-		if n, ok := dtbConnus[e.DtbMd5]; ok {
+		if n, ok := dtbConnus()[e.DtbMd5]; ok {
 			e.Dtb = n
 		}
 	}
 	_, err := os.Stat(FichierChienGardeOrion)
 	e.ChienGarde = err == nil
+	if e.Dtb != "orion" {
+		e.Prochain = false
+	}
 	switch {
 	case e.Dtb == "orion" && e.ChienGarde:
-		e.Version = "1"
+		e.Version = VersionOrion
 	case e.Dtb == "orion" || e.ChienGarde:
 		e.Version = "partial"
 	default:
