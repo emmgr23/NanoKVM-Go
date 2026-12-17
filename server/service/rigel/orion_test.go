@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
@@ -170,5 +172,82 @@ func TestOrionPoseDepuisSipeedPuisRetrait(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(FichierDtb); !bytes.Equal(b, sipeed) {
 		t.Fatal("Orion reposé malgré le retrait")
+	}
+}
+
+func TestOrionNiveauNoyau(t *testing.T) {
+	fin, _ := preparerOrion(t, dtbOrion)
+	defer fin()
+	d := filepath.Dir(FichierDtb)
+	ancC, ancS := FichierConfigsBoot, FichierConfigsBootSipeed
+	FichierConfigsBoot, FichierConfigsBootSipeed = filepath.Join(d, "configs"), filepath.Join(d, "configs.sipeed")
+	defer func() { FichierConfigsBoot, FichierConfigsBootSipeed = ancC, ancS }()
+	// Fichier mesuré sur le boîtier le 17/12.
+	sipeed := "maix_memory_cmm=-1\nmaix_system_console=1\nmaix_kernel_loglevel=0\nmaix_uboot_autoboot_key=0\n"
+	_ = os.WriteFile(FichierConfigsBoot, []byte(sipeed), 0o644)
+	o := &Orion{}
+	if err := o.Poser(); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(FichierConfigsBoot)
+	if string(b) != "maix_memory_cmm=-1\nmaix_system_console=1\nmaix_kernel_loglevel=4\nmaix_uboot_autoboot_key=0\n" {
+		t.Fatalf("configs %q", b)
+	}
+	if c, _ := os.ReadFile(FichierConfigsBootSipeed); string(c) != sipeed {
+		t.Fatal("copie de Sipeed absente")
+	}
+	o.retirerNiveauNoyau()
+	if b, _ := os.ReadFile(FichierConfigsBoot); string(b) != sipeed {
+		t.Fatalf("après retrait %q", b)
+	}
+}
+
+func TestOrionDiagnostic(t *testing.T) {
+	d := t.TempDir()
+	anc := []string{DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures}
+	ancL := lireRaisonRedemarrage
+	defer func() {
+		DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures = anc[0], anc[1], anc[2], anc[3], anc[4], anc[5]
+		lireRaisonRedemarrage = ancL
+	}()
+	DossierPstore, DossierPstoreBrut = filepath.Join(d, "pstore"), filepath.Join(d, "brut")
+	FichierEcrituresExt4, FichierStatBloc = filepath.Join(d, "ext4"), filepath.Join(d, "stat")
+	FichierDiagOrion, FichierHistEcritures = filepath.Join(d, "diag.json"), filepath.Join(d, "ecritures.json")
+	_ = os.WriteFile(FichierEcrituresExt4, []byte("1785383\n"), 0o644)
+	// Ligne mesurée le 17/12 : 17776 secteurs écrits.
+	_ = os.WriteFile(FichierStatBloc, []byte("   27895      312  2118740   131557      620      449    17776     6560        0  2212850  2265340        0        0        0        0\n"), 0o644)
+	lireRaisonRedemarrage = func() (uint32, error) { return 0, nil }
+	e := (&Orion{}).DiagnostiquerDemarrage(nil)
+	if e.Abort || e.AbortBrut != "0x00000000" || e.EcritKo != 1785383 || e.EcritDemarKo != 8888 || len(e.Plantages) != 0 {
+		t.Fatalf("démarrage normal %+v", e)
+	}
+	// Démarrage après un chien de garde, avec un plantage gardé.
+	_ = os.MkdirAll(filepath.Join(DossierPstore, "1797"), 0o755)
+	_ = os.WriteFile(filepath.Join(DossierPstore, "1797", "dmesg-ramoops-0"), []byte("Kernel panic"), 0o644)
+	lireRaisonRedemarrage = func() (uint32, error) { return 0x80, nil }
+	al := &Alertes{Fichier: filepath.Join(d, "alertes.json"), maintenant: time.Now}
+	e = (&Orion{}).DiagnostiquerDemarrage(al)
+	if !e.Abort || len(e.Plantages) != 1 {
+		t.Fatalf("après plantage %+v", e)
+	}
+	if l := al.Lister(); len(l) != 1 || l[0].Type != "redemarrage" {
+		t.Fatalf("alertes %+v", l)
+	}
+	if !strings.Contains(TexteCrashLog(), "Kernel panic") {
+		t.Fatal("journal de plantage vide")
+	}
+}
+
+func TestMoyenneEcritures(t *testing.T) {
+	d := t.TempDir()
+	anc := FichierHistEcritures
+	FichierHistEcritures = filepath.Join(d, "h.json")
+	defer func() { FichierHistEcritures = anc }()
+	j0 := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	if m := moyenneEcritures(j0, 1000); m != 0 {
+		t.Fatalf("un seul jour : %d", m)
+	}
+	if m := moyenneEcritures(j0.AddDate(0, 0, 10), 1000+10*22528); m != 22528 {
+		t.Fatalf("moyenne %d, attendu 22528 (22 Mo par jour)", m)
 	}
 }

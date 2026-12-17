@@ -37,6 +37,9 @@ var TypesAlerte = map[string]bool{
 	"guetteur": true, "scenario": true, "amont": true,
 	// 17/12 : intégrité du stockage du boîtier (integrite.go).
 	"stockage": true,
+	// 17/12 : le KVM a redémarré seul (chien de garde) ou un plantage du
+	// noyau a été gardé (orion_diag.go).
+	"redemarrage": true,
 }
 
 type Alerte struct {

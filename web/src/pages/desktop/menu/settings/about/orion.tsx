@@ -4,7 +4,7 @@ import { HardDriveIcon, LoaderCircleIcon, ShieldCheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
-import type { IntegrityState } from '@/api/rigel.ts';
+import type { IntegrityState, OrionDiag } from '@/api/rigel.ts';
 import { Card, SectionLabel } from '@/components/rigel/surfaces.tsx';
 
 // Base Orion et vérification du stockage (17/12). Orion : dtb sans
@@ -19,6 +19,7 @@ export const Orion = () => {
   const { t, i18n } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`settings.rigelKvm.${key}`, o);
   const [etat, setEtat] = useState<IntegrityState | null>(null);
+  const [diag, setDiag] = useState<OrionDiag | null>(null);
   const minuterie = useRef<number>();
 
   async function lire() {
@@ -32,6 +33,10 @@ export const Orion = () => {
 
   useEffect(() => {
     void lire();
+    api
+      .getOrionDiag()
+      .then((rsp: any) => rsp?.code === 0 && setDiag(rsp.data as OrionDiag))
+      .catch(() => undefined);
     return () => window.clearTimeout(minuterie.current);
   }, []);
 
@@ -84,6 +89,37 @@ export const Orion = () => {
             <div className="mt-1 font-mono text-[11.5px] text-neutral-500">
               dtb {o.dtb} · watchdog {o.watchdog ? 'systemd' : 'off'}
             </div>
+            {diag && (
+              <div className="mt-2 flex flex-col gap-1 text-[12px] text-neutral-400">
+                <span className={diag.abort ? 'text-amber-300' : undefined}>
+                  {k(diag.abort ? 'orionLastAbort' : 'orionLastNormal')}
+                </span>
+                {diag.crash_logs.length > 0 && (
+                  <span className="text-amber-300">
+                    {k('orionCrashLogs', { n: diag.crash_logs.length })} ·{' '}
+                    <a
+                      className="text-amber-200 underline"
+                      href={api.orionCrashLogUrl()}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {k('orionCrashOpen')}
+                    </a>
+                  </span>
+                )}
+                {diag.written_kb > 0 && (
+                  <span>
+                    {k('orionWritten', {
+                      // Go et Mo décimaux, comme le Finder.
+                      total: ((diag.written_kb * 1024) / 1e9).toLocaleString(i18n.language, {
+                        maximumFractionDigits: 1
+                      }),
+                      day: Math.round((diag.avg_day_kb * 1024) / 1e6)
+                    })}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           {(o.dtb === 'orion' || o.dtb === 'sipeed') && (
             <button

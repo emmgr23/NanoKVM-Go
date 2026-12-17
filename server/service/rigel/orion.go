@@ -56,6 +56,11 @@ var (
 	FichierDtb          = "/boot/dtb.img"
 	FichierDtbSipeed    = "/boot/dtb.img.sipeed"
 	FichierVersionOrion = "/var/lib/rigel/orion/version"
+	// Réglages lus par U-Boot (sd_boot.c) ; Orion y met le niveau 4 des
+	// messages du noyau sur la console, que ramoops garde (erreurs et
+	// avertissements dès le début du démarrage). Copie de Sipeed à côté.
+	FichierConfigsBoot       = "/boot/configs"
+	FichierConfigsBootSipeed = "/boot/configs.sipeed"
 	// Présent : Emm a retiré Orion, Rigel ne le repose pas.
 	FichierOrionRetire = "/var/lib/rigel/orion/retire"
 	// Relance de systemd pour relire son réglage ; variable pour les tests.
@@ -108,7 +113,8 @@ func ecrireVerifie(chemin string, donnees []byte, mode os.FileMode) error {
 }
 
 type Orion struct {
-	Noter func(niveau, msg string)
+	Noter   func(niveau, msg string)
+	Alertes *Alertes
 }
 
 func (o *Orion) noter(niveau, msg string) {
@@ -156,6 +162,7 @@ func (o *Orion) Poser() error {
 		o.noter("warn", "orion: unknown device tree "+m+" (another Sipeed image?), Orion not installed")
 		return nil
 	}
+	o.poserNiveauNoyau()
 	if b, err := os.ReadFile(FichierChienGardeOrion); err != nil || !bytes.Equal(b, confOrion) {
 		if err := ecrireVerifie(FichierChienGardeOrion, confOrion, 0o644); err != nil {
 			return fmt.Errorf("orion: watchdog setting not installed: %w", err)
@@ -183,13 +190,52 @@ func (o *Orion) Retirer() error {
 	if err := os.Remove(FichierChienGardeOrion); err == nil {
 		_ = relancerSystemd()
 	}
+	o.retirerNiveauNoyau()
 	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)
 	_ = ecrireAtomique(FichierOrionRetire, []byte(time.Now().Format(time.RFC3339)+"\n"))
 	o.noter("info", "orion: removed, Sipeed's device tree is back from the next start")
 	return nil
 }
 
+// Niveau des messages du noyau au démarrage : « maix_kernel_loglevel=0 »
+// (Sipeed, avec « quiet ») devient 4 (erreurs et avertissements, sans quiet).
+// Mesuré le 17/12 : après systemd-sysctl la console est déjà au niveau 4
+// (/proc/sys/kernel/printk « 4 4 1 7 ») ; ceci couvre les 2 premières
+// secondes, celles où un démarrage se bloque.
+const (
+	niveauNoyauSipeed = "maix_kernel_loglevel=0"
+	niveauNoyauOrion  = "maix_kernel_loglevel=4"
+)
+
+func (o *Orion) poserNiveauNoyau() {
+	b, err := os.ReadFile(FichierConfigsBoot)
+	if err != nil || !bytes.Contains(b, []byte(niveauNoyauSipeed+"\n")) {
+		return
+	}
+	if _, err := os.Stat(FichierConfigsBootSipeed); err != nil {
+		if err := ecrireVerifie(FichierConfigsBootSipeed, b, 0o644); err != nil {
+			o.noter("warn", "orion: boot configs not changed: "+err.Error())
+			return
+		}
+	}
+	nouveau := bytes.Replace(b, []byte(niveauNoyauSipeed+"\n"), []byte(niveauNoyauOrion+"\n"), 1)
+	if err := ecrireVerifie(FichierConfigsBoot, nouveau, 0o644); err != nil {
+		o.noter("warn", "orion: boot configs not changed: "+err.Error())
+		return
+	}
+	o.noter("info", "orion: kernel console level 4 from the next start (errors kept by ramoops)")
+}
+
+func (o *Orion) retirerNiveauNoyau() {
+	b, err := os.ReadFile(FichierConfigsBoot)
+	if err != nil || !bytes.Contains(b, []byte(niveauNoyauOrion+"\n")) {
+		return
+	}
+	_ = ecrireVerifie(FichierConfigsBoot, bytes.Replace(b, []byte(niveauNoyauOrion+"\n"), []byte(niveauNoyauSipeed+"\n"), 1), 0o644)
+}
+
 func (o *Orion) Boucle(ctx context.Context) {
+	o.DiagnostiquerDemarrage(o.Alertes)
 	select {
 	case <-ctx.Done():
 		return

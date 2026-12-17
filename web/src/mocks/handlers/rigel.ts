@@ -493,6 +493,18 @@ export function createRigelHandlers(origin: string) {
     ),
     http.post(`${origin}/api/rigel/integrity/check`, () => ok(null)),
     http.post(`${origin}/api/rigel/orion`, () => ok(null)),
+    // Valeurs mesurées le 17/12 (1 785 383 Ko écrits, 22 Mo par jour).
+    http.get(`${origin}/api/rigel/orion/diag`, () =>
+      ok({
+        boot: Date.UTC(2026, 11, 17, 15, 3) / 1000,
+        abort_raw: '0x00000000',
+        abort: false,
+        crash_logs: [],
+        written_kb: 1785383,
+        written_boot_kb: 8888,
+        avg_day_kb: 22528
+      })
+    ),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
     http.get(`${origin}/api/rigel/update-trial`, () =>
       ok({

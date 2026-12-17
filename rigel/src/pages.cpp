@@ -486,6 +486,8 @@ const char *titre_alerte(const std::string &type, const std::string &detail)
 		return tr(T::AL_INTRUSION);
 	if (type == "stockage")
 		return tr(T::AL_STOCKAGE);
+	if (type == "redemarrage")
+		return tr(T::AL_KVM_REDEMARRE);
 	return tr(T::AL_APP);
 }
 

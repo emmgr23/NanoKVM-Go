@@ -260,7 +260,12 @@ export type RigelKvmMessages = Record<
   | 'orionPending'
   | 'orionRemoved'
   | 'orionRemove'
-  | 'orionInstall',
+  | 'orionInstall'
+  | 'orionLastNormal'
+  | 'orionLastAbort'
+  | 'orionCrashLogs'
+  | 'orionCrashOpen'
+  | 'orionWritten',
   string
 >;
 
@@ -550,7 +555,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       "Removed: this KVM uses Sipeed's original base, Rigel will not install Orion again.",
     orionRemove: 'Remove Orion',
-    orionInstall: 'Install Orion'
+    orionInstall: 'Install Orion',
+    orionLastNormal: 'Last start: normal.',
+    orionLastAbort: 'Last start: the KVM restarted by itself (watchdog or crash).',
+    orionCrashLogs: '{{n}} kernel crash logs kept',
+    orionCrashOpen: 'Open',
+    orionWritten:
+      '{{total}} GB written to the memory since the system was created, about {{day}} MB a day'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -839,7 +850,14 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       "Retirée : ce KVM utilise la base d'origine de Sipeed, Rigel ne reposera pas Orion.",
     orionRemove: 'Retirer Orion',
-    orionInstall: 'Installer Orion'
+    orionInstall: 'Installer Orion',
+    orionLastNormal: 'Dernier démarrage : normal.',
+    orionLastAbort:
+      'Dernier démarrage : le KVM a redémarré tout seul (chien de garde ou plantage).',
+    orionCrashLogs: '{{n}} journaux de plantage du noyau gardés',
+    orionCrashOpen: 'Ouvrir',
+    orionWritten:
+      '{{total}} Go écrits sur la mémoire depuis la création du système, environ {{day}} Mo par jour'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1130,7 +1148,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Retirada: este KVM usa la base original de Sipeed, Rigel no volverá a instalar Orion.',
     orionRemove: 'Quitar Orion',
-    orionInstall: 'Instalar Orion'
+    orionInstall: 'Instalar Orion',
+    orionLastNormal: 'Último arranque: normal.',
+    orionLastAbort: 'Último arranque: el KVM se reinició solo (watchdog o fallo).',
+    orionCrashLogs: '{{n}} registros de fallos del núcleo guardados',
+    orionCrashOpen: 'Abrir',
+    orionWritten:
+      '{{total}} GB escritos en la memoria desde que se creó el sistema, unos {{day}} MB al día'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1420,7 +1444,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Entfernt: Dieser KVM nutzt die Originalbasis von Sipeed, Rigel installiert Orion nicht erneut.',
     orionRemove: 'Orion entfernen',
-    orionInstall: 'Orion installieren'
+    orionInstall: 'Orion installieren',
+    orionLastNormal: 'Letzter Start: normal.',
+    orionLastAbort: 'Letzter Start: Der KVM hat sich selbst neu gestartet (Watchdog oder Absturz).',
+    orionCrashLogs: '{{n}} Kernel-Absturzprotokolle gespeichert',
+    orionCrashOpen: 'Öffnen',
+    orionWritten:
+      '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben, etwa {{day}} MB pro Tag'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1712,7 +1742,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Rimossa: questo KVM usa la base originale di Sipeed, Rigel non reinstallerà Orion.',
     orionRemove: 'Rimuovi Orion',
-    orionInstall: 'Installa Orion'
+    orionInstall: 'Installa Orion',
+    orionLastNormal: 'Ultimo avvio: normale.',
+    orionLastAbort: 'Ultimo avvio: il KVM si è riavviato da solo (watchdog o crash).',
+    orionCrashLogs: '{{n}} registri di crash del kernel conservati',
+    orionCrashOpen: 'Apri',
+    orionWritten:
+      '{{total}} GB scritti sulla memoria dalla creazione del sistema, circa {{day}} MB al giorno'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -2001,7 +2037,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Removida: este KVM usa a base original da Sipeed, o Rigel não volta a instalar o Orion.',
     orionRemove: 'Remover Orion',
-    orionInstall: 'Instalar Orion'
+    orionInstall: 'Instalar Orion',
+    orionLastNormal: 'Último arranque: normal.',
+    orionLastAbort: 'Último arranque: o KVM reiniciou sozinho (watchdog ou falha).',
+    orionCrashLogs: '{{n}} registos de falhas do núcleo guardados',
+    orionCrashOpen: 'Abrir',
+    orionWritten:
+      '{{total}} GB escritos na memória desde a criação do sistema, cerca de {{day}} MB por dia'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2291,7 +2333,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Verwijderd: deze KVM gebruikt de originele basis van Sipeed, Rigel installeert Orion niet opnieuw.',
     orionRemove: 'Orion verwijderen',
-    orionInstall: 'Orion installeren'
+    orionInstall: 'Orion installeren',
+    orionLastNormal: 'Laatste start: normaal.',
+    orionLastAbort: 'Laatste start: de KVM herstartte vanzelf (watchdog of crash).',
+    orionCrashLogs: '{{n}} crashlogs van de kernel bewaard',
+    orionCrashOpen: 'Openen',
+    orionWritten:
+      '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt, ongeveer {{day}} MB per dag'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2577,7 +2625,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Usunięta: ten KVM używa oryginalnej bazy Sipeed, Rigel nie zainstaluje ponownie Oriona.',
     orionRemove: 'Usuń Orion',
-    orionInstall: 'Zainstaluj Orion'
+    orionInstall: 'Zainstaluj Orion',
+    orionLastNormal: 'Ostatnie uruchomienie: normalne.',
+    orionLastAbort: 'Ostatnie uruchomienie: KVM uruchomił się ponownie sam (watchdog lub awaria).',
+    orionCrashLogs: 'Zachowane dzienniki awarii jądra: {{n}}',
+    orionCrashOpen: 'Otwórz',
+    orionWritten:
+      '{{total}} GB zapisanych w pamięci od utworzenia systemu, około {{day}} MB dziennie'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2861,7 +2915,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Odebráno: tento KVM používá původní základ od Sipeed, Rigel Orion znovu neinstaluje.',
     orionRemove: 'Odebrat Orion',
-    orionInstall: 'Nainstalovat Orion'
+    orionInstall: 'Nainstalovat Orion',
+    orionLastNormal: 'Poslední start: normální.',
+    orionLastAbort: 'Poslední start: KVM se restartovalo samo (watchdog nebo pád).',
+    orionCrashLogs: 'Uložené záznamy pádů jádra: {{n}}',
+    orionCrashOpen: 'Otevřít',
+    orionWritten: '{{total}} GB zapsáno do paměti od vytvoření systému, asi {{day}} MB denně'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -3149,7 +3208,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Fjernet: denne KVM bruger Sipeeds originale base, Rigel installerer ikke Orion igen.',
     orionRemove: 'Fjern Orion',
-    orionInstall: 'Installer Orion'
+    orionInstall: 'Installer Orion',
+    orionLastNormal: 'Sidste start: normal.',
+    orionLastAbort: "Sidste start: KVM'en genstartede af sig selv (watchdog eller nedbrud).",
+    orionCrashLogs: '{{n}} nedbrudslogfiler fra kernen gemt',
+    orionCrashOpen: 'Åbn',
+    orionWritten:
+      '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet, omkring {{day}} MB om dagen'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3436,7 +3501,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Eltávolítva: ez a KVM a Sipeed eredeti alapját használja, a Rigel nem telepíti újra az Oriont.',
     orionRemove: 'Orion eltávolítása',
-    orionInstall: 'Orion telepítése'
+    orionInstall: 'Orion telepítése',
+    orionLastNormal: 'Utolsó indulás: normál.',
+    orionLastAbort: 'Utolsó indulás: a KVM magától újraindult (watchdog vagy összeomlás).',
+    orionCrashLogs: '{{n}} kernel-összeomlásnapló megőrizve',
+    orionCrashOpen: 'Megnyitás',
+    orionWritten: '{{total}} GB írás a memóriára a rendszer létrehozása óta, naponta kb. {{day}} MB'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3723,7 +3793,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Dihapus: KVM ini memakai basis asli Sipeed, Rigel tidak akan memasang Orion lagi.',
     orionRemove: 'Hapus Orion',
-    orionInstall: 'Pasang Orion'
+    orionInstall: 'Pasang Orion',
+    orionLastNormal: 'Mulai terakhir: normal.',
+    orionLastAbort: 'Mulai terakhir: KVM memulai ulang sendiri (watchdog atau crash).',
+    orionCrashLogs: '{{n}} log crash kernel disimpan',
+    orionCrashOpen: 'Buka',
+    orionWritten: '{{total}} GB ditulis ke memori sejak sistem dibuat, sekitar {{day}} MB per hari'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -4003,7 +4078,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       '제거됨: 이 KVM은 Sipeed의 원래 기반을 사용하며 Rigel이 Orion을 다시 설치하지 않습니다.',
     orionRemove: 'Orion 제거',
-    orionInstall: 'Orion 설치'
+    orionInstall: 'Orion 설치',
+    orionLastNormal: '마지막 시작: 정상.',
+    orionLastAbort: '마지막 시작: KVM이 스스로 다시 시작했습니다(워치독 또는 충돌).',
+    orionCrashLogs: '커널 충돌 기록 {{n}}개 보관됨',
+    orionCrashOpen: '열기',
+    orionWritten: '시스템 생성 이후 메모리에 {{total}} GB 기록, 하루 약 {{day}} MB'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4291,7 +4371,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Fjernet: denne KVM-en bruker Sipeeds opprinnelige base, Rigel installerer ikke Orion igjen.',
     orionRemove: 'Fjern Orion',
-    orionInstall: 'Installer Orion'
+    orionInstall: 'Installer Orion',
+    orionLastNormal: 'Siste oppstart: normal.',
+    orionLastAbort: 'Siste oppstart: KVM-en startet på nytt av seg selv (watchdog eller krasj).',
+    orionCrashLogs: '{{n}} krasjlogger fra kjernen lagret',
+    orionCrashOpen: 'Åpne',
+    orionWritten:
+      '{{total}} GB skrevet til minnet siden systemet ble opprettet, omtrent {{day}} MB om dagen'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4571,7 +4657,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPending: 'ติดตั้งแล้ว ใช้งานตั้งแต่ KVM เริ่มทำงานครั้งถัดไป',
     orionRemoved: 'ถอดออกแล้ว: KVM นี้ใช้ฐานเดิมของ Sipeed และ Rigel จะไม่ติดตั้ง Orion อีก',
     orionRemove: 'ถอด Orion',
-    orionInstall: 'ติดตั้ง Orion'
+    orionInstall: 'ติดตั้ง Orion',
+    orionLastNormal: 'การเริ่มครั้งล่าสุด: ปกติ',
+    orionLastAbort: 'การเริ่มครั้งล่าสุด: KVM รีสตาร์ตเอง (วอตช์ด็อกหรือแครช)',
+    orionCrashLogs: 'เก็บบันทึกแครชของเคอร์เนลไว้ {{n}} รายการ',
+    orionCrashOpen: 'เปิด',
+    orionWritten: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ ประมาณวันละ {{day}} MB'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4855,7 +4946,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPending: 'Đã cài, có hiệu lực từ lần khởi động KVM tiếp theo.',
     orionRemoved: 'Đã gỡ: KVM này dùng nền gốc của Sipeed, Rigel sẽ không cài lại Orion.',
     orionRemove: 'Gỡ Orion',
-    orionInstall: 'Cài Orion'
+    orionInstall: 'Cài Orion',
+    orionLastNormal: 'Lần khởi động gần nhất: bình thường.',
+    orionLastAbort: 'Lần khởi động gần nhất: KVM tự khởi động lại (watchdog hoặc sự cố).',
+    orionCrashLogs: 'Đã lưu {{n}} nhật ký sự cố của nhân',
+    orionCrashOpen: 'Mở',
+    orionWritten:
+      'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống, khoảng {{day}} MB mỗi ngày'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -5127,7 +5224,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPending: '已安装，KVM 下次启动时生效。',
     orionRemoved: '已移除：此 KVM 使用 Sipeed 的原始基础系统，Rigel 不会再安装 Orion。',
     orionRemove: '移除 Orion',
-    orionInstall: '安装 Orion'
+    orionInstall: '安装 Orion',
+    orionLastNormal: '上次启动：正常。',
+    orionLastAbort: '上次启动：KVM 自行重启（看门狗或崩溃）。',
+    orionCrashLogs: '已保留 {{n}} 份内核崩溃日志',
+    orionCrashOpen: '打开',
+    orionWritten: '系统创建以来已向存储写入 {{total}} GB，约每天 {{day}} MB'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5400,7 +5502,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPending: '已安裝，KVM 下次開機時生效。',
     orionRemoved: '已移除：此 KVM 使用 Sipeed 的原始基礎系統，Rigel 不會再安裝 Orion。',
     orionRemove: '移除 Orion',
-    orionInstall: '安裝 Orion'
+    orionInstall: '安裝 Orion',
+    orionLastNormal: '上次開機：正常。',
+    orionLastAbort: '上次開機：KVM 自行重新啟動（看門狗或當機）。',
+    orionCrashLogs: '已保留 {{n}} 份核心當機記錄',
+    orionCrashOpen: '開啟',
+    orionWritten: '系統建立以來已寫入儲存 {{total}} GB，約每天 {{day}} MB'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5687,7 +5794,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Удалена: этот KVM использует исходную основу Sipeed, Rigel не будет снова ставить Orion.',
     orionRemove: 'Удалить Orion',
-    orionInstall: 'Установить Orion'
+    orionInstall: 'Установить Orion',
+    orionLastNormal: 'Последний запуск: нормальный.',
+    orionLastAbort: 'Последний запуск: KVM перезапустился сам (watchdog или сбой).',
+    orionCrashLogs: 'Сохранено журналов сбоев ядра: {{n}}',
+    orionCrashOpen: 'Открыть',
+    orionWritten:
+      'С момента создания системы в память записано {{total}} ГБ, около {{day}} МБ в день'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -5975,7 +6088,13 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       'Видалена: цей KVM використовує початкову основу Sipeed, Rigel не встановлюватиме Orion знову.',
     orionRemove: 'Видалити Orion',
-    orionInstall: 'Встановити Orion'
+    orionInstall: 'Встановити Orion',
+    orionLastNormal: 'Останній запуск: звичайний.',
+    orionLastAbort: 'Останній запуск: KVM перезапустився сам (watchdog або збій).',
+    orionCrashLogs: 'Збережено журналів збоїв ядра: {{n}}',
+    orionCrashOpen: 'Відкрити',
+    orionWritten:
+      "Від створення системи в пам'ять записано {{total}} ГБ, близько {{day}} МБ на день"
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -6262,7 +6381,12 @@ const locales: Record<string, RigelKvmMessages> = {
     orionRemoved:
       '削除済み: この KVM は Sipeed の元のベースを使い、Rigel は Orion を再インストールしません。',
     orionRemove: 'Orion を削除',
-    orionInstall: 'Orion をインストール'
+    orionInstall: 'Orion をインストール',
+    orionLastNormal: '前回の起動: 正常。',
+    orionLastAbort: '前回の起動: KVM が自動で再起動しました（ウォッチドッグまたはクラッシュ）。',
+    orionCrashLogs: 'カーネルのクラッシュログ {{n}} 件を保存',
+    orionCrashOpen: '開く',
+    orionWritten: 'システム作成以降にメモリへ {{total}} GB 書き込み、1 日あたり約 {{day}} MB'
   }
 };
 

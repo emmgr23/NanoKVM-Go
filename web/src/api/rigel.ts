@@ -468,6 +468,22 @@ export type OrionState = {
   removed?: boolean;
   pending?: boolean;
 };
+export type OrionDiag = {
+  boot: number;
+  abort_raw: string;
+  abort: boolean;
+  crash_logs: string[];
+  written_kb: number;
+  written_boot_kb: number;
+  avg_day_kb: number;
+  error?: string;
+};
+export function getOrionDiag() {
+  return http.get('/api/rigel/orion/diag');
+}
+export function orionCrashLogUrl(): string {
+  return `${getBaseUrl('http')}/api/rigel/orion/crash-log`;
+}
 export function setOrion(enabled: boolean) {
   return http.post('/api/rigel/orion', { enabled });
 }

@@ -265,13 +265,18 @@ func rigelRouter(r *gin.Engine) {
 	integrite.Routes(api)
 	go integrite.Boucle(context.Background())
 	// Base Orion posée par Rigel (O13, 17/12), voir orion.go.
-	orion := &rigel.Orion{Noter: func(niveau, m string) {
+	orion := &rigel.Orion{Alertes: applis.Pont.Alertes, Noter: func(niveau, m string) {
 		if niveau == "info" {
 			rigel.NoterJournal(rigel.DefaultDir, "orion", niveau, m)
 		}
 		rigel.DefaultActivite.Noter("orion", niveau, m)
 	}}
 	orion.Routes(api)
+	rigel.RoutesDiag(api)
+	api.GET("/orion/crash-log", func(c *gin.Context) {
+		c.Header("Content-Disposition", `inline; filename="orion-crash-log.txt"`)
+		c.String(200, rigel.TexteCrashLog())
+	})
 	go orion.Boucle(context.Background())
 	// Traces de démarrage gardées sur le boîtier (11/12), en texte, à
 	// ouvrir ou télécharger depuis le navigateur.
