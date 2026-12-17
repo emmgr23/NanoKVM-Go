@@ -41,7 +41,12 @@ var (
 	// fichiers, 950 Mo environ, 82 s de lecture à pleine vitesse).
 	DossiersIntegrite = []string{"boot", "usr", "etc", "opt", "kvmapp", "kvmcomm", "soc", "res"}
 	RacineIntegrite   = "/"
-	FichierIntegrite  = "/var/lib/rigel/orion/reference.json"
+	// v2 (17/12, build 44) : la date retenue est le ctime. La v1 (mtime)
+	// prenait les fichiers d'une mise à jour pour des fichiers abîmés.
+	FichierIntegrite = "/var/lib/rigel/orion/reference-v2.json"
+	// Référence v1, effacée au lancement : ses empreintes « d'origine »
+	// gardées pour les faux fichiers abîmés du build 43 relanceraient l'alerte.
+	FichierIntegriteV1 = "/var/lib/rigel/orion/reference.json"
 	// Référence de départ en format sha256sum, prise le 17/12 juste après un
 	// dpkg --verify propre ; sert à juger les fichiers déjà là au premier
 	// passage.
@@ -67,7 +72,7 @@ const (
 type EmpreinteFichier struct {
 	Chemin string `json:"p"`
 	Taille int64  `json:"s"`
-	Date   int64  `json:"m"` // mtime en nanosecondes
+	Date   int64  `json:"c"` // ctime en nanosecondes, voir dateFichier
 	Sha256 string `json:"h"`
 }
 
@@ -144,6 +149,9 @@ type Integrite struct {
 
 func NouvelleIntegrite(a *Alertes, noter func(niveau, msg string)) *Integrite {
 	g := &Integrite{Alertes: a, Noter: noter, pause: integritePauseParMo}
+	if FichierIntegriteV1 != "" {
+		_ = os.Remove(FichierIntegriteV1)
+	}
 	if b, err := os.ReadFile(FichierEtatIntegrite); err == nil {
 		_ = json.Unmarshal(b, &g.etat)
 		g.etat.EnCours = false
@@ -267,6 +275,18 @@ func (g *Integrite) empreinte(ctx context.Context, chemin string) (string, int64
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
+// dateFichier : le ctime, pas le mtime. Mesuré le 17/12 : les paquets de
+// mise à jour gardent le mtime de l'archive (2026-11-05 10:16:51 pour tous
+// les fichiers du build 43), alors que le ctime prend l'heure de
+// l'installation (13:04). Une inversion de bits dans la mémoire ne touche ni
+// l'un ni l'autre. Variable pour les tests (os.Chtimes ne règle pas le ctime).
+var dateFichier = func(info fs.FileInfo) int64 {
+	if st, ok := info.Sys().(*syscall.Stat_t); ok {
+		return time.Unix(int64(st.Ctim.Sec), int64(st.Ctim.Nsec)).UnixNano()
+	}
+	return info.ModTime().UnixNano()
+}
+
 var errPasseEnCours = errors.New("a check is already running")
 
 // Verifier : une passe complète. Renvoie l'état final.
@@ -353,7 +373,7 @@ func (g *Integrite) passe(ctx context.Context, debut time.Time) EtatIntegrite {
 			e.Fichiers++
 			e.Octets += n
 			vus[rel] = true
-			cur := EmpreinteFichier{Chemin: rel, Taille: info.Size(), Date: info.ModTime().UnixNano(), Sha256: h}
+			cur := EmpreinteFichier{Chemin: rel, Taille: info.Size(), Date: dateFichier(info), Sha256: h}
 			if v, ok := ref[rel]; ok {
 				switch {
 				case v.Sha256 == h:
@@ -369,7 +389,7 @@ func (g *Integrite) passe(ctx context.Context, debut time.Time) EtatIntegrite {
 				}
 				return nil
 			}
-			if s, ok := graine[rel]; ok && s != h && info.ModTime().Before(dateGraine) {
+			if s, ok := graine[rel]; ok && s != h && cur.Date < dateGraine.UnixNano() {
 				// Premier passage : le fichier n'a pas été réécrit depuis
 				// la graine, mais son contenu a changé.
 				probleme(ProblemeIntegrite{Chemin: rel, Genre: "corrupt", Detail: "differs from the 17/12 reference"})

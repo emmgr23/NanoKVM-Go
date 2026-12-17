@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -18,11 +19,16 @@ func preparerIntegrite(t *testing.T) (string, func()) {
 	anc := []any{RacineIntegrite, FichierIntegrite, FichierGraine, FichierEtatIntegrite, DossiersIntegrite, FichierChienGardeOrion}
 	RacineIntegrite = racine
 	FichierIntegrite = filepath.Join(etat, "reference.json")
+	FichierIntegriteV1 = ""
 	FichierGraine = filepath.Join(etat, "reference.sha256")
 	FichierEtatIntegrite = filepath.Join(etat, "etat.json")
 	FichierChienGardeOrion = filepath.Join(racine, "etc/systemd/system.conf.d/orion-watchdog.conf")
 	DossiersIntegrite = []string{"usr", "boot"}
+	// os.Chtimes ne règle que le mtime : les tests datent par le mtime.
+	ancDate := dateFichier
+	dateFichier = func(info fs.FileInfo) int64 { return info.ModTime().UnixNano() }
 	return racine, func() {
+		dateFichier = ancDate
 		RacineIntegrite = anc[0].(string)
 		FichierIntegrite = anc[1].(string)
 		FichierGraine = anc[2].(string)
@@ -136,5 +142,21 @@ func TestIntegriteUnePasseALaFois(t *testing.T) {
 	g.etat.EnCours = true
 	if _, err := g.Verifier(context.Background()); err != errPasseEnCours {
 		t.Fatalf("deuxième passe acceptée: %v", err)
+	}
+}
+
+// La vraie fonction lit le ctime : un fichier installé avec un vieux mtime
+// (cas des paquets de mise à jour) a un ctime récent.
+func TestDateFichierCtime(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "x")
+	vieux := time.Date(2026, 11, 5, 10, 16, 51, 0, time.UTC)
+	ecrireDate(t, f, "contenu", vieux)
+	info, err := os.Stat(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dateFichier(info); got <= vieux.UnixNano() {
+		t.Fatalf("ctime attendu récent, obtenu %v", time.Unix(0, got))
 	}
 }

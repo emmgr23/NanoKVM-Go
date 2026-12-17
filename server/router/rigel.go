@@ -254,7 +254,12 @@ func rigelRouter(r *gin.Engine) {
 	rigel.RoutesFirmware(api)
 	// Intégrité du stockage et état d'Orion (17/12), voir integrite.go.
 	integrite := rigel.NouvelleIntegrite(applis.Pont.Alertes, func(niveau, m string) {
-		rigel.NoterJournal(rigel.DefaultDir, "integrite", niveau, m)
+		// Activite.Noter écrit déjà au journal les warn et error : l'appeler
+		// avec NoterJournal doublait chaque ligne (vu le 17/12, 22 lignes
+		// pour 11). Les info vont aux deux.
+		if niveau == "info" {
+			rigel.NoterJournal(rigel.DefaultDir, "integrite", niveau, m)
+		}
 		rigel.DefaultActivite.Noter("integrite", niveau, m)
 	})
 	integrite.Routes(api)
