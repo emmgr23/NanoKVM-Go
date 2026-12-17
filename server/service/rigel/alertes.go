@@ -35,6 +35,8 @@ var TypesAlerte = map[string]bool{
 	"ecran_fige": true, "intrusion": true, "app": true,
 	// 04/12 : guetteurs d'écran, scénarios arrêtés, nouvelle version de Sipeed.
 	"guetteur": true, "scenario": true, "amont": true,
+	// 17/12 : intégrité du stockage du boîtier (integrite.go).
+	"stockage": true,
 }
 
 type Alerte struct {

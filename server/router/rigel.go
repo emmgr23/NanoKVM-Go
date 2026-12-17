@@ -252,6 +252,13 @@ func rigelRouter(r *gin.Engine) {
 	(&rigel.Barre{}).Routes(api)
 	// Copie du firmware à télécharger (11/12), voir firmware.go.
 	rigel.RoutesFirmware(api)
+	// Intégrité du stockage et état d'Orion (17/12), voir integrite.go.
+	integrite := rigel.NouvelleIntegrite(applis.Pont.Alertes, func(niveau, m string) {
+		rigel.NoterJournal(rigel.DefaultDir, "integrite", niveau, m)
+		rigel.DefaultActivite.Noter("integrite", niveau, m)
+	})
+	integrite.Routes(api)
+	go integrite.Boucle(context.Background())
 	// Traces de démarrage gardées sur le boîtier (11/12), en texte, à
 	// ouvrir ou télécharger depuis le navigateur.
 	api.GET("/boot-traces", func(c *gin.Context) {
@@ -307,7 +314,7 @@ func rigelRouter(r *gin.Engine) {
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",
-				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar", "firmware_backup"},
+				"mcp_test_reports", "fleet", "mcp_fleet", "webcam", "toolbar", "firmware_backup", "storage_integrity"},
 			"endpoints": gin.H{
 				"journal": "/api/rigel/journal", "devices": "/api/rigel/devices", "host": "/api/rigel/host",
 				"apps": "/api/rigel/apps", "mac": "/api/rigel/mac", "keyboard_layout": "/api/rigel/keyboard-layout",
@@ -319,6 +326,7 @@ func rigelRouter(r *gin.Engine) {
 				"bluetooth": "/api/rigel/bluetooth", "drives": "/api/rigel/drives", "update_trial": "/api/rigel/update-trial",
 				"reports": "/api/rigel/reports", "fleet": "/api/rigel/fleet",
 				"webcam": "/api/rigel/webcam", "toolbar": "/api/rigel/toolbar",
+				"integrity": "/api/rigel/integrity",
 			},
 		})
 	})

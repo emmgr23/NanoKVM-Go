@@ -244,7 +244,19 @@ export type RigelKvmMessages = Record<
   | 'fwHint'
   | 'fwSave'
   | 'fwWait'
-  | 'offlineBackupFirst',
+  | 'offlineBackupFirst'
+  | 'orionTitle'
+  | 'orionOn'
+  | 'orionPartial'
+  | 'orionOff'
+  | 'integTitle'
+  | 'integHint'
+  | 'integRun'
+  | 'integRunning'
+  | 'integLast'
+  | 'integOk'
+  | 'integBad'
+  | 'integNever',
   string
 >;
 
@@ -515,7 +527,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'The copy of version {{v}} is made 90 seconds after this version starts. Come back in a moment.',
     offlineBackupFirst:
-      'Before installing, download the Rigel firmware and your settings in Backup, below, to put everything back if needed.'
+      'Before installing, download the Rigel firmware and your settings in Backup, below, to put everything back if needed.',
+    orionTitle: 'Orion base',
+    orionOn:
+      'Installed: if the system freezes while the kernel still runs, the KVM restarts by itself.',
+    orionPartial: 'Partly installed.',
+    orionOff: "Not installed: this KVM uses Sipeed's original base.",
+    integTitle: 'Storage check',
+    integHint:
+      'Fingerprints of every system file, checked 10 minutes after start-up and then once a day.',
+    integRun: 'Check now',
+    integRunning: 'Checking, this takes a few minutes.',
+    integLast: '{{files}} files ({{mb}} MB) checked in {{s}} s, {{date}}',
+    integOk: 'No damaged file.',
+    integBad: '{{n}} damaged or unreadable files',
+    integNever: 'Not checked yet.'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -785,7 +811,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'La copie de la version {{v}} se fait 90 secondes après le démarrage de cette version. Revenez dans un instant.',
     offlineBackupFirst:
-      "Avant d'installer, téléchargez le firmware Rigel et vos réglages dans Sauvegarde, plus bas, pour tout remettre si besoin."
+      "Avant d'installer, téléchargez le firmware Rigel et vos réglages dans Sauvegarde, plus bas, pour tout remettre si besoin.",
+    orionTitle: 'Base Orion',
+    orionOn:
+      'Installée : si le système se fige alors que le noyau tourne encore, le KVM redémarre tout seul.',
+    orionPartial: 'Installée en partie.',
+    orionOff: "Non installée : ce KVM utilise la base d'origine de Sipeed.",
+    integTitle: 'Vérification du stockage',
+    integHint:
+      'Empreintes de chaque fichier du système, vérifiées 10 minutes après le démarrage puis une fois par jour.',
+    integRun: 'Vérifier maintenant',
+    integRunning: 'Vérification en cours, elle prend quelques minutes.',
+    integLast: '{{files}} fichiers ({{mb}} Mo) vérifiés en {{s}} s, {{date}}',
+    integOk: 'Aucun fichier abîmé.',
+    integBad: '{{n}} fichiers abîmés ou illisibles',
+    integNever: 'Pas encore vérifié.'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1057,7 +1097,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'La copia de la versión {{v}} se hace 90 segundos después de que arranque esta versión. Vuelve en un momento.',
     offlineBackupFirst:
-      'Antes de instalar, descarga el firmware Rigel y tus ajustes en Copia, más abajo, para poder volver atrás si hace falta.'
+      'Antes de instalar, descarga el firmware Rigel y tus ajustes en Copia, más abajo, para poder volver atrás si hace falta.',
+    orionTitle: 'Base Orion',
+    orionOn:
+      'Instalada: si el sistema se congela mientras el núcleo sigue funcionando, el KVM se reinicia solo.',
+    orionPartial: 'Instalada en parte.',
+    orionOff: 'No instalada: este KVM usa la base original de Sipeed.',
+    integTitle: 'Comprobación del almacenamiento',
+    integHint:
+      'Huellas de cada archivo del sistema, comprobadas 10 minutos después del arranque y luego una vez al día.',
+    integRun: 'Comprobar ahora',
+    integRunning: 'Comprobando, tarda unos minutos.',
+    integLast: '{{files}} archivos ({{mb}} MB) comprobados en {{s}} s, {{date}}',
+    integOk: 'Ningún archivo dañado.',
+    integBad: '{{n}} archivos dañados o ilegibles',
+    integNever: 'Aún sin comprobar.'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1328,7 +1382,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Die Kopie der Version {{v}} entsteht 90 Sekunden nach dem Start dieser Version. Schau gleich noch einmal vorbei.',
     offlineBackupFirst:
-      'Lade vor der Installation die Rigel-Firmware und deine Einstellungen unter Sicherung weiter unten herunter, um bei Bedarf alles zurückzuholen.'
+      'Lade vor der Installation die Rigel-Firmware und deine Einstellungen unter Sicherung weiter unten herunter, um bei Bedarf alles zurückzuholen.',
+    orionTitle: 'Orion-Basis',
+    orionOn:
+      'Installiert: Friert das System ein, während der Kernel noch läuft, startet der KVM von selbst neu.',
+    orionPartial: 'Teilweise installiert.',
+    orionOff: 'Nicht installiert: Dieser KVM nutzt die Originalbasis von Sipeed.',
+    integTitle: 'Speicherprüfung',
+    integHint:
+      'Prüfsummen aller Systemdateien, geprüft 10 Minuten nach dem Start und dann einmal am Tag.',
+    integRun: 'Jetzt prüfen',
+    integRunning: 'Prüfung läuft, das dauert einige Minuten.',
+    integLast: '{{files}} Dateien ({{mb}} MB) in {{s}} s geprüft, {{date}}',
+    integOk: 'Keine beschädigte Datei.',
+    integBad: '{{n}} beschädigte oder unlesbare Dateien',
+    integNever: 'Noch nicht geprüft.'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1601,7 +1669,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       "La copia della versione {{v}} si fa 90 secondi dopo l'avvio di questa versione. Torna tra un momento.",
     offlineBackupFirst:
-      'Prima di installare, scarica il firmware Rigel e le impostazioni in Backup, qui sotto, per rimettere tutto se serve.'
+      'Prima di installare, scarica il firmware Rigel e le impostazioni in Backup, qui sotto, per rimettere tutto se serve.',
+    orionTitle: 'Base Orion',
+    orionOn:
+      'Installata: se il sistema si blocca mentre il kernel è ancora attivo, il KVM si riavvia da solo.',
+    orionPartial: 'Installata in parte.',
+    orionOff: 'Non installata: questo KVM usa la base originale di Sipeed.',
+    integTitle: 'Controllo della memoria',
+    integHint:
+      "Impronte di ogni file di sistema, controllate 10 minuti dopo l'avvio e poi una volta al giorno.",
+    integRun: 'Controlla ora',
+    integRunning: 'Controllo in corso, richiede qualche minuto.',
+    integLast: '{{files}} file ({{mb}} MB) controllati in {{s}} s, {{date}}',
+    integOk: 'Nessun file danneggiato.',
+    integBad: '{{n}} file danneggiati o illeggibili',
+    integNever: 'Non ancora controllato.'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -1871,7 +1953,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'A cópia da versão {{v}} é feita 90 segundos depois de esta versão arrancar. Volte daqui a pouco.',
     offlineBackupFirst:
-      'Antes de instalar, transfira o firmware Rigel e as suas definições em Cópia, mais abaixo, para repor tudo se for preciso.'
+      'Antes de instalar, transfira o firmware Rigel e as suas definições em Cópia, mais abaixo, para repor tudo se for preciso.',
+    orionTitle: 'Base Orion',
+    orionOn:
+      'Instalada: se o sistema congelar com o núcleo ainda a funcionar, o KVM reinicia sozinho.',
+    orionPartial: 'Instalada em parte.',
+    orionOff: 'Não instalada: este KVM usa a base original da Sipeed.',
+    integTitle: 'Verificação do armazenamento',
+    integHint:
+      'Impressões de cada ficheiro do sistema, verificadas 10 minutos após o arranque e depois uma vez por dia.',
+    integRun: 'Verificar agora',
+    integRunning: 'A verificar, demora alguns minutos.',
+    integLast: '{{files}} ficheiros ({{mb}} MB) verificados em {{s}} s, {{date}}',
+    integOk: 'Nenhum ficheiro danificado.',
+    integBad: '{{n}} ficheiros danificados ou ilegíveis',
+    integNever: 'Ainda não verificado.'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2142,7 +2238,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'De kopie van versie {{v}} wordt 90 seconden na de start van deze versie gemaakt. Kom zo terug.',
     offlineBackupFirst:
-      'Download voor het installeren de Rigel-firmware en je instellingen bij Back-up, hieronder, om alles terug te kunnen zetten.'
+      'Download voor het installeren de Rigel-firmware en je instellingen bij Back-up, hieronder, om alles terug te kunnen zetten.',
+    orionTitle: 'Orion-basis',
+    orionOn:
+      'Geïnstalleerd: bevriest het systeem terwijl de kernel nog draait, dan herstart de KVM vanzelf.',
+    orionPartial: 'Gedeeltelijk geïnstalleerd.',
+    orionOff: 'Niet geïnstalleerd: deze KVM gebruikt de originele basis van Sipeed.',
+    integTitle: 'Opslagcontrole',
+    integHint:
+      'Vingerafdrukken van elk systeembestand, gecontroleerd 10 minuten na het opstarten en daarna eens per dag.',
+    integRun: 'Nu controleren',
+    integRunning: 'Bezig met controleren, dit duurt enkele minuten.',
+    integLast: '{{files}} bestanden ({{mb}} MB) gecontroleerd in {{s}} s, {{date}}',
+    integOk: 'Geen beschadigd bestand.',
+    integBad: '{{n}} beschadigde of onleesbare bestanden',
+    integNever: 'Nog niet gecontroleerd.'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2409,7 +2519,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: 'Pobierz firmware ({{size}} MB)',
     fwWait: 'Kopia wersji {{v}} powstaje 90 sekund po uruchomieniu tej wersji. Wróć za chwilę.',
     offlineBackupFirst:
-      'Przed instalacją pobierz firmware Rigel i ustawienia w sekcji Kopia poniżej, aby w razie potrzeby wszystko przywrócić.'
+      'Przed instalacją pobierz firmware Rigel i ustawienia w sekcji Kopia poniżej, aby w razie potrzeby wszystko przywrócić.',
+    orionTitle: 'Baza Orion',
+    orionOn:
+      'Zainstalowana: jeśli system się zawiesi, a jądro nadal działa, KVM sam się uruchomi ponownie.',
+    orionPartial: 'Zainstalowana częściowo.',
+    orionOff: 'Niezainstalowana: ten KVM używa oryginalnej bazy Sipeed.',
+    integTitle: 'Sprawdzanie pamięci',
+    integHint:
+      'Odciski każdego pliku systemu, sprawdzane 10 minut po starcie, a potem raz dziennie.',
+    integRun: 'Sprawdź teraz',
+    integRunning: 'Sprawdzanie, potrwa kilka minut.',
+    integLast: '{{files}} plików ({{mb}} MB) sprawdzonych w {{s}} s, {{date}}',
+    integOk: 'Brak uszkodzonych plików.',
+    integBad: '{{n}} uszkodzonych lub nieczytelnych plików',
+    integNever: 'Jeszcze nie sprawdzono.'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2675,7 +2799,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: 'Stáhnout firmware ({{size}} MB)',
     fwWait: 'Kopie verze {{v}} vzniká 90 sekund po spuštění této verze. Vraťte se za chvíli.',
     offlineBackupFirst:
-      'Před instalací si stáhněte firmware Rigel a nastavení v části Záloha níže, abyste mohli vše vrátit.'
+      'Před instalací si stáhněte firmware Rigel a nastavení v části Záloha níže, abyste mohli vše vrátit.',
+    orionTitle: 'Základ Orion',
+    orionOn: 'Nainstalováno: pokud systém zamrzne a jádro stále běží, KVM se samo restartuje.',
+    orionPartial: 'Nainstalováno částečně.',
+    orionOff: 'Nenainstalováno: tento KVM používá původní základ od Sipeed.',
+    integTitle: 'Kontrola úložiště',
+    integHint:
+      'Otisky všech systémových souborů, kontrolované 10 minut po startu a pak jednou denně.',
+    integRun: 'Zkontrolovat nyní',
+    integRunning: 'Probíhá kontrola, potrvá několik minut.',
+    integLast: '{{files}} souborů ({{mb}} MB) zkontrolováno za {{s}} s, {{date}}',
+    integOk: 'Žádný poškozený soubor.',
+    integBad: '{{n}} poškozených nebo nečitelných souborů',
+    integNever: 'Zatím nezkontrolováno.'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -2944,7 +3081,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Kopien af version {{v}} laves 90 sekunder efter, at denne version er startet. Kom tilbage om lidt.',
     offlineBackupFirst:
-      'Download Rigel-firmwaren og dine indstillinger under Sikkerhedskopi nedenfor, før du installerer, så du kan sætte alt tilbage.'
+      'Download Rigel-firmwaren og dine indstillinger under Sikkerhedskopi nedenfor, før du installerer, så du kan sætte alt tilbage.',
+    orionTitle: 'Orion-base',
+    orionOn:
+      "Installeret: hvis systemet fryser, mens kernen stadig kører, genstarter KVM'en af sig selv.",
+    orionPartial: 'Delvist installeret.',
+    orionOff: 'Ikke installeret: denne KVM bruger Sipeeds originale base.',
+    integTitle: 'Lagerkontrol',
+    integHint:
+      'Fingeraftryk af hver systemfil, kontrolleret 10 minutter efter opstart og derefter en gang om dagen.',
+    integRun: 'Kontrollér nu',
+    integRunning: 'Kontrollerer, det tager et par minutter.',
+    integLast: '{{files}} filer ({{mb}} MB) kontrolleret på {{s}} s, {{date}}',
+    integOk: 'Ingen beskadigede filer.',
+    integBad: '{{n}} beskadigede eller ulæselige filer',
+    integNever: 'Endnu ikke kontrolleret.'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3213,7 +3364,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'A {{v}} verzió másolata 90 másodperccel a verzió indulása után készül el. Nézz vissza kicsit később.',
     offlineBackupFirst:
-      'Telepítés előtt töltsd le a Rigel firmware-t és a beállításokat lent, a Mentés részben, hogy szükség esetén mindent visszaállíthass.'
+      'Telepítés előtt töltsd le a Rigel firmware-t és a beállításokat lent, a Mentés részben, hogy szükség esetén mindent visszaállíthass.',
+    orionTitle: 'Orion alap',
+    orionOn: 'Telepítve: ha a rendszer lefagy, miközben a kernel még fut, a KVM magától újraindul.',
+    orionPartial: 'Részben telepítve.',
+    orionOff: 'Nincs telepítve: ez a KVM a Sipeed eredeti alapját használja.',
+    integTitle: 'Tároló ellenőrzése',
+    integHint:
+      'Minden rendszerfájl ujjlenyomata, az indulás után 10 perccel, majd naponta egyszer ellenőrizve.',
+    integRun: 'Ellenőrzés most',
+    integRunning: 'Ellenőrzés folyamatban, néhány percig tart.',
+    integLast: '{{files}} fájl ({{mb}} MB) ellenőrizve {{s}} s alatt, {{date}}',
+    integOk: 'Nincs sérült fájl.',
+    integBad: '{{n}} sérült vagy olvashatatlan fájl',
+    integNever: 'Még nincs ellenőrizve.'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3482,7 +3646,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Salinan versi {{v}} dibuat 90 detik setelah versi ini berjalan. Kembali sebentar lagi.',
     offlineBackupFirst:
-      'Sebelum memasang, unduh firmware Rigel dan pengaturan Anda di Cadangan, di bawah, agar semuanya bisa dikembalikan.'
+      'Sebelum memasang, unduh firmware Rigel dan pengaturan Anda di Cadangan, di bawah, agar semuanya bisa dikembalikan.',
+    orionTitle: 'Basis Orion',
+    orionOn:
+      'Terpasang: jika sistem membeku saat kernel masih berjalan, KVM akan memulai ulang sendiri.',
+    orionPartial: 'Terpasang sebagian.',
+    orionOff: 'Tidak terpasang: KVM ini memakai basis asli Sipeed.',
+    integTitle: 'Pemeriksaan penyimpanan',
+    integHint: 'Sidik setiap file sistem, diperiksa 10 menit setelah menyala lalu sekali sehari.',
+    integRun: 'Periksa sekarang',
+    integRunning: 'Sedang memeriksa, butuh beberapa menit.',
+    integLast: '{{files}} file ({{mb}} MB) diperiksa dalam {{s}} dtk, {{date}}',
+    integOk: 'Tidak ada file rusak.',
+    integBad: '{{n}} file rusak atau tidak terbaca',
+    integNever: 'Belum diperiksa.'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -3745,7 +3922,19 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: '펌웨어 다운로드 ({{size}} MB)',
     fwWait: '버전 {{v}}의 사본은 이 버전이 시작되고 90초 후에 만들어집니다. 잠시 후 다시 오세요.',
     offlineBackupFirst:
-      '설치하기 전에 아래 백업에서 Rigel 펌웨어와 설정을 다운로드해 두면 필요할 때 모두 되돌릴 수 있습니다.'
+      '설치하기 전에 아래 백업에서 Rigel 펌웨어와 설정을 다운로드해 두면 필요할 때 모두 되돌릴 수 있습니다.',
+    orionTitle: 'Orion 기반',
+    orionOn: '설치됨: 커널이 실행 중인데 시스템이 멈추면 KVM이 스스로 다시 시작합니다.',
+    orionPartial: '일부만 설치됨.',
+    orionOff: '설치되지 않음: 이 KVM은 Sipeed의 원래 기반을 사용합니다.',
+    integTitle: '저장소 검사',
+    integHint: '모든 시스템 파일의 지문을 시작 10분 후, 그 뒤 하루에 한 번 검사합니다.',
+    integRun: '지금 검사',
+    integRunning: '검사 중이며 몇 분 걸립니다.',
+    integLast: '파일 {{files}}개({{mb}} MB)를 {{s}}초 동안 검사, {{date}}',
+    integOk: '손상된 파일이 없습니다.',
+    integBad: '손상되었거나 읽을 수 없는 파일 {{n}}개',
+    integNever: '아직 검사하지 않았습니다.'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4014,7 +4203,21 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Kopien av versjon {{v}} lages 90 sekunder etter at denne versjonen starter. Kom tilbake om litt.',
     offlineBackupFirst:
-      'Last ned Rigel-fastvaren og innstillingene dine under Sikkerhetskopi nedenfor før du installerer, så du kan sette alt tilbake.'
+      'Last ned Rigel-fastvaren og innstillingene dine under Sikkerhetskopi nedenfor før du installerer, så du kan sette alt tilbake.',
+    orionTitle: 'Orion-base',
+    orionOn:
+      'Installert: hvis systemet fryser mens kjernen fortsatt kjører, starter KVM-en på nytt av seg selv.',
+    orionPartial: 'Delvis installert.',
+    orionOff: 'Ikke installert: denne KVM-en bruker Sipeeds opprinnelige base.',
+    integTitle: 'Lagringskontroll',
+    integHint:
+      'Fingeravtrykk av hver systemfil, kontrollert 10 minutter etter oppstart og deretter én gang om dagen.',
+    integRun: 'Kontroller nå',
+    integRunning: 'Kontrollerer, dette tar noen minutter.',
+    integLast: '{{files}} filer ({{mb}} MB) kontrollert på {{s}} s, {{date}}',
+    integOk: 'Ingen skadede filer.',
+    integBad: '{{n}} skadede eller uleselige filer',
+    integNever: 'Ikke kontrollert ennå.'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4278,7 +4481,19 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'สำเนาของเวอร์ชัน {{v}} จะถูกสร้าง 90 วินาทีหลังจากเวอร์ชันนี้เริ่มทำงาน กลับมาอีกครั้งในอีกสักครู่',
     offlineBackupFirst:
-      'ก่อนติดตั้ง ให้ดาวน์โหลดเฟิร์มแวร์ Rigel และการตั้งค่าในส่วนสำรองข้อมูลด้านล่าง เพื่อนำทุกอย่างกลับมาได้'
+      'ก่อนติดตั้ง ให้ดาวน์โหลดเฟิร์มแวร์ Rigel และการตั้งค่าในส่วนสำรองข้อมูลด้านล่าง เพื่อนำทุกอย่างกลับมาได้',
+    orionTitle: 'ฐาน Orion',
+    orionOn: 'ติดตั้งแล้ว: หากระบบค้างขณะที่เคอร์เนลยังทำงาน KVM จะรีสตาร์ตเอง',
+    orionPartial: 'ติดตั้งบางส่วน',
+    orionOff: 'ยังไม่ติดตั้ง: KVM นี้ใช้ฐานเดิมของ Sipeed',
+    integTitle: 'ตรวจสอบหน่วยเก็บข้อมูล',
+    integHint: 'ลายนิ้วมือของไฟล์ระบบทุกไฟล์ ตรวจ 10 นาทีหลังเปิดเครื่อง แล้ววันละครั้ง',
+    integRun: 'ตรวจตอนนี้',
+    integRunning: 'กำลังตรวจ ใช้เวลาไม่กี่นาที',
+    integLast: 'ตรวจ {{files}} ไฟล์ ({{mb}} MB) ใน {{s}} วินาที, {{date}}',
+    integOk: 'ไม่มีไฟล์เสียหาย',
+    integBad: 'ไฟล์เสียหายหรืออ่านไม่ได้ {{n}} ไฟล์',
+    integNever: 'ยังไม่ได้ตรวจ'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4545,7 +4760,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Bản sao của phiên bản {{v}} được tạo 90 giây sau khi phiên bản này khởi động. Hãy quay lại sau ít phút.',
     offlineBackupFirst:
-      'Trước khi cài, hãy tải firmware Rigel và cài đặt của bạn ở mục Sao lưu bên dưới để có thể khôi phục mọi thứ.'
+      'Trước khi cài, hãy tải firmware Rigel và cài đặt của bạn ở mục Sao lưu bên dưới để có thể khôi phục mọi thứ.',
+    orionTitle: 'Nền Orion',
+    orionOn: 'Đã cài: nếu hệ thống bị treo trong khi nhân vẫn chạy, KVM sẽ tự khởi động lại.',
+    orionPartial: 'Đã cài một phần.',
+    orionOff: 'Chưa cài: KVM này dùng nền gốc của Sipeed.',
+    integTitle: 'Kiểm tra bộ nhớ',
+    integHint:
+      'Dấu vân tay của mọi tệp hệ thống, kiểm tra 10 phút sau khi khởi động rồi mỗi ngày một lần.',
+    integRun: 'Kiểm tra ngay',
+    integRunning: 'Đang kiểm tra, mất vài phút.',
+    integLast: 'Đã kiểm tra {{files}} tệp ({{mb}} MB) trong {{s}} giây, {{date}}',
+    integOk: 'Không có tệp hỏng.',
+    integBad: '{{n}} tệp bị hỏng hoặc không đọc được',
+    integNever: 'Chưa kiểm tra.'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -4801,7 +5029,19 @@ const locales: Record<string, RigelKvmMessages> = {
       '此 KVM 上安装的 Rigel 固件副本，版本 {{v}}。如果将来其他固件替换了 Rigel，请用离线更新安装此文件，然后恢复设置文件。',
     fwSave: '下载固件（{{size}} MB）',
     fwWait: '版本 {{v}} 的副本会在该版本启动 90 秒后生成，请稍后再来。',
-    offlineBackupFirst: '安装前，请在下方备份中下载 Rigel 固件和设置，以便需要时全部恢复。'
+    offlineBackupFirst: '安装前，请在下方备份中下载 Rigel 固件和设置，以便需要时全部恢复。',
+    orionTitle: 'Orion 基础',
+    orionOn: '已安装：如果内核仍在运行而系统卡住，KVM 会自动重启。',
+    orionPartial: '部分安装。',
+    orionOff: '未安装：此 KVM 使用 Sipeed 的原始基础系统。',
+    integTitle: '存储检查',
+    integHint: '每个系统文件的指纹，启动 10 分钟后检查，之后每天一次。',
+    integRun: '立即检查',
+    integRunning: '正在检查，需要几分钟。',
+    integLast: '已检查 {{files}} 个文件（{{mb}} MB），用时 {{s}} 秒，{{date}}',
+    integOk: '没有损坏的文件。',
+    integBad: '{{n}} 个文件已损坏或无法读取',
+    integNever: '尚未检查。'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5058,7 +5298,19 @@ const locales: Record<string, RigelKvmMessages> = {
       '此 KVM 上安裝的 Rigel 韌體副本，版本 {{v}}。若日後其他韌體取代了 Rigel，請用離線更新安裝此檔案，再還原設定檔。',
     fwSave: '下載韌體（{{size}} MB）',
     fwWait: '版本 {{v}} 的副本會在該版本啟動 90 秒後產生，請稍後再來。',
-    offlineBackupFirst: '安裝前，請在下方備份中下載 Rigel 韌體與設定，以便需要時全部還原。'
+    offlineBackupFirst: '安裝前，請在下方備份中下載 Rigel 韌體與設定，以便需要時全部還原。',
+    orionTitle: 'Orion 基礎',
+    orionOn: '已安裝：若核心仍在執行而系統卡住，KVM 會自動重新啟動。',
+    orionPartial: '部分安裝。',
+    orionOff: '未安裝：此 KVM 使用 Sipeed 的原始基礎系統。',
+    integTitle: '儲存檢查',
+    integHint: '每個系統檔案的指紋，開機 10 分鐘後檢查，之後每天一次。',
+    integRun: '立即檢查',
+    integRunning: '正在檢查，需要幾分鐘。',
+    integLast: '已檢查 {{files}} 個檔案（{{mb}} MB），用時 {{s}} 秒，{{date}}',
+    integOk: '沒有損壞的檔案。',
+    integBad: '{{n}} 個檔案已損壞或無法讀取',
+    integNever: '尚未檢查。'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5327,7 +5579,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Копия версии {{v}} создаётся через 90 секунд после запуска этой версии. Загляните чуть позже.',
     offlineBackupFirst:
-      'Перед установкой скачайте прошивку Rigel и настройки в разделе Резервная копия ниже, чтобы при необходимости всё вернуть.'
+      'Перед установкой скачайте прошивку Rigel и настройки в разделе Резервная копия ниже, чтобы при необходимости всё вернуть.',
+    orionTitle: 'Основа Orion',
+    orionOn: 'Установлена: если система зависнет, а ядро ещё работает, KVM перезапустится сам.',
+    orionPartial: 'Установлена частично.',
+    orionOff: 'Не установлена: этот KVM использует исходную основу Sipeed.',
+    integTitle: 'Проверка памяти',
+    integHint:
+      'Отпечатки всех системных файлов, проверка через 10 минут после запуска, затем раз в день.',
+    integRun: 'Проверить сейчас',
+    integRunning: 'Идёт проверка, это займёт несколько минут.',
+    integLast: 'Проверено файлов: {{files}} ({{mb}} МБ) за {{s}} с, {{date}}',
+    integOk: 'Повреждённых файлов нет.',
+    integBad: 'Повреждённых или нечитаемых файлов: {{n}}',
+    integNever: 'Ещё не проверялось.'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -5597,7 +5862,20 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Копія версії {{v}} створюється через 90 секунд після запуску цієї версії. Загляньте трохи згодом.',
     offlineBackupFirst:
-      'Перед встановленням завантажте прошивку Rigel і налаштування в розділі Резервна копія нижче, щоб за потреби все повернути.'
+      'Перед встановленням завантажте прошивку Rigel і налаштування в розділі Резервна копія нижче, щоб за потреби все повернути.',
+    orionTitle: 'Основа Orion',
+    orionOn: 'Встановлена: якщо система зависне, а ядро ще працює, KVM перезапуститься сам.',
+    orionPartial: 'Встановлена частково.',
+    orionOff: 'Не встановлена: цей KVM використовує початкову основу Sipeed.',
+    integTitle: "Перевірка пам'яті",
+    integHint:
+      'Відбитки всіх системних файлів, перевірка через 10 хвилин після запуску, потім раз на день.',
+    integRun: 'Перевірити зараз',
+    integRunning: 'Триває перевірка, це займе кілька хвилин.',
+    integLast: 'Перевірено файлів: {{files}} ({{mb}} МБ) за {{s}} с, {{date}}',
+    integOk: 'Пошкоджених файлів немає.',
+    integBad: 'Пошкоджених або нечитабельних файлів: {{n}}',
+    integNever: 'Ще не перевірялося.'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -5867,7 +6145,19 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'バージョン {{v}} のコピーは、このバージョンの起動から 90 秒後に作られます。少し後でもう一度どうぞ。',
     offlineBackupFirst:
-      'インストールする前に、下のバックアップで Rigel ファームウェアと設定をダウンロードしておくと、必要なときにすべて戻せます。'
+      'インストールする前に、下のバックアップで Rigel ファームウェアと設定をダウンロードしておくと、必要なときにすべて戻せます。',
+    orionTitle: 'Orion ベース',
+    orionOn: 'インストール済み: カーネルが動いたままシステムが固まると、KVM が自動で再起動します。',
+    orionPartial: '一部のみインストール済み。',
+    orionOff: '未インストール: この KVM は Sipeed の元のベースを使っています。',
+    integTitle: 'ストレージの確認',
+    integHint: 'すべてのシステムファイルの指紋を、起動の 10 分後とその後 1 日 1 回確認します。',
+    integRun: '今すぐ確認',
+    integRunning: '確認中です。数分かかります。',
+    integLast: '{{files}} 個のファイル（{{mb}} MB）を {{s}} 秒で確認、{{date}}',
+    integOk: '破損したファイルはありません。',
+    integBad: '破損または読めないファイル {{n}} 個',
+    integNever: 'まだ確認していません。'
   }
 };
 

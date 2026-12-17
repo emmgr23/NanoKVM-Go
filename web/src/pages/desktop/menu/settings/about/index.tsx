@@ -11,6 +11,7 @@ import { Community } from './community.tsx';
 import { Diagnostic } from './diagnostic.tsx';
 import { Hostname } from './hostname.tsx';
 import { Information, type Info } from './information.tsx';
+import { Orion } from './orion.tsx';
 
 // À propos refait (01/12) : la marque et la version en tête, les
 // informations en cartes à icône, puis les liens de Rigel. Une seule
@@ -62,6 +63,7 @@ export const About = () => {
       <Hostname />
 
       <Diagnostic />
+      <Orion />
 
       <SectionLabel>{t('settings.aboutRigel.links')}</SectionLabel>
       <Community />

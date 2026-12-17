@@ -465,6 +465,31 @@ export function createRigelHandlers(origin: string) {
     http.get(`${origin}/api/rigel/firmware-backup`, () =>
       ok({ version: '0.3.0', available: true, size: 57671680 })
     ),
+    // Base Orion et vérification du stockage (17/12) : valeurs mesurées sur
+    // le boîtier d'Emm (18 910 fichiers, 82 s cache vidé, aucun problème).
+    http.get(`${origin}/api/rigel/integrity`, () =>
+      ok({
+        running: false,
+        started: Date.UTC(2026, 11, 17, 11, 15) / 1000 - 82,
+        finished: Date.UTC(2026, 11, 17, 11, 15) / 1000,
+        duration_s: 82,
+        files: 18910,
+        bytes: 996147200,
+        updated: 0,
+        added: 0,
+        removed: 0,
+        problems: [],
+        problem_count: 0,
+        reference: '2026-12-17',
+        orion: {
+          dtb: 'orion',
+          dtb_md5: 'c14d62ea78cd1ef3c38a3777e6948c3f',
+          watchdog: true,
+          version: '1'
+        }
+      })
+    ),
+    http.post(`${origin}/api/rigel/integrity/check`, () => ok(null)),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),
     http.get(`${origin}/api/rigel/update-trial`, () =>
       ok({

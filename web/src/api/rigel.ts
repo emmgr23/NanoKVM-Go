@@ -442,6 +442,31 @@ export function firmwareBackupUrl(): string {
   return `${getBaseUrl('http')}/api/rigel/firmware-backup/file`;
 }
 
+// Base Orion et vérification du stockage (17/12), voir integrite.go.
+export type IntegrityProblem = { path: string; kind: 'corrupt' | 'unreadable'; detail?: string };
+export type IntegrityState = {
+  running: boolean;
+  started?: number;
+  finished?: number;
+  duration_s?: number;
+  files: number;
+  bytes: number;
+  updated: number;
+  added: number;
+  removed: number;
+  problems: IntegrityProblem[];
+  problem_count: number;
+  error?: string;
+  reference?: string;
+  orion: { dtb: string; dtb_md5: string; watchdog: boolean; version: string };
+};
+export function getIntegrity() {
+  return http.get('/api/rigel/integrity');
+}
+export function startIntegrityCheck() {
+  return http.post('/api/rigel/integrity/check');
+}
+
 // Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, webcam, mises
 // à jour à l'essai, rapports de test, flotte de KVM.
 export type BluetoothState = {

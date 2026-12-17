@@ -482,6 +482,8 @@ const char *titre_alerte(const std::string &type, const std::string &detail)
 		return tr(T::AL_FIGE);
 	if (type == "intrusion")
 		return tr(T::AL_INTRUSION);
+	if (type == "stockage")
+		return tr(T::AL_STOCKAGE);
 	return tr(T::AL_APP);
 }
 

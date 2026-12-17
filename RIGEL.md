@@ -82,6 +82,7 @@ The full list, with where to find each feature, is in the KVM itself:
 | Bluetooth keyboard and mouse for a second device | beta |
 | Settings and firmware backup | beta |
 | Diagnostic page | beta |
+| Storage check (fingerprints of every system file, daily) and Orion base status | beta |
 | Monitoring of the Mac, scheduled tasks | beta |
 | Extra AI (MCP) tools, app testing reports | beta |
 | KVM fleet (several Rigel KVMs together) | beta |

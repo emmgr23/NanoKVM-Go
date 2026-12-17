@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { HardDriveIcon, LoaderCircleIcon, ShieldCheckIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import * as api from '@/api/rigel.ts';
+import type { IntegrityState } from '@/api/rigel.ts';
+import { Card, SectionLabel } from '@/components/rigel/surfaces.tsx';
+
+// Base Orion et vérification du stockage (17/12). Orion : dtb sans
+// l'interruption du chien de garde 0, nourri par systemd. Stockage : les
+// empreintes de chaque fichier du système, recalculées chaque jour.
+
+// Relecture toutes les 5 s pendant une passe (la passe dure quelques
+// minutes) ; sinon une seule lecture à l'ouverture.
+const RELECTURE_MS = 5000;
+
+export const Orion = () => {
+  const { t, i18n } = useTranslation();
+  const k = (key: string, o?: Record<string, unknown>) => t(`settings.rigelKvm.${key}`, o);
+  const [etat, setEtat] = useState<IntegrityState | null>(null);
+  const minuterie = useRef<number>();
+
+  async function lire() {
+    const rsp = await api.getIntegrity().catch(() => undefined);
+    if (rsp?.code !== 0) return;
+    const e = rsp.data as IntegrityState;
+    setEtat(e);
+    window.clearTimeout(minuterie.current);
+    if (e.running) minuterie.current = window.setTimeout(() => void lire(), RELECTURE_MS);
+  }
+
+  useEffect(() => {
+    void lire();
+    return () => window.clearTimeout(minuterie.current);
+  }, []);
+
+  async function verifier() {
+    await api.startIntegrityCheck().catch(() => undefined);
+    void lire();
+  }
+
+  if (!etat) return null;
+  const o = etat.orion;
+  const orionTexte =
+    o.version === '1' ? 'orionOn' : o.version === 'partial' ? 'orionPartial' : 'orionOff';
+  const date = etat.finished
+    ? new Date(etat.finished * 1000).toLocaleString(i18n.language, {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      })
+    : '';
+
+  return (
+    <div style={{ breakInside: 'avoid' }}>
+      <SectionLabel>{k('orionTitle')}</SectionLabel>
+      <Card>
+        <div className="flex items-start gap-3">
+          <ShieldCheckIcon
+            size={18}
+            className={clsx(
+              'mt-0.5 shrink-0',
+              o.version === '1' ? 'text-emerald-400' : 'text-neutral-500'
+            )}
+          />
+          <div className="min-w-0">
+            <div className="text-[13px] text-neutral-200">{k(orionTexte)}</div>
+            <div className="mt-1 font-mono text-[11.5px] text-neutral-500">
+              dtb {o.dtb} · watchdog {o.watchdog ? 'systemd' : 'off'}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <SectionLabel>{k('integTitle')}</SectionLabel>
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] text-neutral-400">{k('integHint')}</span>
+          <button
+            className="box-border inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-solid border-neutral-700/60 bg-neutral-800/60 px-3.5 font-[inherit] text-[13px] font-medium text-neutral-200 hover:border-neutral-500 disabled:cursor-default disabled:opacity-50"
+            disabled={etat.running}
+            onClick={() => void verifier()}
+          >
+            {etat.running ? (
+              <LoaderCircleIcon size={15} className="animate-spin" />
+            ) : (
+              <HardDriveIcon size={15} />
+            )}
+            {k('integRun')}
+          </button>
+        </div>
+        <div className="mt-3 border-0 border-t border-solid border-neutral-800 pt-3 text-[13px]">
+          {etat.running ? (
+            <span className="text-neutral-400">{k('integRunning')}</span>
+          ) : !etat.finished ? (
+            <span className="text-neutral-400">{k('integNever')}</span>
+          ) : (
+            <>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={clsx(
+                    'size-2 shrink-0 rounded-full',
+                    etat.problem_count === 0 ? 'bg-emerald-400' : 'bg-red-400'
+                  )}
+                />
+                <span className="text-neutral-200">
+                  {etat.problem_count === 0
+                    ? k('integOk')
+                    : k('integBad', { n: etat.problem_count })}
+                </span>
+              </div>
+              <div className="mt-1 text-[11.5px] text-neutral-500">
+                {k('integLast', {
+                  files: etat.files.toLocaleString(i18n.language),
+                  mb: Math.round(etat.bytes / 1048576),
+                  s: etat.duration_s ?? 0,
+                  date
+                })}
+              </div>
+              {etat.problems.length > 0 && (
+                <div className="mt-2 flex max-h-48 flex-col overflow-y-auto">
+                  {etat.problems.map((p) => (
+                    <div
+                      key={p.path}
+                      className="truncate font-mono text-[11.5px] text-red-300"
+                      title={p.detail}
+                    >
+                      {p.kind} · {p.path}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+};
