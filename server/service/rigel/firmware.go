@@ -14,6 +14,7 @@ package rigel
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"errors"
 	"fmt"
@@ -95,13 +96,22 @@ func GarderFirmware(v string) (copie bool, err error) {
 		return false, errors.New("no installed version")
 	}
 	cible := filepath.Join(DossierFirmware, "nanokvm-go_"+v)
-	if _, _, err := fichiersDuPaquet(cible, v); err == nil {
-		return false, nil
-	}
 	source := filepath.Join(DossierCacheMaj, "nanokvm-go_"+v)
 	noms, total, err := fichiersDuPaquet(source, v)
 	if err != nil {
+		// Pas de paquet en cache : on garde la copie existante si elle est
+		// complète.
+		if _, _, e2 := fichiersDuPaquet(cible, v); e2 == nil {
+			return false, nil
+		}
 		return false, err
+	}
+	// Copie à jour seulement si chaque fichier est identique à celui du
+	// cache. Tous les builds de Rigel portent la version 0.2.7 : le 17/12,
+	// la copie gardée datait du 12/12 alors que le build 45 était installé
+	// (md5 différents), et la réinstaller aurait ramené un vieux build.
+	if memesFichiers(source, cible, noms) {
+		return false, nil
 	}
 	if err := os.MkdirAll(DossierFirmware, 0o755); err != nil {
 		return false, err
@@ -133,6 +143,52 @@ func GarderFirmware(v string) (copie bool, err error) {
 		}
 	}
 	return true, nil
+}
+
+// memesFichiers : mêmes tailles et même contenu pour chaque nom. Les .json
+// sont lus en entier (quelques centaines d'octets, ils portent l'empreinte du
+// .deb) ; les .deb sont comparés par la taille puis octet par octet.
+func memesFichiers(a, b string, noms []string) bool {
+	for _, n := range noms {
+		ia, err1 := os.Stat(filepath.Join(a, n))
+		ib, err2 := os.Stat(filepath.Join(b, n))
+		if err1 != nil || err2 != nil || ia.Size() != ib.Size() {
+			return false
+		}
+		if !memeContenu(filepath.Join(a, n), filepath.Join(b, n)) {
+			return false
+		}
+	}
+	return true
+}
+
+func memeContenu(a, b string) bool {
+	fa, err := os.Open(a)
+	if err != nil {
+		return false
+	}
+	defer fa.Close()
+	fb, err := os.Open(b)
+	if err != nil {
+		return false
+	}
+	defer fb.Close()
+	// 64 Ko par lecture : 27 Mo comparés en environ 3 s sur le boîtier
+	// (11 Mo/s mesurés le 13/12), une fois par démarrage.
+	ba, bb := make([]byte, 64<<10), make([]byte, 64<<10)
+	for {
+		na, ea := io.ReadFull(fa, ba)
+		nb, eb := io.ReadFull(fb, bb)
+		if na != nb || !bytes.Equal(ba[:na], bb[:nb]) {
+			return false
+		}
+		if ea == io.EOF || ea == io.ErrUnexpectedEOF {
+			return eb == io.EOF || eb == io.ErrUnexpectedEOF
+		}
+		if ea != nil || eb != nil {
+			return false
+		}
+	}
 }
 
 func copierFichier(de, vers string) error {

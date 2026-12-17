@@ -38,6 +38,15 @@ func TestFirmwareGardeEtArchive(t *testing.T) {
 	if copie, err := GarderFirmware("0.3.0"); err != nil || copie {
 		t.Fatalf("deuxième appel : copie %v, %v", copie, err)
 	}
+	// Nouveau build, même numéro de version (cas du 17/12) : la copie suit.
+	_ = os.WriteFile(filepath.Join(src, "nanokvm-go_0.3.0_armhf.deb"), []byte("deb-B"), 0o644)
+	contenu["nanokvm-go_0.3.0_armhf.deb"] = "deb-B"
+	if copie, err := GarderFirmware("0.3.0"); err != nil || !copie {
+		t.Fatalf("nouveau build même version : copie %v, %v", copie, err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(DossierFirmware, "nanokvm-go_0.3.0", "nanokvm-go_0.3.0_armhf.deb")); string(b) != "deb-B" {
+		t.Fatalf("copie restée sur l'ancien build : %q", b)
+	}
 	if _, err := os.Stat(filepath.Join(DossierFirmware, "nanokvm-go_0.2.7")); err == nil {
 		t.Fatal("ancienne copie gardée")
 	}
