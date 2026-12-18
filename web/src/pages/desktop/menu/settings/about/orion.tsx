@@ -109,8 +109,10 @@ export const Orion = () => {
                 )}
                 {diag.written_kb > 0 && (
                   <span>
-                    {k('orionWritten', {
-                      // Go et Mo décimaux, comme le Finder.
+                    {/* Go et Mo décimaux, comme le Finder. 18/12 : la moyenne
+                        vaut 0 tant qu'il n'y a pas deux jours de relevés ;
+                        on n'affiche alors que le total. */}
+                    {k(diag.avg_day_kb > 0 ? 'orionWritten' : 'orionWrittenTotal', {
                       total: ((diag.written_kb * 1024) / 1e9).toLocaleString(i18n.language, {
                         maximumFractionDigits: 1
                       }),

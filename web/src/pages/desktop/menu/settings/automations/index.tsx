@@ -21,6 +21,7 @@ import {
   parseScenario,
   slugId
 } from '@/lib/rigel-scenario.ts';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
 // Macros, scénarios et guetteurs d'écran (F2, A1, A2, 04/12). Chaque liste
@@ -126,11 +127,7 @@ export const Automations = () => {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    poll();
-    const id = window.setInterval(poll, 2000);
-    return () => window.clearInterval(id);
-  }, [poll]);
+  useVisibleInterval(poll, 2000);
 
   // --- Macros ---
   const editMacro = (i: number, c: Partial<MacroDraft>) => {

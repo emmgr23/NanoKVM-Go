@@ -549,3 +549,41 @@ func TestSondageUVC(t *testing.T) {
 		t.Fatal("cadre hors bornes")
 	}
 }
+
+// 18/12, capture btmon de l'iPhone 17 Pro Max : MTU 256 annoncé, puis
+// ServiceAttributeRequest sur la poignée HID avec 256 octets d'attributs.
+// La réponse faisait 266 octets et ne partait pas. Avec le MTU, chaque PDU
+// tient en 256 octets et les morceaux recollés redonnent l'enregistrement.
+func TestSDPMTUiPhone(t *testing.T) {
+	s := ServeurSDP{Enregistrements: []enregistrementSDP{enregistrementHID("Rigel KVM"), enregistrementPnP()}, MTU: 256}
+	// PDU relevée octet par octet dans la capture (txn 0x0002).
+	brute := []byte{0x04, 0x00, 0x02, 0x00, 0x0e, 0x00, 0x01, 0x00, 0x01, 0x01, 0x00, 0x35, 0x05, 0x0a, 0x00, 0x00, 0xff, 0xff, 0x00}
+	h := enregistrementHID("Rigel KVM")
+	attendu := h.filtrer([]plageAttr{{0, 0xFFFF}})
+	var recolle []byte
+	cont := []byte{0}
+	for i := 0; i < 20; i++ {
+		pdu := append(append([]byte(nil), brute[:len(brute)-1]...), cont...)
+		binary.BigEndian.PutUint16(pdu[3:5], uint16(len(pdu)-5))
+		r := s.Repondre(pdu)
+		if r[0] != sdpAttributsRep {
+			t.Fatalf("erreur %x", r)
+		}
+		if len(r) > 256 {
+			t.Fatalf("PDU de %d octets, MTU 256", len(r))
+		}
+		m := int(binary.BigEndian.Uint16(r[5:7]))
+		recolle = append(recolle, r[7:7+m]...)
+		cont = r[7+m:]
+		if cont[0] == 0 {
+			break
+		}
+	}
+	if !bytes.Equal(recolle, attendu) {
+		t.Fatalf("recollé %d octets, attendu %d", len(recolle), len(attendu))
+	}
+	// Sans MTU, l'ancien comportement : 266 octets d'un coup.
+	if r := (ServeurSDP{Enregistrements: s.Enregistrements}).Repondre(brute); len(r) != 266 {
+		t.Fatalf("témoin : %d octets au lieu de 266", len(r))
+	}
+}

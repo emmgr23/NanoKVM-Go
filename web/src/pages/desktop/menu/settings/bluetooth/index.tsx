@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Segmented, Switch } from 'antd';
 import { BluetoothSearchingIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/rigel.ts';
 import type { BluetoothState } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 import { Dot, IconButton, Notice, RButton, Row } from '@/components/rigel/controls.tsx';
 import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
@@ -27,14 +28,11 @@ export const Bluetooth = () => {
       .catch(() => undefined);
   }, []);
 
-  useEffect(() => {
+  // 2 s : le compte à rebours de la fenêtre d'appairage se lit à la seconde près.
+  useVisibleInterval(() => {
     load();
-    const id = window.setInterval(() => {
-      load();
-      setNow(Date.now());
-    }, 2000);
-    return () => window.clearInterval(id);
-  }, [load]);
+    setNow(Date.now());
+  }, 2000);
 
   async function act(p: Promise<any>) {
     setBusy(true);

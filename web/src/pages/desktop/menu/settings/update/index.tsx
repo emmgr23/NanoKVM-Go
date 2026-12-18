@@ -962,8 +962,11 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         onCancel={closeOfflineUpdate}
       >
         <div className="space-y-4 pt-2">
-          <div className="rounded-lg bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200">
-            {t('settings.rigelKvm.offlineWarn')}
+          {/* 18/12 : les deux avertissements dès l'ouverture, avant de choisir
+              un fichier ; la copie du firmware se fait avant, pas après. */}
+          <div className="space-y-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200">
+            <div>{t('settings.rigelKvm.offlineWarn')}</div>
+            <div>{t('settings.rigelKvm.offlineBackupFirst')}</div>
           </div>
           <input
             ref={fileInputRef}

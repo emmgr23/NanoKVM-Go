@@ -303,7 +303,15 @@ func (e enregistrementSDP) correspond(uuids []uint16) bool {
 // réponse dépasse ce que l'hôte accepte en une fois.
 type ServeurSDP struct {
 	Enregistrements []enregistrementSDP
+	// MTU : taille maximale d'une PDU vers l'hôte (MTU sortant L2CAP).
+	// 18/12 : l'iPhone annonce 256 octets et demande 256 octets d'attributs ;
+	// la réponse faisait 266 octets, le noyau refusait l'envoi et le canal
+	// SDP tombait, d'où « Pairing took too long ». 0 = pas de limite (tests).
+	MTU int
 }
+
+// enteteSDPMax : 5 octets d'en-tête PDU, 2 de compte, 3 de continuation.
+const enteteSDPMax = 10
 
 const (
 	sdpErreur          = 0x01
@@ -357,6 +365,15 @@ func morceau(donnees []byte, cont []byte, max int) ([]byte, error) {
 	return append(out, suite...), nil
 }
 
+// plafond : octets d'attributs par réponse, pour que la PDU entière tienne
+// dans le MTU de l'hôte ; le reste part en continuation.
+func (s ServeurSDP) plafond(max int) int {
+	if s.MTU > 0 && max > s.MTU-enteteSDPMax {
+		return s.MTU - enteteSDPMax
+	}
+	return max
+}
+
 // Repondre : une PDU reçue, une PDU de réponse.
 func (s ServeurSDP) Repondre(pdu []byte) []byte {
 	if len(pdu) < 5 {
@@ -388,6 +405,11 @@ func (s ServeurSDP) Repondre(pdu []byte) []byte {
 			return sdpErreurPDU(txn, 0x0003)
 		}
 		max := int(binary.BigEndian.Uint16(reste))
+		// 9 octets fixes (en-tête 5, deux comptes 4) plus 1 de continuation,
+		// puis 4 octets par poignée.
+		if s.MTU > 0 && max > (s.MTU-10)/4 {
+			max = (s.MTU - 10) / 4
+		}
 		var poignees []byte
 		nb := 0
 		for _, e := range s.Enregistrements {
@@ -407,7 +429,7 @@ func (s ServeurSDP) Repondre(pdu []byte) []byte {
 		if !ok {
 			return sdpErreurPDU(txn, 0x0002) // poignée inconnue
 		}
-		max := int(binary.BigEndian.Uint16(p[4:6]))
+		max := s.plafond(int(binary.BigEndian.Uint16(p[4:6])))
 		liste, reste, err := lireSequence(p[6:])
 		if err != nil {
 			return sdpErreurPDU(txn, 0x0003)
@@ -431,7 +453,7 @@ func (s ServeurSDP) Repondre(pdu []byte) []byte {
 		if err != nil {
 			return sdpErreurPDU(txn, 0x0003)
 		}
-		max := int(binary.BigEndian.Uint16(reste))
+		max := s.plafond(int(binary.BigEndian.Uint16(reste)))
 		liste, reste2, err := lireSequence(reste[2:])
 		if err != nil {
 			return sdpErreurPDU(txn, 0x0003)

@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+	"unsafe"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/sys/unix"
@@ -353,6 +354,25 @@ func nomParams(nom string) []byte {
 	return p
 }
 
+// mtuSortant : MTU sortant du canal L2CAP (struct l2cap_options du noyau :
+// omtu, imtu, flush_to, mode, fcs, max_tx, txwin_size, 12 octets ; SOL_L2CAP
+// = 6, L2CAP_OPTIONS = 1). 0 si illisible : pas de limite, comme avant.
+func mtuSortant(fd int) int {
+	var o [12]byte
+	n := uint32(len(o))
+	_, _, e := unix.Syscall6(unix.SYS_GETSOCKOPT, uintptr(fd), 6, 1,
+		uintptr(unsafe.Pointer(&o[0])), uintptr(unsafe.Pointer(&n)), 0)
+	if e != 0 || n < 2 {
+		return 0
+	}
+	m := int(binary.LittleEndian.Uint16(o[:2]))
+	// 48 octets : MTU minimal L2CAP ; en dessous, la lecture est fausse.
+	if m < 48 {
+		return 0
+	}
+	return m
+}
+
 func ecouterL2CAP(psm uint16) (int, error) {
 	fd, err := unix.Socket(unix.AF_BLUETOOTH, unix.SOCK_SEQPACKET|unix.SOCK_CLOEXEC, unix.BTPROTO_L2CAP)
 	if err != nil {
@@ -541,6 +561,9 @@ func (b *Bluetooth) accepterSDP(fd int, sdp ServeurSDP, arret chan struct{}) {
 			}()
 			tampon := make([]byte, 1024)
 			demandes := 0
+			serveur := sdp
+			serveur.MTU = mtuSortant(c)
+			b.noter(fmt.Sprintf("bluetooth: SDP channel, host MTU %d", serveur.MTU))
 			for {
 				n, err := unix.Read(c, tampon)
 				if err != nil || n == 0 {
@@ -548,12 +571,13 @@ func (b *Bluetooth) accepterSDP(fd int, sdp ServeurSDP, arret chan struct{}) {
 					return
 				}
 				demandes++
-				r := sdp.Repondre(tampon[:n])
+				r := serveur.Repondre(tampon[:n])
 				// Trace de l'appairage raté du 08/12 (« Pairing took too
 				// long » sur le Mac) : quelle demande, et si on a répondu.
 				b.noter(fmt.Sprintf("bluetooth: SDP request 0x%02x, %d bytes, answer %d bytes", tampon[0], n, len(r)))
 				if r != nil {
 					if _, err := unix.Write(c, r); err != nil {
+						b.noter(fmt.Sprintf("bluetooth: SDP answer of %d bytes not sent (MTU %d): %v", len(r), serveur.MTU, err))
 						return
 					}
 				}

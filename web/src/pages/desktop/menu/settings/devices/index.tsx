@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button, Divider, Modal } from 'antd';
 import { LaptopIcon, SmartphoneIcon, TabletIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
 import type { PairedDevice } from '@/api/rigel.ts';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 
 import { CertificateCard } from './certificate.tsx';
 
@@ -65,11 +66,7 @@ export const Devices = () => {
       .finally(() => setLoaded(true));
   }, [t]);
 
-  useEffect(() => {
-    load();
-    const timer = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [load]);
+  useVisibleInterval(load, REFRESH_MS);
 
   const confirmForget = async () => {
     if (!forgetting) return;

@@ -7,6 +7,7 @@ import * as api from '@/api/rigel.ts';
 import type { DrivesState, WebcamState } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
 import { onWebcam, startWebcam, stopWebcam, webcamActive } from '@/lib/rigel-webcam.ts';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 import { Dot, IconButton, Notice, RButton, Row } from '@/components/rigel/controls.tsx';
 import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
@@ -34,15 +35,9 @@ export const Usb = () => {
       .catch(() => undefined);
   }, []);
 
-  useEffect(() => {
-    load();
-    const id = window.setInterval(load, 3000);
-    const off = onWebcam(setSending);
-    return () => {
-      window.clearInterval(id);
-      off();
-    };
-  }, [load]);
+  // 5 s : les lecteurs ne changent que par un geste sur cette page.
+  useVisibleInterval(load, 5000);
+  useEffect(() => onWebcam(setSending), []);
 
   async function act(p: Promise<any>, after?: (data: any) => void) {
     setBusy(true);
@@ -147,23 +142,10 @@ export const Usb = () => {
         )}
       </Section>
 
-      <Section title={k('webcamTitle')}>
-        {w?.unsupported ? (
-          // 08/12 : le noyau du Go+ n'a pas la fonction webcam, l'interrupteur
-          // laissait croire que c'était un réglage.
-          <>
-            <Notice>{k('webcamNoKernel')}</Notice>
-            {w.enabled && (
-              <Row label={k('webcamEnable')}>
-                <Switch
-                  checked
-                  loading={busy}
-                  onChange={() => void act(api.setWebcam(false), setW)}
-                />
-              </Row>
-            )}
-          </>
-        ) : (
+      {/* 18/12 : sur un KVM sans fonction webcam, la carte disparaît (Rigel
+          efface aussi l'ancien réglage côté boîtier). */}
+      {w && !w.unsupported && (
+        <Section title={k('webcamTitle')}>
           <>
             <Row label={k('webcamEnable')} hint={k('webcamHint')}>
               <Switch
@@ -174,31 +156,31 @@ export const Usb = () => {
             </Row>
             {w?.enabled && !w.available && <Notice>{w.reason || k('webcamUnavailable')}</Notice>}
           </>
-        )}
-        {w?.available && (
-          <>
-            <Row
-              label={
-                <span className="flex items-center gap-2">
-                  <Dot tone={w.streaming ? 'ok' : 'off'} />
-                  {w.streaming ? k('webcamStreaming', { format: w.format }) : k('webcamIdle')}
-                </span>
-              }
-            >
-              <RButton onClick={() => void toggleSending()}>
-                {sending ? <CameraOffIcon size={15} /> : <CameraIcon size={15} />}
-                {sending ? k('webcamStop') : k('webcamStart')}
-              </RButton>
-            </Row>
-            <video
-              ref={preview}
-              muted
-              playsInline
-              className={sending ? 'w-full max-w-[360px] rounded-lg bg-black' : 'hidden'}
-            />
-          </>
-        )}
-      </Section>
+          {w?.available && (
+            <>
+              <Row
+                label={
+                  <span className="flex items-center gap-2">
+                    <Dot tone={w.streaming ? 'ok' : 'off'} />
+                    {w.streaming ? k('webcamStreaming', { format: w.format }) : k('webcamIdle')}
+                  </span>
+                }
+              >
+                <RButton onClick={() => void toggleSending()}>
+                  {sending ? <CameraOffIcon size={15} /> : <CameraIcon size={15} />}
+                  {sending ? k('webcamStop') : k('webcamStart')}
+                </RButton>
+              </Row>
+              <video
+                ref={preview}
+                muted
+                playsInline
+                className={sending ? 'w-full max-w-[360px] rounded-lg bg-black' : 'hidden'}
+              />
+            </>
+          )}
+        </Section>
+      )}
     </>
   );
 };

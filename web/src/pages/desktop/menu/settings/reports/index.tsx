@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronLeftIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/rigel.ts';
 import type { TestReport } from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 import { IconButton, Notice } from '@/components/rigel/controls.tsx';
 import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
@@ -38,11 +39,7 @@ export const Reports = () => {
       .catch(() => undefined);
   }, []);
 
-  useEffect(() => {
-    load();
-    const id = window.setInterval(load, 5000);
-    return () => window.clearInterval(id);
-  }, [load]);
+  useVisibleInterval(load, 5000);
 
   async function show(id: string) {
     const rsp = await api.getReport(id).catch(() => undefined);

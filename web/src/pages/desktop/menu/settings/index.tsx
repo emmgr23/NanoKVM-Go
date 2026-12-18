@@ -1,18 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Modal, Tooltip } from 'antd';
 import clsx from 'clsx';
 import { useAtom, useSetAtom, useStore } from 'jotai';
 import {
-  ArrowLeftIcon,
+  ActivityIcon,
   BadgeInfoIcon,
   BluetoothIcon,
   BookOpenIcon,
   BotIcon,
+  CableIcon,
   CalendarClockIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CircleArrowUpIcon,
   ClipboardCheckIcon,
+  CpuIcon,
   LaptopIcon,
   MonitorIcon,
   MonitorSmartphoneIcon,
@@ -22,11 +22,13 @@ import {
   ScrollTextIcon,
   ServerIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
   UsbIcon,
   UserRoundIcon,
   WorkflowIcon,
+  WrenchIcon,
   XIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -38,16 +40,13 @@ import { isMockedDevelopment } from '@/lib/runtime-mode.ts';
 import { isNewerVersion } from '@/lib/version.ts';
 import { isKeyboardEnableAtom } from '@/jotai/keyboard.ts';
 import {
-  isSettingsDetailOpenAtom,
   isSettingsOpenAtom,
   settingTabAtom,
   submenuOpenCountAtom,
   type SettingTab
 } from '@/jotai/settings.ts';
 import { useResponsiveDevice } from '@/hooks/useResponsiveDevice.ts';
-import { SectionLabel, Tile } from '@/components/rigel/surfaces.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
-import { ScrollArea } from '@/components/ui/scroll-area.tsx';
 
 import { About } from './about';
 import { Account } from './account';
@@ -70,6 +69,8 @@ import { Update } from './update';
 import { Usb } from './usb';
 import { Watch } from './watch';
 
+type Rubrique = 'general' | 'connection' | 'watch' | 'tools' | 'system';
+
 const mobileIconButtonClass =
   'flex size-9 items-center justify-center rounded bg-transparent text-neutral-300 transition-colors enabled:hover:bg-neutral-700 enabled:hover:text-white enabled:active:bg-neutral-600/70';
 
@@ -83,7 +84,6 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   const store = useStore();
 
   const [isSettingsOpen, setIsSettingsOpen] = useAtom(isSettingsOpenAtom);
-  const [isMobileDetailOpen, setIsMobileDetailOpen] = useAtom(isSettingsDetailOpenAtom);
   const [settingTab, setSettingTab] = useAtom(settingTabAtom);
   const setIsKeyboardEnable = useSetAtom(isKeyboardEnableAtom);
   const setSubmenuOpenCount = useSetAtom(submenuOpenCountAtom);
@@ -91,15 +91,6 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   const [isLocked, setIsLocked] = useState(false);
 
   const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
-  // Accueil des Réglages en tuiles (refonte du 01/12), comme l'écran du
-  // boîtier ; une tuile ouvre sa page. Un lien direct vers un onglet (mode
-  // démo, ou un autre écran qui choisit l'onglet) ouvre la page tout de suite.
-  const [onHome, setOnHome] = useState(() => !window.location.hash.includes('mockTarget='));
-  const previousTab = useRef(settingTab);
-  useEffect(() => {
-    if (previousTab.current !== settingTab) setOnHome(false);
-    previousTab.current = settingTab;
-  }, [settingTab]);
   // Point vert sur Appareils associés quand l'un d'eux est en ligne.
   const [deviceOnline, setDeviceOnline] = useState(false);
   useEffect(() => {
@@ -210,7 +201,6 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     }
 
     setSettingTab(tab);
-    setOnHome(false);
 
     if (isUpdateAvailable && tab === 'update') {
       setIsUpdateAvailable(false);
@@ -218,18 +208,10 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     }
   }
 
-  function openMobileDetail(tab: SettingTab) {
-    changeTab(tab);
-
-    if (!isLocked) {
-      setIsMobileDetailOpen(true);
-    }
-  }
-
   function openModal() {
-    setOnHome(true);
+    // La roue ouvre toujours sur la première rubrique (Général).
+    setSettingTab('appearance');
     setIsSettingsOpen(true);
-    setIsMobileDetailOpen(false);
     setIsKeyboardEnable(false);
     setSubmenuOpenCount((count) => count + 1);
   }
@@ -241,49 +223,131 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
 
     setIsKeyboardEnable(true);
     setIsSettingsOpen(false);
-    setIsMobileDetailOpen(false);
-    setSettingTab('about');
+    setSettingTab('appearance');
     setSubmenuOpenCount((count) => Math.max(0, count - 1));
   }
 
-  const activeTab = tabs.find((tab) => tab.id === settingTab) ?? tabs[0];
-
-  // Quatre groupes, dans l'ordre d'usage : réglages du boîtier, accès à
-  // distance, outils, puis système. Un onglet oublié ici tombe dans Système
-  // pour ne jamais disparaître du menu.
-  const groupOrder: Array<{
-    id: 'general' | 'connection' | 'tools' | 'system';
-    ids: SettingTab[];
-  }> = [
+  // Refonte du 18/12 (Emm : « qu'on n'ait pas juste un truc et qu'après on
+  // soit obligé de revenir en arrière ») : cinq rubriques dans une barre à
+  // gauche ; une rubrique montre toutes ses pages l'une sous l'autre. Sous la
+  // rubrique ouverte, ses pages sont listées : un clic descend jusqu'à elle.
+  // 20 tuiles sur 4 groupes avant, soit 2 clics et un retour par réglage ;
+  // maintenant 1 clic par rubrique, sans retour. Le guide reste à part, en
+  // bas de la barre : c'est une lecture, pas un réglage.
+  const rubriques: Array<{ id: Rubrique; label: string; icon: ReactNode; ids: SettingTab[] }> = [
     {
       id: 'general',
-      ids: ['guide', 'about', 'appearance', 'screen', 'kvmScreen', 'device', 'usb', 'bluetooth']
+      label: t('settings.groups.general'),
+      icon: <SlidersHorizontalIcon size={17} strokeWidth={1.7} />,
+      ids: ['appearance', 'screen', 'kvmScreen', 'device']
     },
-    { id: 'connection', ids: ['remoteNetwork', 'devices', 'mac', 'watch', 'fleet'] },
-    { id: 'tools', ids: ['ai', 'automations', 'reports', 'apps'] },
-    { id: 'system', ids: ['update', 'journal', 'account'] }
-  ];
-  const placed = new Set(groupOrder.flatMap((g) => g.ids));
-  const groupedTabs = groupOrder.map((g) => ({
-    id: g.id,
-    tabs: [
-      ...g.ids.map((id) => tabs.find((tab) => tab.id === id)).filter((tab) => tab !== undefined),
-      ...(g.id === 'system' ? tabs.filter((tab) => !placed.has(tab.id)) : [])
-    ]
-  }));
-  const isMobileSettingsLayout = responsiveDevice.isMobilePortrait;
-
-  const renderTabTitle = (tab: (typeof tabs)[number], className?: string) => {
-    if (isUpdateAvailable && tab.id === 'update') {
-      return (
-        <Badge className="max-w-full" dot color="blue" offset={[6, 3]}>
-          <span className={className}>{t(`settings.${tab.id}.title`)}</span>
-        </Badge>
-      );
+    {
+      id: 'connection',
+      label: t('settings.groups.connection'),
+      icon: <CableIcon size={17} strokeWidth={1.7} />,
+      ids: ['usb', 'bluetooth', 'devices', 'mac', 'remoteNetwork']
+    },
+    {
+      id: 'watch',
+      label: t('settings.watch.title'),
+      icon: <ActivityIcon size={17} strokeWidth={1.7} />,
+      ids: ['watch', 'fleet', 'reports', 'journal']
+    },
+    {
+      id: 'tools',
+      label: t('settings.groups.tools'),
+      icon: <WrenchIcon size={17} strokeWidth={1.7} />,
+      ids: ['ai', 'automations', 'apps']
+    },
+    {
+      id: 'system',
+      label: t('settings.groups.system'),
+      icon: <CpuIcon size={17} strokeWidth={1.7} />,
+      ids: ['about', 'update', 'account']
     }
+  ];
+  // Un onglet oublié dans les rubriques tombe dans Système, pour ne jamais
+  // disparaître du menu (le guide a sa propre entrée).
+  const ranges = new Set<SettingTab>([...rubriques.flatMap((r) => r.ids), 'guide']);
+  rubriques[rubriques.length - 1].ids.push(
+    ...tabs.map((x) => x.id).filter((id) => !ranges.has(id))
+  );
+  const rubriqueDe = (tab: SettingTab): Rubrique | 'guide' =>
+    tab === 'guide' ? 'guide' : (rubriques.find((r) => r.ids.includes(tab))?.id ?? 'system');
+  const vue = rubriqueDe(settingTab);
+  const rubriqueOuverte = rubriques.find((r) => r.id === vue);
+  const pagesOuvertes = rubriqueOuverte
+    ? rubriqueOuverte.ids
+        .map((id) => tabs.find((x) => x.id === id))
+        .filter((x): x is (typeof tabs)[number] => x !== undefined)
+    : tabs.filter((x) => x.id === 'guide');
+  const pointDe = (id: SettingTab): 'blue' | 'green' | undefined =>
+    id === 'update' && isUpdateAvailable
+      ? 'blue'
+      : id === 'devices' && deviceOnline
+        ? 'green'
+        : undefined;
+  const pointRubrique = (r: (typeof rubriques)[number]) =>
+    r.ids.map(pointDe).find((x) => x !== undefined);
 
-    return <span className={className}>{t(`settings.${tab.id}.title`)}</span>;
+  // Descendre jusqu'à une page de la rubrique ouverte (clic dans la barre,
+  // ou un autre écran qui choisit l'onglet). La première page : en haut.
+  const zone = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    const z = zone.current;
+    if (!z) return;
+    const premiere = pagesOuvertes[0]?.id === settingTab;
+    const cible = z.querySelector<HTMLElement>(`[data-page="${settingTab}"]`);
+    if (premiere || !cible) z.scrollTo({ top: 0 });
+    else z.scrollTo({ top: cible.offsetTop - 16, behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingTab, isSettingsOpen]);
+
+  const ouvrirRubrique = (r: Rubrique | 'guide') => {
+    if (r === 'guide') return changeTab('guide');
+    const premiere = rubriques.find((x) => x.id === r)?.ids[0];
+    if (premiere) changeTab(premiere);
   };
+
+  // Pages d'une rubrique, l'une sous l'autre, séparées d'un filet. Une seule
+  // colonne : les pages sont dessinées pour 680 px, et deux colonnes de
+  // 430 px (essai du 18/12, fenêtre de 1280 px) cassaient leurs lignes. Les
+  // pages longues (journal, applications…) prennent toute la largeur.
+  const larges: SettingTab[] = ['journal', 'apps', 'automations', 'guide', 'fleet', 'reports'];
+  const renderPages = (mobile: boolean) => (
+    <div
+      className={clsx(
+        'mx-auto box-border w-full',
+        mobile ? 'max-w-[620px] px-4 pb-10 pt-4' : 'max-w-[1000px] px-8 pb-12 pt-6'
+      )}
+    >
+      {pagesOuvertes.map((page, i) => (
+        <section
+          key={page.id}
+          data-page={page.id}
+          className={clsx(
+            'mx-auto',
+            !mobile && !larges.includes(page.id) && 'max-w-[700px]',
+            i > 0 && 'mt-10 border-t border-neutral-800 pt-8'
+          )}
+        >
+          {page.component}
+        </section>
+      ))}
+    </div>
+  );
+
+  const entreeClass = (active: boolean) =>
+    clsx(
+      'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
+      active
+        ? 'bg-neutral-800 text-neutral-50'
+        : 'text-neutral-400 enabled:hover:bg-neutral-800/60 enabled:hover:text-neutral-100'
+    );
+
+  const isMobileSettingsLayout = responsiveDevice.isMobilePortrait;
+  const titrePage = (id: SettingTab) => t(`settings.${id}.title`);
 
   const renderDesktopModal = () => (
     <Modal
@@ -296,72 +360,72 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       style={{ maxWidth: '1240px' }}
       styles={{ content: { padding: 0 } }}
     >
-      {/* Refonte du 01/12 : accueil en tuiles à icône rangées en quatre
-          groupes, comme les Réglages de l'écran du boîtier ; une tuile ouvre
-          sa page, avec un retour en haut à gauche. Depuis le 03/12 (demande
-          d'Emm : tout voir sans faire défiler) : cinq tuiles par ligne sur
-          760 px ; la fenêtre prend 92 % de la hauteur et jusqu'à 1240 px de
-          large, et une page trop haute passe sur deux colonnes (AutoColumns). L'accueil (titre et quatre
-          groupes d'une ligne) mesure 673 px au rendu : il tient sans
-          défilement dès que la fenêtre fait 732 px de haut (92 %). */}
-      <div className="flex h-[92vh] flex-col overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
-        {onHome ? (
-          <ScrollArea className="h-full min-h-0 flex-1">
-            <div className="mx-auto box-border w-full max-w-[760px] px-8 pb-10 pt-8">
-              <div className="mb-6 text-[19px] font-semibold tracking-tight text-neutral-50">
-                {t('settings.title')}
-              </div>
-              {groupedTabs.map((group) => (
-                <div key={group.id} className="[&:first-of-type>div:first-child]:mt-0">
-                  <SectionLabel>{t(`settings.groups.${group.id}`)}</SectionLabel>
-                  <div className="grid grid-cols-3 gap-2.5 md:grid-cols-5">
-                    {group.tabs.map((tab) => (
-                      <Tile
-                        key={tab.id}
-                        icon={tab.icon}
-                        label={t(`settings.${tab.id}.title`)}
-                        dot={
-                          tab.id === 'update' && isUpdateAvailable
-                            ? 'blue'
-                            : tab.id === 'devices' && deviceOnline
-                              ? 'green'
-                              : undefined
-                        }
-                        onClick={() => changeTab(tab.id)}
-                      />
-                    ))}
-                  </div>
+      <div className="flex h-[92vh] overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
+        <nav
+          aria-label={t('settings.title')}
+          className="flex w-[216px] shrink-0 flex-col border-r border-neutral-800 bg-neutral-950/40 px-3 pb-3 pt-5"
+        >
+          <div className="mb-4 px-2.5 text-[15px] font-semibold tracking-tight text-neutral-50">
+            {t('settings.title')}
+          </div>
+          <div className="flex-1 space-y-0.5 overflow-y-auto">
+            {rubriques.map((r) => {
+              const ouverte = r.id === vue;
+              const point = pointRubrique(r);
+              return (
+                <div key={r.id}>
+                  <ButtonBase
+                    className={entreeClass(ouverte)}
+                    aria-current={ouverte ? 'page' : undefined}
+                    disabled={isLocked}
+                    onClick={() => ouvrirRubrique(r.id)}
+                  >
+                    <span className={ouverte ? 'text-primary' : 'text-neutral-500'}>{r.icon}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                    {point && !ouverte && <PointBarre couleur={point} />}
+                  </ButtonBase>
+                  {ouverte && (
+                    <div className="mb-2 ml-[22px] mt-0.5 space-y-px border-l border-neutral-800 pl-2.5">
+                      {r.ids.map((id) => (
+                        <ButtonBase
+                          key={id}
+                          disabled={isLocked}
+                          onClick={() => changeTab(id)}
+                          className={clsx(
+                            'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-[12.5px] transition-colors',
+                            id === settingTab
+                              ? 'text-neutral-100'
+                              : 'text-neutral-500 enabled:hover:text-neutral-200'
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            {t(`settings.${id}.title`)}
+                          </span>
+                          {pointDe(id) && <PointBarre couleur={pointDe(id)!} />}
+                        </ButtonBase>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </ScrollArea>
-        ) : (
-          <>
-            <div className="flex h-12 shrink-0 items-center px-3">
-              <ButtonBase
-                className="flex h-8 items-center gap-1 rounded-md pl-1 pr-2.5 text-[13px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
-                onClick={() => !isLocked && setOnHome(true)}
-                disabled={isLocked}
-              >
-                <ChevronLeftIcon size={17} aria-hidden="true" />
-                <span>{t('settings.title')}</span>
-              </ButtonBase>
-            </div>
-            <AutoColumns
-              key={activeTab.id}
-              single={
-                activeTab.id === 'journal' ||
-                activeTab.id === 'apps' ||
-                activeTab.id === 'automations' ||
-                activeTab.id === 'guide' ||
-                activeTab.id === 'fleet' ||
-                activeTab.id === 'reports'
-              }
+              );
+            })}
+          </div>
+          <div className="border-t border-neutral-800 pt-2">
+            <ButtonBase
+              className={entreeClass(vue === 'guide')}
+              disabled={isLocked}
+              onClick={() => ouvrirRubrique('guide')}
             >
-              {activeTab.component}
-            </AutoColumns>
-          </>
-        )}
+              <span className={vue === 'guide' ? 'text-primary' : 'text-neutral-500'}>
+                <BookOpenIcon size={17} strokeWidth={1.7} />
+              </span>
+              <span className="min-w-0 flex-1 truncate">{titrePage('guide')}</span>
+            </ButtonBase>
+          </div>
+        </nav>
+        <div ref={zone} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {renderPages(false)}
+        </div>
       </div>
     </Modal>
   );
@@ -382,24 +446,11 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       }}
     >
       <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg bg-neutral-900 outline outline-1 outline-neutral-700">
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-neutral-700/80 bg-neutral-800 px-3">
-          {isMobileDetailOpen ? (
-            <ButtonBase
-              className={mobileIconButtonClass}
-              onClick={() => setIsMobileDetailOpen(false)}
-              disabled={isLocked}
-              aria-label={t('settings.back')}
-            >
-              <ArrowLeftIcon size={19} aria-hidden="true" />
-            </ButtonBase>
-          ) : (
-            <div className="size-9" />
-          )}
-
+        <div className="flex h-12 shrink-0 items-center justify-between bg-neutral-800 px-3">
+          <div className="size-9" />
           <div className="min-w-0 truncate px-2 text-base font-medium text-neutral-100">
-            {isMobileDetailOpen ? t(`settings.${activeTab.id}.title`) : t('settings.title')}
+            {t('settings.title')}
           </div>
-
           <ButtonBase
             className={mobileIconButtonClass}
             onClick={closeModal}
@@ -409,48 +460,41 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
             <XIcon size={19} aria-hidden="true" />
           </ButtonBase>
         </div>
-
-        {isMobileDetailOpen ? (
-          <ScrollArea className="min-h-0 flex-1 bg-neutral-900 px-4">
-            <div className="mx-auto w-full max-w-[620px] pb-10 pt-5">
-              <>{activeTab.component}</>
-            </div>
-          </ScrollArea>
-        ) : (
-          <ScrollArea className="min-h-0 flex-1 bg-neutral-900 px-2 py-2">
-            <div className="space-y-1 pb-3">
-              {tabs.map((tab) => (
-                <ButtonBase
-                  key={tab.id}
-                  aria-current={tab.id === settingTab ? 'page' : undefined}
-                  className={clsx(
-                    'flex h-12 w-full items-center rounded px-3 text-left transition-colors enabled:active:bg-neutral-700/70 enabled:active:text-white',
-                    tab.id === settingTab
-                      ? 'bg-neutral-800 text-white'
-                      : 'bg-transparent text-neutral-200 enabled:hover:bg-neutral-800/80'
-                  )}
-                  onClick={() => openMobileDetail(tab.id)}
-                  disabled={isLocked}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center text-neutral-300 [&_svg]:size-[18px]"
-                  >
-                    {tab.icon}
-                  </span>
-                  <span className="min-w-0 flex-1 overflow-hidden pl-2 text-sm">
-                    {renderTabTitle(tab, 'block truncate')}
-                  </span>
-                  <ChevronRightIcon
-                    size={18}
-                    aria-hidden="true"
-                    className="shrink-0 text-neutral-500"
-                  />
-                </ButtonBase>
-              ))}
-            </div>
-          </ScrollArea>
-        )}
+        {/* Sur téléphone, la barre devient une rangée d'onglets en haut. */}
+        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-700/80 bg-neutral-800 px-2 pb-2">
+          {[
+            ...rubriques.map((r) => ({
+              id: r.id as Rubrique | 'guide',
+              label: r.label,
+              icon: r.icon,
+              point: pointRubrique(r)
+            })),
+            {
+              id: 'guide' as const,
+              label: titrePage('guide'),
+              icon: <BookOpenIcon size={17} strokeWidth={1.7} />,
+              point: undefined
+            }
+          ].map((r) => (
+            <ButtonBase
+              key={r.id}
+              disabled={isLocked}
+              onClick={() => ouvrirRubrique(r.id)}
+              aria-current={r.id === vue ? 'page' : undefined}
+              className={clsx(
+                'relative flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors',
+                r.id === vue ? 'bg-neutral-700 text-white' : 'text-neutral-400'
+              )}
+            >
+              {r.icon}
+              <span>{r.label}</span>
+              {r.point && r.id !== vue && <PointBarre couleur={r.point} />}
+            </ButtonBase>
+          ))}
+        </div>
+        <div ref={zone} className="min-h-0 flex-1 overflow-y-auto bg-neutral-900">
+          {renderPages(true)}
+        </div>
       </div>
     </Modal>
   );
@@ -484,48 +528,16 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
   );
 };
 
-// Page de réglage sans défilement (03/12, Emm : « je veux que toutes les
-// informations soient disponibles sans qu'on ait besoin de scroller »). La
-// page s'affiche sur une colonne de 680 px ; si elle dépasse la hauteur de la
-// fenêtre, ses cartes passent sur deux colonnes de 540 px environ (fenêtre de
-// 1240 px au plus). On ne revient pas à une colonne pendant que la page est
-// ouverte : sinon un contenu qui se charge pourrait la faire basculer sans fin.
-// Si même deux colonnes ne suffisent pas (petit écran), la zone défile.
-// single (le journal, les applications) : une colonne pleine largeur, ses lignes reviennent
-// moins à la ligne et c'est sa liste qui défile.
-function AutoColumns({ children, single }: { children: ReactNode; single?: boolean }) {
-  const zone = useRef<HTMLDivElement>(null);
-  const contenu = useRef<HTMLDivElement>(null);
-  // 0 : une colonne ; 1 : deux colonnes, une ligne de réglage n'est jamais
-  // coupée ; 2 : deux colonnes, coupure permise partout (une très grande ligne,
-  // comme le panneau de test du Finger Robot, déséquilibrait les colonnes de
-  // 100 px au rendu de démonstration du 03/12).
-  const [niveau, setNiveau] = useState(0);
-  useLayoutEffect(() => {
-    if (single || niveau >= 2) return;
-    const verifier = () => {
-      const z = zone.current;
-      if (z && z.scrollHeight > z.clientHeight + 2) setNiveau((n) => Math.min(n + 1, 2));
-    };
-    verifier();
-    const obs = new ResizeObserver(verifier);
-    if (contenu.current) obs.observe(contenu.current);
-    if (zone.current) obs.observe(zone.current);
-    return () => obs.disconnect();
-  }, [single, niveau]);
+// Point de la barre : mise à jour disponible (bleu), appareil associé en
+// ligne (vert). 6 px, comme les points des tuiles qu'il remplace.
+function PointBarre({ couleur }: { couleur: 'blue' | 'green' }) {
   return (
-    <div ref={zone} className="h-full min-h-0 flex-1 overflow-y-auto">
-      <div
-        ref={contenu}
-        className={clsx(
-          'mx-auto box-border w-full px-8 pb-8 pt-2',
-          niveau === 0 && (single ? 'max-w-[1160px]' : 'max-w-[680px]'),
-          niveau > 0 && 'max-w-[1200px] columns-2 gap-8 [&_.rigel-page-header]:[column-span:all]',
-          niveau === 1 && '[&_.space-y-6>*]:break-inside-avoid'
-        )}
-      >
-        {children}
-      </div>
-    </div>
+    <span
+      aria-hidden="true"
+      className={clsx(
+        'size-1.5 shrink-0 rounded-full',
+        couleur === 'blue' ? 'bg-sky-400' : 'bg-emerald-400'
+      )}
+    />
   );
 }

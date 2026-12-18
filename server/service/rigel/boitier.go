@@ -517,9 +517,12 @@ func RoutesBoitier(api gin.IRoutes) {
 		}
 		faits, err := Restaurer(s)
 		if err != nil {
+			NoterJournal(DefaultDir, "reglages", "warn", "settings restore refused: "+err.Error())
 			rsp.ErrRsp(c, -1, err.Error())
 			return
 		}
+		// 18/12 : la restauration ne laissait aucune trace au journal.
+		NoterJournal(DefaultDir, "reglages", "info", "settings restored from a file: "+strings.Join(faits, ", "))
 		rsp.OkRspWithData(c, gin.H{"restored": faits})
 	})
 }

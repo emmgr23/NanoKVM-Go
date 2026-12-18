@@ -265,7 +265,8 @@ export type RigelKvmMessages = Record<
   | 'orionLastAbort'
   | 'orionCrashLogs'
   | 'orionCrashOpen'
-  | 'orionWritten',
+  | 'orionWritten'
+  | 'orionWrittenTotal',
   string
 >;
 
@@ -536,7 +537,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'The copy of version {{v}} is made 90 seconds after this version starts. Come back in a moment.',
     offlineBackupFirst:
-      'Before installing, download the Rigel firmware and your settings in Backup, below, to put everything back if needed.',
+      'Before installing, download the Rigel firmware and your settings at the bottom of the Update page, to put everything back if needed.',
     orionTitle: 'Orion base',
     orionOn:
       'Installed: if the system freezes while the kernel still runs, the KVM restarts by itself.',
@@ -561,7 +562,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} kernel crash logs kept',
     orionCrashOpen: 'Open',
     orionWritten:
-      '{{total}} GB written to the memory since the system was created, about {{day}} MB a day'
+      '{{total}} GB written to the memory since the system was created, about {{day}} MB a day',
+    orionWrittenTotal: '{{total}} GB written to the memory since the system was created'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -831,7 +833,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'La copie de la version {{v}} se fait 90 secondes après le démarrage de cette version. Revenez dans un instant.',
     offlineBackupFirst:
-      "Avant d'installer, téléchargez le firmware Rigel et vos réglages dans Sauvegarde, plus bas, pour tout remettre si besoin.",
+      "Avant d'installer, téléchargez le firmware Rigel et vos réglages en bas de la page Mise à jour, pour tout remettre si besoin.",
     orionTitle: 'Base Orion',
     orionOn:
       'Installée : si le système se fige alors que le noyau tourne encore, le KVM redémarre tout seul.',
@@ -857,7 +859,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} journaux de plantage du noyau gardés',
     orionCrashOpen: 'Ouvrir',
     orionWritten:
-      '{{total}} Go écrits sur la mémoire depuis la création du système, environ {{day}} Mo par jour'
+      '{{total}} Go écrits sur la mémoire depuis la création du système, environ {{day}} Mo par jour',
+    orionWrittenTotal: '{{total}} Go écrits sur la mémoire depuis la création du système'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1129,7 +1132,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'La copia de la versión {{v}} se hace 90 segundos después de que arranque esta versión. Vuelve en un momento.',
     offlineBackupFirst:
-      'Antes de instalar, descarga el firmware Rigel y tus ajustes en Copia, más abajo, para poder volver atrás si hace falta.',
+      'Antes de instalar, descargue el firmware Rigel y sus ajustes al final de la página Actualización, para restaurarlo todo si hace falta.',
     orionTitle: 'Base Orion',
     orionOn:
       'Instalada: si el sistema se congela mientras el núcleo sigue funcionando, el KVM se reinicia solo.',
@@ -1154,7 +1157,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} registros de fallos del núcleo guardados',
     orionCrashOpen: 'Abrir',
     orionWritten:
-      '{{total}} GB escritos en la memoria desde que se creó el sistema, unos {{day}} MB al día'
+      '{{total}} GB escritos en la memoria desde que se creó el sistema, unos {{day}} MB al día',
+    orionWrittenTotal: '{{total}} GB escritos en la memoria desde que se creó el sistema'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1425,7 +1429,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Die Kopie der Version {{v}} entsteht 90 Sekunden nach dem Start dieser Version. Schau gleich noch einmal vorbei.',
     offlineBackupFirst:
-      'Lade vor der Installation die Rigel-Firmware und deine Einstellungen unter Sicherung weiter unten herunter, um bei Bedarf alles zurückzuholen.',
+      'Laden Sie vor der Installation die Rigel-Firmware und Ihre Einstellungen unten auf der Seite Update herunter, um bei Bedarf alles wiederherzustellen.',
     orionTitle: 'Orion-Basis',
     orionOn:
       'Installiert: Friert das System ein, während der Kernel noch läuft, startet der KVM von selbst neu.',
@@ -1450,7 +1454,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} Kernel-Absturzprotokolle gespeichert',
     orionCrashOpen: 'Öffnen',
     orionWritten:
-      '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben, etwa {{day}} MB pro Tag'
+      '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben, etwa {{day}} MB pro Tag',
+    orionWrittenTotal: '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1723,7 +1728,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       "La copia della versione {{v}} si fa 90 secondi dopo l'avvio di questa versione. Torna tra un momento.",
     offlineBackupFirst:
-      'Prima di installare, scarica il firmware Rigel e le impostazioni in Backup, qui sotto, per rimettere tutto se serve.',
+      'Prima di installare, scarica il firmware Rigel e le tue impostazioni in fondo alla pagina Aggiornamento, per ripristinare tutto se serve.',
     orionTitle: 'Base Orion',
     orionOn:
       'Installata: se il sistema si blocca mentre il kernel è ancora attivo, il KVM si riavvia da solo.',
@@ -1748,7 +1753,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} registri di crash del kernel conservati',
     orionCrashOpen: 'Apri',
     orionWritten:
-      '{{total}} GB scritti sulla memoria dalla creazione del sistema, circa {{day}} MB al giorno'
+      '{{total}} GB scritti sulla memoria dalla creazione del sistema, circa {{day}} MB al giorno',
+    orionWrittenTotal: '{{total}} GB scritti sulla memoria dalla creazione del sistema'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -2018,7 +2024,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'A cópia da versão {{v}} é feita 90 segundos depois de esta versão arrancar. Volte daqui a pouco.',
     offlineBackupFirst:
-      'Antes de instalar, transfira o firmware Rigel e as suas definições em Cópia, mais abaixo, para repor tudo se for preciso.',
+      'Antes de instalar, transfira o firmware Rigel e as suas definições no fundo da página Atualização, para repor tudo se for preciso.',
     orionTitle: 'Base Orion',
     orionOn:
       'Instalada: se o sistema congelar com o núcleo ainda a funcionar, o KVM reinicia sozinho.',
@@ -2043,7 +2049,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} registos de falhas do núcleo guardados',
     orionCrashOpen: 'Abrir',
     orionWritten:
-      '{{total}} GB escritos na memória desde a criação do sistema, cerca de {{day}} MB por dia'
+      '{{total}} GB escritos na memória desde a criação do sistema, cerca de {{day}} MB por dia',
+    orionWrittenTotal: '{{total}} GB escritos na memória desde a criação do sistema'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2314,7 +2321,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'De kopie van versie {{v}} wordt 90 seconden na de start van deze versie gemaakt. Kom zo terug.',
     offlineBackupFirst:
-      'Download voor het installeren de Rigel-firmware en je instellingen bij Back-up, hieronder, om alles terug te kunnen zetten.',
+      'Download vóór de installatie de Rigel-firmware en je instellingen onderaan de pagina Update, om alles terug te zetten als dat nodig is.',
     orionTitle: 'Orion-basis',
     orionOn:
       'Geïnstalleerd: bevriest het systeem terwijl de kernel nog draait, dan herstart de KVM vanzelf.',
@@ -2339,7 +2346,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} crashlogs van de kernel bewaard',
     orionCrashOpen: 'Openen',
     orionWritten:
-      '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt, ongeveer {{day}} MB per dag'
+      '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt, ongeveer {{day}} MB per dag',
+    orionWrittenTotal: '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2606,7 +2614,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: 'Pobierz firmware ({{size}} MB)',
     fwWait: 'Kopia wersji {{v}} powstaje 90 sekund po uruchomieniu tej wersji. Wróć za chwilę.',
     offlineBackupFirst:
-      'Przed instalacją pobierz firmware Rigel i ustawienia w sekcji Kopia poniżej, aby w razie potrzeby wszystko przywrócić.',
+      'Przed instalacją pobierz oprogramowanie Rigel i swoje ustawienia na dole strony Aktualizacja, aby w razie potrzeby wszystko przywrócić.',
     orionTitle: 'Baza Orion',
     orionOn:
       'Zainstalowana: jeśli system się zawiesi, a jądro nadal działa, KVM sam się uruchomi ponownie.',
@@ -2631,7 +2639,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'Zachowane dzienniki awarii jądra: {{n}}',
     orionCrashOpen: 'Otwórz',
     orionWritten:
-      '{{total}} GB zapisanych w pamięci od utworzenia systemu, około {{day}} MB dziennie'
+      '{{total}} GB zapisanych w pamięci od utworzenia systemu, około {{day}} MB dziennie',
+    orionWrittenTotal: '{{total}} GB zapisanych w pamięci od utworzenia systemu'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2897,7 +2906,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: 'Stáhnout firmware ({{size}} MB)',
     fwWait: 'Kopie verze {{v}} vzniká 90 sekund po spuštění této verze. Vraťte se za chvíli.',
     offlineBackupFirst:
-      'Před instalací si stáhněte firmware Rigel a nastavení v části Záloha níže, abyste mohli vše vrátit.',
+      'Před instalací si stáhněte firmware Rigel a svá nastavení dole na stránce Aktualizace, abyste mohli v případě potřeby vše obnovit.',
     orionTitle: 'Základ Orion',
     orionOn: 'Nainstalováno: pokud systém zamrzne a jádro stále běží, KVM se samo restartuje.',
     orionPartial: 'Nainstalováno částečně.',
@@ -2920,7 +2929,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: 'Poslední start: KVM se restartovalo samo (watchdog nebo pád).',
     orionCrashLogs: 'Uložené záznamy pádů jádra: {{n}}',
     orionCrashOpen: 'Otevřít',
-    orionWritten: '{{total}} GB zapsáno do paměti od vytvoření systému, asi {{day}} MB denně'
+    orionWritten: '{{total}} GB zapsáno do paměti od vytvoření systému, asi {{day}} MB denně',
+    orionWrittenTotal: '{{total}} GB zapsáno do paměti od vytvoření systému'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -3189,7 +3199,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Kopien af version {{v}} laves 90 sekunder efter, at denne version er startet. Kom tilbage om lidt.',
     offlineBackupFirst:
-      'Download Rigel-firmwaren og dine indstillinger under Sikkerhedskopi nedenfor, før du installerer, så du kan sætte alt tilbage.',
+      'Før installation skal du hente Rigel-firmwaren og dine indstillinger nederst på siden Opdatering, så du kan gendanne alt om nødvendigt.',
     orionTitle: 'Orion-base',
     orionOn:
       "Installeret: hvis systemet fryser, mens kernen stadig kører, genstarter KVM'en af sig selv.",
@@ -3214,7 +3224,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} nedbrudslogfiler fra kernen gemt',
     orionCrashOpen: 'Åbn',
     orionWritten:
-      '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet, omkring {{day}} MB om dagen'
+      '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet, omkring {{day}} MB om dagen',
+    orionWrittenTotal: '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3483,7 +3494,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'A {{v}} verzió másolata 90 másodperccel a verzió indulása után készül el. Nézz vissza kicsit később.',
     offlineBackupFirst:
-      'Telepítés előtt töltsd le a Rigel firmware-t és a beállításokat lent, a Mentés részben, hogy szükség esetén mindent visszaállíthass.',
+      'Telepítés előtt töltse le a Rigel firmware-t és a beállításait a Frissítés oldal alján, hogy szükség esetén mindent visszaállíthasson.',
     orionTitle: 'Orion alap',
     orionOn: 'Telepítve: ha a rendszer lefagy, miközben a kernel még fut, a KVM magától újraindul.',
     orionPartial: 'Részben telepítve.',
@@ -3506,7 +3517,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: 'Utolsó indulás: a KVM magától újraindult (watchdog vagy összeomlás).',
     orionCrashLogs: '{{n}} kernel-összeomlásnapló megőrizve',
     orionCrashOpen: 'Megnyitás',
-    orionWritten: '{{total}} GB írás a memóriára a rendszer létrehozása óta, naponta kb. {{day}} MB'
+    orionWritten:
+      '{{total}} GB írás a memóriára a rendszer létrehozása óta, naponta kb. {{day}} MB',
+    orionWrittenTotal: '{{total}} GB írás a memóriára a rendszer létrehozása óta'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3775,7 +3788,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Salinan versi {{v}} dibuat 90 detik setelah versi ini berjalan. Kembali sebentar lagi.',
     offlineBackupFirst:
-      'Sebelum memasang, unduh firmware Rigel dan pengaturan Anda di Cadangan, di bawah, agar semuanya bisa dikembalikan.',
+      'Sebelum memasang, unduh firmware Rigel dan pengaturan Anda di bagian bawah halaman Pembaruan, untuk mengembalikan semuanya jika perlu.',
     orionTitle: 'Basis Orion',
     orionOn:
       'Terpasang: jika sistem membeku saat kernel masih berjalan, KVM akan memulai ulang sendiri.',
@@ -3798,7 +3811,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: 'Mulai terakhir: KVM memulai ulang sendiri (watchdog atau crash).',
     orionCrashLogs: '{{n}} log crash kernel disimpan',
     orionCrashOpen: 'Buka',
-    orionWritten: '{{total}} GB ditulis ke memori sejak sistem dibuat, sekitar {{day}} MB per hari'
+    orionWritten: '{{total}} GB ditulis ke memori sejak sistem dibuat, sekitar {{day}} MB per hari',
+    orionWrittenTotal: '{{total}} GB ditulis ke memori sejak sistem dibuat'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -4061,7 +4075,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwSave: '펌웨어 다운로드 ({{size}} MB)',
     fwWait: '버전 {{v}}의 사본은 이 버전이 시작되고 90초 후에 만들어집니다. 잠시 후 다시 오세요.',
     offlineBackupFirst:
-      '설치하기 전에 아래 백업에서 Rigel 펌웨어와 설정을 다운로드해 두면 필요할 때 모두 되돌릴 수 있습니다.',
+      '설치하기 전에 업데이트 페이지 하단에서 Rigel 펌웨어와 설정을 내려받아 두면 필요할 때 모두 되돌릴 수 있습니다.',
     orionTitle: 'Orion 기반',
     orionOn: '설치됨: 커널이 실행 중인데 시스템이 멈추면 KVM이 스스로 다시 시작합니다.',
     orionPartial: '일부만 설치됨.',
@@ -4083,7 +4097,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: '마지막 시작: KVM이 스스로 다시 시작했습니다(워치독 또는 충돌).',
     orionCrashLogs: '커널 충돌 기록 {{n}}개 보관됨',
     orionCrashOpen: '열기',
-    orionWritten: '시스템 생성 이후 메모리에 {{total}} GB 기록, 하루 약 {{day}} MB'
+    orionWritten: '시스템 생성 이후 메모리에 {{total}} GB 기록, 하루 약 {{day}} MB',
+    orionWrittenTotal: '시스템 생성 이후 메모리에 {{total}} GB 기록'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4352,7 +4367,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Kopien av versjon {{v}} lages 90 sekunder etter at denne versjonen starter. Kom tilbake om litt.',
     offlineBackupFirst:
-      'Last ned Rigel-fastvaren og innstillingene dine under Sikkerhetskopi nedenfor før du installerer, så du kan sette alt tilbake.',
+      'Før du installerer, last ned Rigel-fastvaren og innstillingene dine nederst på Oppdatering-siden, så du kan sette alt tilbake ved behov.',
     orionTitle: 'Orion-base',
     orionOn:
       'Installert: hvis systemet fryser mens kjernen fortsatt kjører, starter KVM-en på nytt av seg selv.',
@@ -4377,7 +4392,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} krasjlogger fra kjernen lagret',
     orionCrashOpen: 'Åpne',
     orionWritten:
-      '{{total}} GB skrevet til minnet siden systemet ble opprettet, omtrent {{day}} MB om dagen'
+      '{{total}} GB skrevet til minnet siden systemet ble opprettet, omtrent {{day}} MB om dagen',
+    orionWrittenTotal: '{{total}} GB skrevet til minnet siden systemet ble opprettet'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4641,7 +4657,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'สำเนาของเวอร์ชัน {{v}} จะถูกสร้าง 90 วินาทีหลังจากเวอร์ชันนี้เริ่มทำงาน กลับมาอีกครั้งในอีกสักครู่',
     offlineBackupFirst:
-      'ก่อนติดตั้ง ให้ดาวน์โหลดเฟิร์มแวร์ Rigel และการตั้งค่าในส่วนสำรองข้อมูลด้านล่าง เพื่อนำทุกอย่างกลับมาได้',
+      'ก่อนติดตั้ง ให้ดาวน์โหลดเฟิร์มแวร์ Rigel และการตั้งค่าของคุณที่ด้านล่างของหน้าอัปเดต เพื่อคืนค่าทุกอย่างได้หากจำเป็น',
     orionTitle: 'ฐาน Orion',
     orionOn: 'ติดตั้งแล้ว: หากระบบค้างขณะที่เคอร์เนลยังทำงาน KVM จะรีสตาร์ตเอง',
     orionPartial: 'ติดตั้งบางส่วน',
@@ -4662,7 +4678,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: 'การเริ่มครั้งล่าสุด: KVM รีสตาร์ตเอง (วอตช์ด็อกหรือแครช)',
     orionCrashLogs: 'เก็บบันทึกแครชของเคอร์เนลไว้ {{n}} รายการ',
     orionCrashOpen: 'เปิด',
-    orionWritten: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ ประมาณวันละ {{day}} MB'
+    orionWritten: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ ประมาณวันละ {{day}} MB',
+    orionWrittenTotal: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4929,7 +4946,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Bản sao của phiên bản {{v}} được tạo 90 giây sau khi phiên bản này khởi động. Hãy quay lại sau ít phút.',
     offlineBackupFirst:
-      'Trước khi cài, hãy tải firmware Rigel và cài đặt của bạn ở mục Sao lưu bên dưới để có thể khôi phục mọi thứ.',
+      'Trước khi cài đặt, hãy tải firmware Rigel và cài đặt của bạn ở cuối trang Cập nhật, để khôi phục mọi thứ khi cần.',
     orionTitle: 'Nền Orion',
     orionOn: 'Đã cài: nếu hệ thống bị treo trong khi nhân vẫn chạy, KVM sẽ tự khởi động lại.',
     orionPartial: 'Đã cài một phần.',
@@ -4952,7 +4969,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'Đã lưu {{n}} nhật ký sự cố của nhân',
     orionCrashOpen: 'Mở',
     orionWritten:
-      'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống, khoảng {{day}} MB mỗi ngày'
+      'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống, khoảng {{day}} MB mỗi ngày',
+    orionWrittenTotal: 'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -5208,7 +5226,7 @@ const locales: Record<string, RigelKvmMessages> = {
       '此 KVM 上安装的 Rigel 固件副本，版本 {{v}}。如果将来其他固件替换了 Rigel，请用离线更新安装此文件，然后恢复设置文件。',
     fwSave: '下载固件（{{size}} MB）',
     fwWait: '版本 {{v}} 的副本会在该版本启动 90 秒后生成，请稍后再来。',
-    offlineBackupFirst: '安装前，请在下方备份中下载 Rigel 固件和设置，以便需要时全部恢复。',
+    offlineBackupFirst: '安装前，请在“更新”页面底部下载 Rigel 固件和您的设置，以便需要时全部恢复。',
     orionTitle: 'Orion 基础',
     orionOn: '已安装：如果内核仍在运行而系统卡住，KVM 会自动重启。',
     orionPartial: '部分安装。',
@@ -5229,7 +5247,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: '上次启动：KVM 自行重启（看门狗或崩溃）。',
     orionCrashLogs: '已保留 {{n}} 份内核崩溃日志',
     orionCrashOpen: '打开',
-    orionWritten: '系统创建以来已向存储写入 {{total}} GB，约每天 {{day}} MB'
+    orionWritten: '系统创建以来已向存储写入 {{total}} GB，约每天 {{day}} MB',
+    orionWrittenTotal: '系统创建以来已向存储写入 {{total}} GB'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5486,7 +5505,8 @@ const locales: Record<string, RigelKvmMessages> = {
       '此 KVM 上安裝的 Rigel 韌體副本，版本 {{v}}。若日後其他韌體取代了 Rigel，請用離線更新安裝此檔案，再還原設定檔。',
     fwSave: '下載韌體（{{size}} MB）',
     fwWait: '版本 {{v}} 的副本會在該版本啟動 90 秒後產生，請稍後再來。',
-    offlineBackupFirst: '安裝前，請在下方備份中下載 Rigel 韌體與設定，以便需要時全部還原。',
+    offlineBackupFirst:
+      '安裝前，請在「更新」頁面底部下載 Rigel 韌體和您的設定，以便需要時全部還原。',
     orionTitle: 'Orion 基礎',
     orionOn: '已安裝：若核心仍在執行而系統卡住，KVM 會自動重新啟動。',
     orionPartial: '部分安裝。',
@@ -5507,7 +5527,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: '上次開機：KVM 自行重新啟動（看門狗或當機）。',
     orionCrashLogs: '已保留 {{n}} 份核心當機記錄',
     orionCrashOpen: '開啟',
-    orionWritten: '系統建立以來已寫入儲存 {{total}} GB，約每天 {{day}} MB'
+    orionWritten: '系統建立以來已寫入儲存 {{total}} GB，約每天 {{day}} MB',
+    orionWrittenTotal: '系統建立以來已寫入儲存 {{total}} GB'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5776,7 +5797,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Копия версии {{v}} создаётся через 90 секунд после запуска этой версии. Загляните чуть позже.',
     offlineBackupFirst:
-      'Перед установкой скачайте прошивку Rigel и настройки в разделе Резервная копия ниже, чтобы при необходимости всё вернуть.',
+      'Перед установкой скачайте прошивку Rigel и свои настройки внизу страницы «Обновление», чтобы при необходимости всё вернуть.',
     orionTitle: 'Основа Orion',
     orionOn: 'Установлена: если система зависнет, а ядро ещё работает, KVM перезапустится сам.',
     orionPartial: 'Установлена частично.',
@@ -5800,7 +5821,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'Сохранено журналов сбоев ядра: {{n}}',
     orionCrashOpen: 'Открыть',
     orionWritten:
-      'С момента создания системы в память записано {{total}} ГБ, около {{day}} МБ в день'
+      'С момента создания системы в память записано {{total}} ГБ, около {{day}} МБ в день',
+    orionWrittenTotal: 'С момента создания системы в память записано {{total}} ГБ'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -6070,7 +6092,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'Копія версії {{v}} створюється через 90 секунд після запуску цієї версії. Загляньте трохи згодом.',
     offlineBackupFirst:
-      'Перед встановленням завантажте прошивку Rigel і налаштування в розділі Резервна копія нижче, щоб за потреби все повернути.',
+      'Перед встановленням завантажте прошивку Rigel і свої налаштування внизу сторінки «Оновлення», щоб за потреби все повернути.',
     orionTitle: 'Основа Orion',
     orionOn: 'Встановлена: якщо система зависне, а ядро ще працює, KVM перезапуститься сам.',
     orionPartial: 'Встановлена частково.',
@@ -6094,7 +6116,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'Збережено журналів збоїв ядра: {{n}}',
     orionCrashOpen: 'Відкрити',
     orionWritten:
-      "Від створення системи в пам'ять записано {{total}} ГБ, близько {{day}} МБ на день"
+      "Від створення системи в пам'ять записано {{total}} ГБ, близько {{day}} МБ на день",
+    orionWrittenTotal: "Від створення системи в пам'ять записано {{total}} ГБ"
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -6364,7 +6387,7 @@ const locales: Record<string, RigelKvmMessages> = {
     fwWait:
       'バージョン {{v}} のコピーは、このバージョンの起動から 90 秒後に作られます。少し後でもう一度どうぞ。',
     offlineBackupFirst:
-      'インストールする前に、下のバックアップで Rigel ファームウェアと設定をダウンロードしておくと、必要なときにすべて戻せます。',
+      'インストールの前に、アップデートページの下部で Rigel ファームウェアと設定をダウンロードしておくと、必要なときにすべて戻せます。',
     orionTitle: 'Orion ベース',
     orionOn: 'インストール済み: カーネルが動いたままシステムが固まると、KVM が自動で再起動します。',
     orionPartial: '一部のみインストール済み。',
@@ -6386,7 +6409,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionLastAbort: '前回の起動: KVM が自動で再起動しました（ウォッチドッグまたはクラッシュ）。',
     orionCrashLogs: 'カーネルのクラッシュログ {{n}} 件を保存',
     orionCrashOpen: '開く',
-    orionWritten: 'システム作成以降にメモリへ {{total}} GB 書き込み、1 日あたり約 {{day}} MB'
+    orionWritten: 'システム作成以降にメモリへ {{total}} GB 書き込み、1 日あたり約 {{day}} MB',
+    orionWrittenTotal: 'システム作成以降にメモリへ {{total}} GB 書き込み'
   }
 };
 

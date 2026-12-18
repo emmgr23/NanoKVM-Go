@@ -126,6 +126,9 @@ func (w *Webcam) Etat() EtatWebcam {
 	_, err := os.Stat(FichierUVCBoot)
 	e := EtatWebcam{Active: err == nil, Raison: lireFichierTexte(FichierUVCEtat)}
 	e.Impossible = webcamImpossible(e.Raison)
+	if e.Impossible && e.Active && w.OublierSiImpossible() {
+		e.Active = false
+	}
 	if runtime.GOARCH != "arm" {
 		e.Raison = "webcam needs the KVM's 32-bit ARM processor"
 		return e
@@ -187,12 +190,26 @@ func reponseUVC(fd int, longueur int32, donnees []byte) error {
 	return ioctl(fd, uvciocSendResponse, unsafe.Pointer(&r[0]))
 }
 
+// OublierSiImpossible : 18/12, l'interrupteur restait allumé sur un KVM
+// dont le noyau n'a pas la fonction webcam (capture d'Emm). Le noyau a déjà
+// refusé : on efface le réglage, sans relancer l'USB (rien n'avait démarré).
+func (w *Webcam) OublierSiImpossible() bool {
+	if _, err := os.Stat(FichierUVCBoot); err != nil {
+		return false
+	}
+	if !webcamImpossible(lireFichierTexte(FichierUVCEtat)) {
+		return false
+	}
+	return os.Remove(FichierUVCBoot) == nil
+}
+
 // Servir : boucle du pilote UVC tant que ctx vit ; revient toutes les 5 s
 // vérifier si le périphérique est apparu (USB relancée avec la webcam).
 func (w *Webcam) Servir(ctx context.Context) {
 	if runtime.GOARCH != "arm" {
 		return
 	}
+	w.OublierSiImpossible()
 	for {
 		if dev := peripheriqueUVC(); dev != "" {
 			_ = w.servirPeripherique(ctx, dev)
