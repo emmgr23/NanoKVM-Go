@@ -371,7 +371,6 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
           <div className="flex-1 space-y-0.5 overflow-y-auto">
             {rubriques.map((r) => {
               const ouverte = r.id === vue;
-              const point = pointRubrique(r);
               return (
                 <div key={r.id}>
                   <ButtonBase
@@ -382,18 +381,20 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                   >
                     <span className={ouverte ? 'text-primary' : 'text-neutral-500'}>{r.icon}</span>
                     <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                    {point && !ouverte && <PointBarre couleur={point} />}
                   </ButtonBase>
-                  {ouverte && (
-                    <div className="mb-2 ml-[22px] mt-0.5 space-y-px border-l border-neutral-800 pl-2.5">
+                  {/* 18/12 (Emm) : toutes les rubriques restent dépliées, la
+                      place ne manque pas ; un clic sur une page y va
+                      directement, quelle que soit la rubrique ouverte. */}
+                  {
+                    <div className="mb-1.5 ml-[22px] space-y-px border-l border-neutral-800 pl-2.5">
                       {r.ids.map((id) => (
                         <ButtonBase
                           key={id}
                           disabled={isLocked}
                           onClick={() => changeTab(id)}
                           className={clsx(
-                            'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-[12.5px] transition-colors',
-                            id === settingTab
+                            'flex h-[26px] w-full items-center gap-2 rounded px-2 text-left text-[12.5px] transition-colors',
+                            id === settingTab && ouverte
                               ? 'text-neutral-100'
                               : 'text-neutral-500 enabled:hover:text-neutral-200'
                           )}
@@ -405,7 +406,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
                         </ButtonBase>
                       ))}
                     </div>
-                  )}
+                  }
                 </div>
               );
             })}

@@ -135,7 +135,41 @@ func NouveauBluetooth(journal func(string)) *Bluetooth {
 	if b.reglages.Nom == "" {
 		b.reglages.Nom = "Rigel KVM"
 	}
+	b.reglages.Dernier = dernierCorrige(b.reglages.Dernier, b.reglages.Cles)
 	return b
+}
+
+// adresseAcceptee : x/sys/unix rend l'adresse d'un Accept dans l'ordre du
+// noyau (octet de poids faible d'abord) mais retourne celle d'un Connect.
+// Mesuré le 18/12 : l'iPhone 5C:13:CC:EF:80:D7 apparaissait en
+// D7:80:EF:CC:13:5C, et c'est cette adresse inversée que la reconnexion
+// après redémarrage aurait appelée.
+func adresseAcceptee(a [6]byte) string { return adresseTexte(a[:]) }
+
+// dernierCorrige : répare une adresse « dernier appareil » gardée à l'envers
+// par le build 48, quand l'adresse remise à l'endroit est celle d'une clé.
+func dernierCorrige(dernier string, cles []CleLien) string {
+	a, err := adresseOctets(dernier)
+	if err != nil {
+		return dernier
+	}
+	// a est dans l'ordre du noyau ; retourné, adresseTexte l'écrit à l'envers.
+	var r [6]byte
+	for i := range r {
+		r[i] = a[5-i]
+	}
+	inverse := adresseTexte(r[:])
+	for _, c := range cles {
+		if c.Adresse == dernier {
+			return dernier
+		}
+	}
+	for _, c := range cles {
+		if c.Adresse == inverse {
+			return inverse
+		}
+	}
+	return dernier
 }
 
 func (b *Bluetooth) noter(s string) {
@@ -602,7 +636,7 @@ func (b *Bluetooth) accepterHID(fd int, psm uint16, arret chan struct{}) {
 		}
 		adresse := ""
 		if l2, ok := sa.(*unix.SockaddrL2); ok {
-			adresse = fmt.Sprintf("%02X:%02X:%02X:%02X:%02X:%02X", l2.Addr[0], l2.Addr[1], l2.Addr[2], l2.Addr[3], l2.Addr[4], l2.Addr[5])
+			adresse = adresseAcceptee(l2.Addr)
 		}
 		b.noter(fmt.Sprintf("bluetooth: HID channel 0x%04x opened by %s", psm, adresse))
 		b.canalOuvert(psm, c, adresse)

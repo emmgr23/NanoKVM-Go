@@ -27,3 +27,22 @@ func TestWebcamOublieeSiImpossible(t *testing.T) {
 		t.Fatal("fichier encore là")
 	}
 }
+
+// 18/12, build 48 : l'adresse d'un canal accepté sortait à l'envers, et le
+// « dernier appareil » gardé aussi. Valeurs relevées sur le boîtier.
+func TestAdresseBluetoothAcceptee(t *testing.T) {
+	brute := [6]byte{0xD7, 0x80, 0xEF, 0xCC, 0x13, 0x5C} // ordre du noyau
+	if a := adresseAcceptee(brute); a != "5C:13:CC:EF:80:D7" {
+		t.Fatalf("adresse %s", a)
+	}
+	cles := []CleLien{{Adresse: "5C:13:CC:EF:80:D7"}}
+	if d := dernierCorrige("D7:80:EF:CC:13:5C", cles); d != "5C:13:CC:EF:80:D7" {
+		t.Fatalf("dernier %s", d)
+	}
+	if d := dernierCorrige("5C:13:CC:EF:80:D7", cles); d != "5C:13:CC:EF:80:D7" {
+		t.Fatalf("dernier juste modifié : %s", d)
+	}
+	if d := dernierCorrige("11:22:33:44:55:66", cles); d != "11:22:33:44:55:66" {
+		t.Fatalf("adresse inconnue modifiée : %s", d)
+	}
+}
