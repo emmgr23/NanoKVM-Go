@@ -321,15 +321,15 @@
    "ja": "ネットワークを変更"
   },
   "WIFI_IPHONE": {
-   "en": "Set up from iPhone",
-   "fr": "Régler depuis l'iPhone",
-   "es": "Configurar desde el iPhone",
-   "zh": "在 iPhone 上设置",
-   "pt": "Configurar pelo iPhone",
-   "de": "Über iPhone einrichten",
-   "ru": "Настроить с iPhone",
-   "uk": "Налаштувати з iPhone",
-   "ja": "iPhone で設定"
+   "en": "Set up from a phone",
+   "fr": "Régler par téléphone",
+   "es": "Configurar con el móvil",
+   "zh": "用手机设置",
+   "pt": "Configurar no telemóvel",
+   "de": "Per Telefon einrichten",
+   "ru": "Настроить с телефона",
+   "uk": "Налаштувати з телефона",
+   "ja": "スマホで設定"
   },
   "MAC_VERROUILLE": {
    "en": "Mac locked",
@@ -728,26 +728,26 @@
    "ja": "デバイスをリセットしますか？"
   },
   "REINIT_AIDE": {
-   "en": "Settings, Wi-Fi and SSH keys are erased. Root password: sipeed.",
-   "fr": "Réglages, Wi-Fi et clés SSH effacés. Mot de passe root : sipeed.",
-   "es": "Se borran ajustes, Wi-Fi y claves SSH. Contraseña root: sipeed.",
-   "zh": "设置、Wi-Fi 和 SSH 密钥将被清除\nroot 密码：sipeed",
-   "pt": "Definições, Wi-Fi e chaves SSH apagadas. Senha root: sipeed.",
-   "de": "Einstellungen, WLAN und SSH-Schlüssel werden gelöscht. Root-Passwort: sipeed.",
-   "ru": "Настройки, Wi-Fi и ключи SSH стираются. Пароль root: sipeed.",
-   "uk": "Налаштування, Wi-Fi і ключі SSH стираються. Пароль root: sipeed.",
-   "ja": "設定、Wi-Fi、SSH 鍵を消去。\nroot パスワード：sipeed"
+   "en": "Erases Wi-Fi, USB network, settings, web account, SSH, Tailscale, USB drives and AI memory. Root password: sipeed.",
+   "fr": "Efface Wi-Fi, réseau USB, réglages, compte web, SSH, Tailscale, lecteurs USB et mémoire IA. Mot de passe root : sipeed.",
+   "es": "Borra Wi-Fi, red USB, ajustes, cuenta web, SSH, Tailscale, unidades USB y memoria IA. Contraseña root: sipeed.",
+   "zh": "清除 Wi-Fi、USB 网络、设置、网页账户、SSH、Tailscale、USB 驱动器和 AI 记忆\nroot 密码：sipeed",
+   "pt": "Apaga Wi-Fi, rede USB, definições, conta web, SSH, Tailscale, unidades USB e memória IA. Senha root: sipeed.",
+   "de": "Löscht WLAN, USB-Netz, Einstellungen, Webkonto, SSH, Tailscale, USB-Laufwerke und KI-Speicher. Root-Passwort: sipeed.",
+   "ru": "Стирает Wi-Fi, сеть USB, настройки, веб-аккаунт, SSH, Tailscale, USB-диски и память ИИ. Пароль root: sipeed.",
+   "uk": "Стирає Wi-Fi, мережу USB, налаштування, вебобліковий запис, SSH, Tailscale, USB-диски та пам’ять ШІ. Пароль root: sipeed.",
+   "ja": "消去：Wi-Fi USBネットワーク 設定 Webアカウント SSH Tailscale USBドライブ AIメモリ\nroot パスワード：sipeed"
   },
   "REINIT_GARDE": {
-   "en": "Installed software, Rigel included, stays.",
-   "fr": "Les logiciels installés, Rigel compris, restent.",
-   "es": "El software instalado, Rigel incluido, se mantiene.",
-   "zh": "已安装的软件（包括 Rigel）会保留",
-   "pt": "O software instalado, Rigel incluído, fica.",
-   "de": "Installierte Software, auch Rigel, bleibt.",
-   "ru": "Установленные программы, включая Rigel, остаются.",
-   "uk": "Встановлені програми, зокрема Rigel, залишаються.",
-   "ja": "Rigel を含むソフトウェアは残ります"
+   "en": "Rigel and Orion stay.",
+   "fr": "Rigel et Orion restent.",
+   "es": "Rigel y Orion se mantienen.",
+   "zh": "Rigel 和 Orion 会保留",
+   "pt": "Rigel e Orion ficam.",
+   "de": "Rigel und Orion bleiben.",
+   "ru": "Rigel и Orion остаются.",
+   "uk": "Rigel і Orion залишаються.",
+   "ja": "Rigel と Orion は残ります"
   },
   "REINIT_EN_COURS": {
    "en": "Resetting… The screen restarts by itself.",
@@ -2002,6 +2002,116 @@
    "ru": "%s назад",
    "uk": "%s тому",
    "ja": "%s前"
+  },
+  "REINIT_MAINTENIR": {
+   "en": "Hold",
+   "fr": "Maintenir",
+   "es": "Mantener",
+   "zh": "按住",
+   "pt": "Manter",
+   "de": "Halten",
+   "ru": "Удерживать",
+   "uk": "Утримувати",
+   "ja": "長押し"
+  },
+  "WIFI_AP_ETAPE1": {
+   "en": "1. Join the KVM",
+   "fr": "1. Rejoins le KVM",
+   "es": "1. Conéctate al KVM",
+   "zh": "1. 连接 KVM",
+   "pt": "1. Ligue-se ao KVM",
+   "de": "1. Mit dem KVM verbinden",
+   "ru": "1. Подключитесь к KVM",
+   "uk": "1. Під’єднайтеся до KVM",
+   "ja": "1. KVM に接続"
+  },
+  "WIFI_AP_ETAPE1_AIDE": {
+   "en": "Scan with the phone camera, or type:",
+   "fr": "Scanne avec l'appareil photo, ou tape :",
+   "es": "Escanea con la cámara, o escribe:",
+   "zh": "用相机扫描，或输入：",
+   "pt": "Leia com a câmara, ou escreva:",
+   "de": "Mit der Kamera scannen oder eingeben:",
+   "ru": "Отсканируйте камерой или введите:",
+   "uk": "Відскануйте камерою або введіть:",
+   "ja": "カメラで読み取るか入力："
+  },
+  "WIFI_AP_ETAPE2": {
+   "en": "2. Choose your network",
+   "fr": "2. Choisis ton réseau",
+   "es": "2. Elige tu red",
+   "zh": "2. 选择你的网络",
+   "pt": "2. Escolha a sua rede",
+   "de": "2. Netzwerk wählen",
+   "ru": "2. Выберите свою сеть",
+   "uk": "2. Виберіть свою мережу",
+   "ja": "2. ネットワークを選択"
+  },
+  "WIFI_AP_ETAPE2_AIDE": {
+   "en": "Scan, pick your Wi-Fi and type its password.",
+   "fr": "Scanne, choisis ton Wi-Fi et tape son mot de passe.",
+   "es": "Escanea, elige tu Wi-Fi y escribe su contraseña.",
+   "zh": "扫描后选择你的 Wi-Fi 并输入密码",
+   "pt": "Leia, escolha o Wi-Fi e escreva a senha.",
+   "de": "Scannen, WLAN wählen und Passwort eingeben.",
+   "ru": "Отсканируйте, выберите Wi-Fi и введите пароль.",
+   "uk": "Відскануйте, виберіть Wi-Fi і введіть пароль.",
+   "ja": "読み取って Wi-Fi を選び、パスワードを入力"
+  },
+  "WIFI_AP_SUIVANT": {
+   "en": "Next step",
+   "fr": "Étape suivante",
+   "es": "Siguiente paso",
+   "zh": "下一步",
+   "pt": "Passo seguinte",
+   "de": "Nächster Schritt",
+   "ru": "Следующий шаг",
+   "uk": "Наступний крок",
+   "ja": "次へ"
+  },
+  "WIFI_AP_PRECEDENT": {
+   "en": "Previous step",
+   "fr": "Étape précédente",
+   "es": "Paso anterior",
+   "zh": "上一步",
+   "pt": "Passo anterior",
+   "de": "Vorheriger Schritt",
+   "ru": "Предыдущий шаг",
+   "uk": "Попередній крок",
+   "ja": "前へ"
+  },
+  "WIFI_AP_ECHEC": {
+   "en": "The KVM's Wi-Fi did not start.",
+   "fr": "Le Wi-Fi du KVM n'a pas démarré.",
+   "es": "El Wi-Fi del KVM no se inició.",
+   "zh": "KVM 的 Wi-Fi 未能启动",
+   "pt": "O Wi-Fi do KVM não arrancou.",
+   "de": "Das WLAN des KVM ist nicht gestartet.",
+   "ru": "Wi-Fi KVM не запустился.",
+   "uk": "Wi-Fi KVM не запустився.",
+   "ja": "KVM の Wi-Fi を開始できませんでした"
+  },
+  "AL_STOCKAGE": {
+   "en": "KVM storage damaged",
+   "fr": "Mémoire du KVM abîmée",
+   "es": "Memoria del KVM dañada",
+   "zh": "KVM 存储已损坏",
+   "pt": "Memória do KVM danificada",
+   "de": "KVM-Speicher beschädigt",
+   "ru": "Память KVM повреждена",
+   "uk": "Пам'ять KVM пошкоджена",
+   "ja": "KVM のストレージが破損しています"
+  },
+  "AL_KVM_REDEMARRE": {
+   "en": "KVM restarted by itself",
+   "fr": "Le KVM a redémarré seul",
+   "es": "El KVM se reinició solo",
+   "zh": "KVM 已自行重启",
+   "pt": "O KVM reiniciou sozinho",
+   "de": "KVM hat sich neu gestartet",
+   "ru": "KVM перезапустился сам",
+   "uk": "KVM перезапустився сам",
+   "ja": "KVM が自動で再起動しました"
   }
  }
 }

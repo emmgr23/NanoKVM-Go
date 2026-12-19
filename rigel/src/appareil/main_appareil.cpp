@@ -792,6 +792,98 @@ bool reinitialiser()
 	return WIFEXITED(etat) && WEXITSTATUS(etat) == 0;
 }
 
+// ---- Wi-Fi depuis un téléphone (19/12) ----
+// Le boîtier ouvre son point d'accès avec wifi.sh de Sipeed ; le serveur sert
+// la page de choix du réseau tant que /tmp/wifi_config existe et que hostapd
+// tourne, et n'y laisse entrer que la clé de /tmp/ap.pass (même contrat que
+// l'interface de Sipeed, nanokvm_wifi_ap_support.cpp).
+const char *g_script_wifi = "/opt/scripts/wifi.sh";
+constexpr const char *AP_CLE = "/tmp/ap.pass";
+constexpr const char *AP_MODE = "/tmp/wifi_config";
+
+// Lance `sh -c script` sans attendre (wifi.sh ap prend plusieurs secondes,
+// l'écran ne doit pas geler) : double fork, le petit-enfant est repris par init.
+void lancer_detache(const char *script, const std::string &a1 = {}, const std::string &a2 = {})
+{
+	const pid_t p = fork();
+	if (p < 0) {
+		journal(Niveau::ERREUR, "wifi", "fork: %s", std::strerror(errno));
+		return;
+	}
+	if (p == 0) {
+		if (fork() != 0)
+			_exit(0);
+		setsid();
+		const int nul = open("/dev/null", O_RDWR);
+		if (nul >= 0) {
+			dup2(nul, 0);
+			dup2(nul, 1);
+			dup2(nul, 2);
+		}
+		execl("/bin/sh", "sh", "-c", script, g_script_wifi, a1.c_str(), a2.c_str(), static_cast<char *>(nullptr));
+		_exit(127);
+	}
+	waitpid(p, nullptr, 0);
+}
+
+bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
+{
+	if (access(g_script_wifi, X_OK) != 0) {
+		journal(Niveau::ERREUR, "wifi", "cannot run %s: %s", g_script_wifi, std::strerror(errno));
+		return false;
+	}
+	// Nom : « Rigel- » et la fin du nom d'hôte (kvm-8fbf donne Rigel-8fbf).
+	char hote[64] = {};
+	std::string suffixe = "KVM";
+	if (gethostname(hote, sizeof hote - 1) == 0 && *hote) {
+		const char *tiret = std::strrchr(hote, '-');
+		suffixe = tiret && tiret[1] ? tiret + 1 : hote;
+	}
+	ssid = "Rigel-" + suffixe;
+	// Mot de passe : 10 caractères tirés de /dev/urandom parmi 31 sans
+	// confusion à la lecture (ni 0/o, 1/l/i) : 31^10, environ 8 x 10^14
+	// essais, et WPA en exige au moins 8.
+	static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";
+	unsigned char hasard[10];
+	const int fa = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+	if (fa < 0 || read(fa, hasard, sizeof hasard) != static_cast<ssize_t>(sizeof hasard)) {
+		if (fa >= 0)
+			close(fa);
+		journal(Niveau::ERREUR, "wifi", "no random bytes for the hotspot password");
+		return false;
+	}
+	close(fa);
+	mdp.clear();
+	for (unsigned char h : hasard)
+		mdp += ALPHABET[h % (sizeof ALPHABET - 1)];
+	// Clé lisible par root seul, jamais par un lien posé à sa place.
+	unlink(AP_CLE);
+	const int fc = open(AP_CLE, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+	if (fc < 0 || write(fc, mdp.data(), mdp.size()) != static_cast<ssize_t>(mdp.size())) {
+		if (fc >= 0)
+			close(fc);
+		journal(Niveau::ERREUR, "wifi", "cannot write %s: %s", AP_CLE, std::strerror(errno));
+		return false;
+	}
+	close(fc);
+	const int fm = open(AP_MODE, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
+	if (fm >= 0) {
+		(void)write(fm, "1\n", 2);
+		close(fm);
+	}
+	lancer_detache("\"$0\" ap_off; exec \"$0\" ap \"$1\" \"$2\"", ssid, mdp);
+	return true;
+}
+
+// Fermer : clé et marque effacées ; si le boîtier n'a pas rejoint de réseau
+// entre temps, point d'accès coupé et retour au réseau enregistré.
+void wifi_ap_fermer()
+{
+	unlink(AP_CLE);
+	unlink(AP_MODE);
+	lancer_detache("iw dev wlan0 link 2>/dev/null | grep -q 'SSID:' || { \"$0\" ap_off; exec \"$0\" on; }");
+}
+
 // ---- --verifier ----
 int verifier()
 {
@@ -1151,6 +1243,8 @@ int main(int argc, char **argv)
 	h.orientation = orientation;
 	h.basculer_sipeed = basculer_sipeed;
 	h.reinitialiser = reinitialiser;
+	h.wifi_ap_ouvrir = demo ? nullptr : wifi_ap_ouvrir;
+	h.wifi_ap_fermer = demo ? nullptr : wifi_ap_fermer;
 	h.toucher_brut = toucher_brut;
 	h.correction = correction;
 	h.applis_racine = demo ? nullptr : RACINE_APPLIS;

@@ -237,6 +237,17 @@ const std::vector<Appli> &applis() { return g_applis; }
 void reglages_choisir(const Reglages &r) { g_r = r; }
 const Reglages &reglages() { return g_r; }
 void reinit_etat(EtatReinit e) { g_reinit = e; }
+namespace {
+std::string g_ap_ssid, g_ap_mdp;
+int g_ap_etape = 0;
+} // namespace
+void wifi_ap_choisir(const std::string &ssid, const std::string &mdp)
+{
+	g_ap_ssid = ssid;
+	g_ap_mdp = mdp;
+	g_ap_etape = 0;
+}
+void wifi_ap_etape(int etape) { g_ap_etape = etape ? 1 : 0; }
 void calib_etat(const EtatCalib &e) { g_cal = e; }
 void actions_brancher(Actionneur a) { g_act = a; }
 
@@ -278,6 +289,66 @@ lv_obj_t *cible(lv_obj_t *o, Action a, int argument = 0, lv_color_t appui = surf
 	lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_STATE_PRESSED);
 	const intptr_t code = (static_cast<intptr_t>(a) << 16) | (argument & 0xFFFF);
 	lv_obj_add_event_cb(o, sur_clic, LV_EVENT_CLICKED, reinterpret_cast<void *>(code));
+	return o;
+}
+
+// Appui maintenu (19/12) : la réinitialisation partait sur un toucher, et
+// un doigt posé par mégarde en tenant le boîtier l'a lancée. Il faut
+// maintenant garder le doigt 2 s ; une barre remplit le bouton pendant
+// l'appui et repart à zéro si le doigt glisse ou se lève avant.
+constexpr uint32_t MAINTIEN_MS = 2000;
+struct Maintien {
+	uint32_t debut = 0;
+	bool fait = false;
+};
+Maintien g_maintien;
+
+void sur_maintien(lv_event_t *e)
+{
+	lv_obj_t *o = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+	lv_obj_t *barre = static_cast<lv_obj_t *>(lv_obj_get_user_data(o));
+	const lv_event_code_t c = lv_event_get_code(e);
+	if (c == LV_EVENT_PRESSED) {
+		g_maintien = { lv_tick_get(), false };
+		return;
+	}
+	if (c == LV_EVENT_PRESSING) {
+		if (g_maintien.fait || !g_maintien.debut)
+			return;
+		const uint32_t passe = LV_MIN(lv_tick_elaps(g_maintien.debut), MAINTIEN_MS);
+		if (barre)
+			lv_obj_set_width(barre, lv_obj_get_width(o) * static_cast<int32_t>(passe) / static_cast<int32_t>(MAINTIEN_MS));
+		if (passe >= MAINTIEN_MS && g_act) {
+			g_maintien.fait = true;
+			const intptr_t code = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
+			g_act(static_cast<Action>(code >> 16), static_cast<int>(code & 0xFFFF));
+		}
+		return;
+	}
+	// Relâché, glissé hors du bouton : on recommence de zéro.
+	if (barre && !g_maintien.fait)
+		lv_obj_set_width(barre, 0);
+	g_maintien.debut = 0;
+}
+
+lv_obj_t *cible_maintenue(lv_obj_t *o, Action a, lv_color_t remplissage)
+{
+	lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(o, EST_CIBLE);
+	lv_obj_t *barre = lv_obj_create(o);
+	lv_obj_remove_style_all(barre);
+	lv_obj_add_flag(barre, LV_OBJ_FLAG_IGNORE_LAYOUT);
+	lv_obj_remove_flag(barre, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_set_pos(barre, 0, 0);
+	lv_obj_set_size(barre, 0, LV_PCT(100));
+	lv_obj_set_style_bg_color(barre, remplissage, 0);
+	// 40 % : le texte du bouton reste lisible par dessus.
+	lv_obj_set_style_bg_opa(barre, LV_OPA_40, 0);
+	lv_obj_move_to_index(barre, 0);
+	lv_obj_set_user_data(o, barre);
+	const intptr_t code = static_cast<intptr_t>(a) << 16;
+	for (lv_event_code_t c : { LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST })
+		lv_obj_add_event_cb(o, sur_maintien, c, reinterpret_cast<void *>(code));
 	return o;
 }
 
@@ -1115,15 +1186,111 @@ lv_obj_t *page_wifi()
 		texte_(c, q, F_500_12(), texte2(), 34, 62);
 	}
 
-	if (g_d.demo) {
-		// Changer de réseau : dessiné, pas encore branché sur wifi.sh de Sipeed.
-		lv_obj_t *l = boite(s, MARGE, 136, W - 2 * MARGE, 84, surface(), RAYON);
-		texte_(l, tr(T::WIFI_CHANGER), F_600_13(), texte(), 14, 13);
-		icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
-		boite(l, 14, 41, W - 2 * MARGE - 28, 1, filet(), 0);
-		texte_(l, tr(T::WIFI_IPHONE), F_600_13(), texte(), 14, 55);
-		icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 56);
+	// Régler le Wi-Fi depuis un téléphone (19/12) : après une réinitialisation
+	// le boîtier n'avait plus de réseau et Rigel ne savait pas en choisir un,
+	// il fallait repasser par l'interface de Sipeed. Ligne de 44 px.
+	lv_obj_t *l = boite(s, MARGE, 136, W - 2 * MARGE, 44, surface(), RAYON);
+	zone(l, 0, 0, W - 2 * MARGE, 44, RAYON, Action::OUVRIR_WIFI_AP);
+	borner(texte_(l, tr(T::WIFI_IPHONE), F_600_13(), texte(), 14, 13), W - 2 * MARGE - 50);
+	icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+	return s;
+}
+
+// Wi-Fi depuis un téléphone (19/12). Étape 1 : le QR « WIFI: » fait rejoindre
+// le point d'accès du boîtier (nom et mot de passe écrits dessous, pour un
+// appareil sans lecteur). Étape 2 : le QR ouvre la page du serveur qui liste
+// les réseaux (http://192.168.12.1, adresse du point d'accès fixée par
+// wifi.sh de Sipeed), le mot de passe du point d'accès dans l'adresse pour
+// que la page s'ouvre sans le redemander.
+lv_obj_t *page_wifi_ap()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, "Wi-Fi");
+	const int32_t wc = W - 2 * MARGE;
+	const std::string ssid = g_d.demo ? "Rigel-8fbf" : g_ap_ssid;
+	const std::string mdp = g_d.demo ? "k7mq3xp9ta" : g_ap_mdp;
+	if (ssid.empty() || mdp.empty()) {
+		lv_obj_t *c = boite(s, MARGE, 38, wc, 60, surface(), RAYON);
+		lv_obj_t *m = texte_(c, tr(T::WIFI_AP_ECHEC), F_600_13(), rouge(), 14, 12);
+		lv_obj_set_width(m, wc - 28);
+		lv_label_set_long_mode(m, LV_LABEL_LONG_WRAP);
+		return s;
 	}
+	const bool etape2 = g_ap_etape == 1;
+	std::string charge;
+	if (etape2) {
+		charge = "http://192.168.12.1/#/wifi?p=" + mdp;
+	} else {
+		// Échappement du format WIFI: (\ ; , : ") ; le nom et le mot de
+		// passe tirés par l'hôte n'en contiennent pas, on reste prudent.
+		auto echapper = [](const std::string &v) {
+			std::string r;
+			for (char ch : v) {
+				if (ch == '\\' || ch == ';' || ch == ',' || ch == ':' || ch == '"')
+					r += '\\';
+				r += ch;
+			}
+			return r;
+		};
+		charge = "WIFI:T:WPA;S:" + echapper(ssid) + ";P:" + echapper(mdp) + ";;";
+	}
+	char identifiants[96];
+	std::snprintf(identifiants, sizeof identifiants, "%s\n%s", ssid.c_str(), mdp.c_str());
+	// Même QR que la page KVM Remote : 104 px de modules dans un carré blanc
+	// de 120, 8 px de marge blanche.
+	auto qr_dans = [&](lv_obj_t *parent, int32_t x, int32_t y) {
+		lv_obj_t *fondqr = boite(parent, x, y, 120, 120, lv_color_hex(0xFFFFFF), 12);
+		lv_obj_t *qr = lv_qrcode_create(fondqr);
+		lv_qrcode_set_size(qr, 104);
+		lv_qrcode_set_dark_color(qr, lv_color_hex(0x000000));
+		lv_qrcode_set_light_color(qr, lv_color_hex(0xFFFFFF));
+		lv_qrcode_update(qr, charge.c_str(), charge.size());
+		lv_obj_set_pos(qr, 8, 8);
+	};
+	const T titre = etape2 ? T::WIFI_AP_ETAPE2 : T::WIFI_AP_ETAPE1;
+	const T aide = etape2 ? T::WIFI_AP_ETAPE2_AIDE : T::WIFI_AP_ETAPE1_AIDE;
+	const T bascule = etape2 ? T::WIFI_AP_PRECEDENT : T::WIFI_AP_SUIVANT;
+	// Ligne de bascule d'étape : 32 px en bas de la carte, toute la largeur.
+	auto ligne_etape = [&](lv_obj_t *c, int32_t y) {
+		zone(c, 0, y - 8, wc, 32, RAYON, Action::WIFI_AP_ETAPE, etape2 ? 0 : 1);
+		lv_obj_t *t = texte_(c, tr(bascule), F_600_13(), theme::titre(), 14, y);
+		lv_obj_update_layout(t);
+		icone(c, etape2 ? &ic_back : &ic_next, theme::titre(), 14 + lv_obj_get_width(t) + 6, y + 1);
+	};
+	if (portrait()) {
+		lv_obj_t *c = boite(s, MARGE, 34, wc, 240, surface(), RAYON);
+		qr_dans(c, (wc - 120) / 2, 10);
+		lv_obj_t *t = texte_(c, tr(titre), F_600_13(), texte(), 14, 138);
+		lv_obj_set_width(t, wc - 28);
+		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+		lv_obj_update_layout(t);
+		int32_t y = 138 + lv_obj_get_height(t) + 2;
+		lv_obj_t *a = texte_(c, etape2 ? tr(aide) : identifiants, etape2 ? F_500_12() : &mono_500_12, texte2(), 14, y);
+		lv_obj_set_width(a, wc - 28);
+		lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
+		ligne_etape(c, 240 - 26);
+		return s;
+	}
+	lv_obj_t *c = boite(s, MARGE, 34, wc, 200, surface(), RAYON);
+	qr_dans(c, 12, 12);
+	const int32_t xt = 144, wt = wc - xt - 10;
+	lv_obj_t *t = texte_(c, tr(titre), F_600_13(), texte(), xt, 12);
+	lv_obj_set_width(t, wt);
+	lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+	lv_obj_update_layout(t);
+	int32_t y = 12 + lv_obj_get_height(t) + 4;
+	lv_obj_t *a = texte_(c, tr(aide), F_500_11(), texte2(), xt, y);
+	lv_obj_set_width(a, wt);
+	lv_label_set_long_mode(a, LV_LABEL_LONG_WRAP);
+	lv_obj_set_style_text_line_space(a, 1, 0);
+	if (!etape2) {
+		lv_obj_update_layout(a);
+		y += lv_obj_get_height(a) + 4;
+		lv_obj_t *id = texte_(c, identifiants, &mono_500_12, texte(), xt, y);
+		lv_obj_set_width(id, wt);
+		lv_label_set_long_mode(id, LV_LABEL_LONG_WRAP);
+	}
+	ligne_etape(c, 200 - 30);
 	return s;
 }
 
@@ -2229,8 +2396,9 @@ lv_obj_t *page_reinitialiser()
 	// car l'action efface des données.
 	cible(bouton(s, MARGE, yb, w2, 40, surface2(), texte(), &ic_x, tr(T::ANNULER), { tr(T::REINITIALISER) }),
 	      Action::RETOUR, 0, surface());
-	cible(bouton(s, MARGE + w2 + 10, yb, w2, 40, rouge(), fond(), &ic_reset_s, tr(T::REINITIALISER), { tr(T::ANNULER) }),
-	      Action::REINITIALISER, 0, texte2());
+	cible_maintenue(bouton(s, MARGE + w2 + 10, yb, w2, 40, rouge(), fond(), &ic_reset_s, tr(T::REINIT_MAINTENIR),
+			       { tr(T::ANNULER) }),
+			Action::REINITIALISER, fond());
 	return s;
 }
 

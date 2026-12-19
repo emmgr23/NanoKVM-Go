@@ -267,6 +267,14 @@ void controler(lv_obj_t *ecran, const char *page, bool donnees_longues)
 bool g_longues = false;
 
 // Page Réinitialiser après confirmation : script lancé, ou échec.
+lv_obj_t *page_wifi_ap_etape2()
+{
+	wifi_ap_etape(1);
+	lv_obj_t *s = page_wifi_ap();
+	wifi_ap_etape(0);
+	return s;
+}
+
 lv_obj_t *page_reinit_en_cours()
 {
 	reinit_etat(EtatReinit::EN_COURS);
@@ -656,6 +664,15 @@ void toucher(int32_t x, int32_t y)
 	attendre(300);
 }
 
+// Doigt gardé posé `ms` millisecondes (appui maintenu, 19/12).
+void maintenir(int32_t x, int32_t y, uint32_t ms)
+{
+	g_doigt = { x, y, true };
+	attendre(ms);
+	g_doigt.pose = false;
+	attendre(300);
+}
+
 // Glissement de (x0, y0) à (x1, y1) en 8 pas de 35 ms : environ 280 ms, un
 // geste franc mais pas brusque.
 void glisser(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
@@ -698,6 +715,15 @@ void lancer_appli_test(const Appli &a)
 void basculer_test() { ++g_bascules; }
 int g_reinits = 0;
 bool reinit_test() { ++g_reinits; return true; }
+int g_ap_ouverts = 0, g_ap_fermes = 0;
+bool wifi_ap_ouvrir_test(std::string &ssid, std::string &mdp)
+{
+	++g_ap_ouverts;
+	ssid = "Rigel-test";
+	mdp = "abcdefgh23";
+	return true;
+}
+void wifi_ap_fermer_test() { ++g_ap_fermes; }
 int g_luminosite_appliquee = -1;
 void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
 void luminosite_test(int v) { g_luminosite_appliquee = v; }
@@ -794,6 +820,8 @@ void test_navigation(const std::string &dossier)
 	h.luminosite = luminosite_test;
 	h.basculer_sipeed = basculer_test;
 	h.reinitialiser = reinit_test;
+	h.wifi_ap_ouvrir = wifi_ap_ouvrir_test;
+	h.wifi_ap_fermer = wifi_ap_fermer_test;
 	h.orientation = orientation_test;
 	h.toucher_brut = toucher_brut_test;
 	h.correction = correction_test;
@@ -803,7 +831,9 @@ void test_navigation(const std::string &dossier)
 	h.pin_lire = pin_lire_test;
 	h.animations = false;
 	app_demarrer(h);
-	attendre(100);
+	// Écran Orion puis Rigel (2 500 ms, 19/12) avant l'accueil.
+	attendre(2600);
+	app_tic(); // la boucle du boîtier l'appelle ; ici attendre() ne le fait pas
 	using theme::MARGE;
 	// Centres des tuiles de Réglages : 78 x 56, écarts de 6, départ (12, 38).
 	auto tuile = [](int i, int32_t &x, int32_t &y) {
@@ -886,9 +916,13 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::PLUS && g_reinits == 0, "Annuler : retour, rien effacé");
 	toucher(135, 38 + 3 * 40 + 20);
 	toucher(200, 192 + 20);
-	verifier(app_ecran() == Ecran::REINIT && g_reinits == 1, "Réinitialiser : script lancé une seule fois");
-	toucher(200, 192 + 20);
-	verifier(g_reinits == 1, "second toucher au même endroit : aucun second lancement");
+	verifier(app_ecran() == Ecran::REINIT && g_reinits == 0, "Réinitialiser : un simple toucher ne lance rien (19/12)");
+	maintenir(200, 192 + 20, 1200);
+	verifier(g_reinits == 0, "Réinitialiser : 1,2 s de maintien ne suffisent pas");
+	maintenir(200, 192 + 20, 2300);
+	verifier(app_ecran() == Ecran::REINIT && g_reinits == 1, "Réinitialiser : 2 s de maintien lancent le script une fois");
+	maintenir(200, 192 + 20, 2300);
+	verifier(g_reinits == 1, "second maintien au même endroit : aucun second lancement");
 	toucher(30, 18);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à droite : retour aux Réglages");
@@ -995,6 +1029,13 @@ void test_navigation(const std::string &dossier)
 	tuile(0, x, y);
 	toucher(x, y);
 	verifier(app_ecran() == Ecran::WIFI, "tuile Wi-Fi");
+	// Wi-Fi depuis un téléphone (19/12) : ouvrir, changer d'étape, revenir.
+	toucher(theme::W / 2, 136 + 22);
+	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_ouverts == 1, "ligne téléphone : point d'accès ouvert");
+	toucher(60, 34 + 200 - 30 + 6);
+	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_fermes == 0, "étape suivante : point d'accès gardé");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::WIFI && g_ap_fermes == 1, "retour : point d'accès fermé une fois");
 	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
@@ -1208,6 +1249,8 @@ int main(int argc, char **argv)
 			rendre(page_associer, d, "3_associer");
 			rendre(page_reglages, d, "4_reglages");
 			rendre(page_wifi, d, "5_wifi");
+			rendre(page_wifi_ap, d, "5_wifi_ap");
+			rendre(page_wifi_ap_etape2, d, "5_wifi_ap_etape2");
 			rendre(page_wifi_anthracite, d, "5_wifi_anthracite");
 			rendre(page_ia_demo, d, "25_ia");
 			rendre(page_ia_coupe, d, "25_ia_coupe");

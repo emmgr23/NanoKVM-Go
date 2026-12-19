@@ -46,6 +46,11 @@ int index_niveau1(Ecran e)
 }
 
 uint32_t g_demarrage_ms = 0;
+// Point d'accès ouvert par la page Wi-Fi par téléphone, son nom et l'instant
+// d'ouverture.
+bool g_ap_ouvert = false;
+std::string g_ap_ssid;
+uint32_t g_ap_debut = 0;
 
 lv_obj_t *fabriquer(Ecran e)
 {
@@ -75,6 +80,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::IA: return page_ia();
 	case Ecran::MEMOIRE: return page_memoire();
 	case Ecran::DEMARRAGE: return page_demarrage();
+	case Ecran::WIFI_AP: return page_wifi_ap();
 	}
 	return page_accueil();
 }
@@ -147,6 +153,13 @@ void afficher(Ecran e, int sens)
 		pin_montrer(pin_attente_s() ? 2 : 0);
 		journal(Niveau::INFO, "pin", "code asked before page %s", nom_ecran(e));
 		e = Ecran::PIN;
+	}
+	// Quitter la page du Wi-Fi par téléphone (vers une autre page que la
+	// sienne) coupe le point d'accès et revient au réseau enregistré.
+	if (g_ecran == Ecran::WIFI_AP && e != Ecran::WIFI_AP && g_ap_ouvert) {
+		if (g_hote.wifi_ap_fermer)
+			g_hote.wifi_ap_fermer();
+		g_ap_ouvert = false;
 	}
 	// Quitter la page KVM Remote efface le code : il ne vaut que tant qu'il
 	// est à l'écran.
@@ -413,6 +426,22 @@ void executer(void *p)
 		break;
 	case Action::REVEIL: reveil(); break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
+	case Action::OUVRIR_WIFI_AP: {
+		std::string ssid, mdp;
+		g_ap_ouvert = g_hote.wifi_ap_ouvrir && g_hote.wifi_ap_ouvrir(ssid, mdp);
+		if (!g_ap_ouvert)
+			ssid.clear();
+		g_ap_ssid = ssid;
+		g_ap_debut = lv_tick_get();
+		wifi_ap_choisir(ssid, mdp);
+		journal(g_ap_ouvert ? Niveau::INFO : Niveau::AVERT, "wifi", g_ap_ouvert ? "hotspot %s opened for phone setup" : "hotspot could not be opened%s", ssid.c_str());
+		ouvrir(Ecran::WIFI_AP);
+		break;
+	}
+	case Action::WIFI_AP_ETAPE:
+		wifi_ap_etape(d.arg);
+		afficher(Ecran::WIFI_AP, 0);
+		break;
 	case Action::OUVRIR_ECRAN: {
 		// Fuseau relu à chaque ouverture : le mode automatique a pu le changer.
 		if (g_hote.fuseau_lire) {
@@ -699,6 +728,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::IA: return "ia";
 	case Ecran::MEMOIRE: return "memoire";
 	case Ecran::DEMARRAGE: return "demarrage";
+	case Ecran::WIFI_AP: return "wifi_ap";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -793,9 +823,24 @@ void app_tic()
 void app_donnees(const Donnees &d)
 {
 	donnees_choisir(d);
+	// Wi-Fi réglé depuis le téléphone : le boîtier a rejoint un réseau qui
+	// n'est pas son propre point d'accès. 5 s de garde après l'ouverture :
+	// le temps que l'ancien réseau soit bien coupé. Retour à la page Wi-Fi,
+	// qui montre le nouveau réseau.
+	if (g_ecran == Ecran::WIFI_AP && g_ap_ouvert && d.ssid && *d.ssid && g_ap_ssid != d.ssid &&
+	    lv_tick_elaps(g_ap_debut) > 5000) {
+		journal(Niveau::INFO, "wifi", "connected to %s from the phone setup", d.ssid);
+		if (g_hote.wifi_ap_fermer)
+			g_hote.wifi_ap_fermer();
+		g_ap_ouvert = false;
+		retour();
+		return;
+	}
 	// Pas de reconstruction pendant un toucher ni sur les pages qui n'en
 	// montrent pas ; l'appelant ne transmet que des données qui ont changé.
-	if (g_ecran == Ecran::LANGUE || g_ecran == Ecran::ECRAN)
+	// La page du Wi-Fi par téléphone ne change pas avec les données : la
+	// reconstruire ferait clignoter le QR.
+	if (g_ecran == Ecran::LANGUE || g_ecran == Ecran::ECRAN || g_ecran == Ecran::WIFI_AP)
 		return;
 	if (lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);

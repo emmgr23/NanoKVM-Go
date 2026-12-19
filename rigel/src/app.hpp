@@ -14,6 +14,7 @@ enum class Ecran {
 	PIN, // code du boîtier, avant toute page autre que l'accueil (Q8)
 	IA, MEMOIRE, // pages IA et Mémoire des Réglages (03/12)
 	DEMARRAGE, // écran Orion puis Rigel au lancement (19/12)
+	WIFI_AP,   // réglage du Wi-Fi depuis un téléphone (19/12)
 };
 const char *nom_ecran(Ecran e);
 
@@ -31,6 +32,12 @@ struct Hote {
 	// Lance la remise à zéro de Sipeed (boîtier : reset_to_default.sh, détaché).
 	// Vrai si le script a démarré.
 	bool (*reinitialiser)() = nullptr;
+	// Wi-Fi depuis un téléphone (19/12) : le boîtier ouvre son propre point
+	// d'accès (nom et mot de passe rendus), le téléphone s'y connecte puis
+	// choisit le réseau sur la page web du serveur. Fermer : point d'accès
+	// coupé, retour au réseau enregistré.
+	bool (*wifi_ap_ouvrir)(std::string &ssid, std::string &mdp) = nullptr;
+	void (*wifi_ap_fermer)() = nullptr;
 	// Valeurs brutes de la dalle tactile au dernier appui (avant correction).
 	bool (*toucher_brut)(int32_t &x, int32_t &y) = nullptr;
 	// Correction du toucher : 0 = suspendre (valeurs brutes), 1 = essayer la

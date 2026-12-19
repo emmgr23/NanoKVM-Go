@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 11 px
  * Bpp: 4
- * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 11 -o /home/claude/ui2/fonts/inter_ja_500_11.c --lv-font-name inter_ja_500_11 --font /home/claude/assets/inter/files/inter-latin-500-normal.woff -r 0x20-0x7E,0xA0-0xFF,0x2014,0x2019,0x2026,0x2022,0x00B7 --font /home/claude/assets/inter/files/inter-cyrillic-500-normal.woff -r 0x400-0x4FF --lv-fallback jp_500_11
+ * Opts: --no-compress --bpp 4 --format lvgl --lv-include lvgl.h --size 11 -o /home/claude/emmgr23/nanokvm-go/rigel/fonts/inter_ja_500_11.c --lv-font-name inter_ja_500_11 --font /home/claude/assets/inter/files/inter-latin-500-normal.woff -r 0x20-0x7E,0xA0-0xFF,0x2014,0x2019,0x2026,0x2022,0x00B7 --font /home/claude/assets/inter/files/inter-cyrillic-500-normal.woff -r 0x400-0x4FF --lv-fallback jp_500_11
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

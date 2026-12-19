@@ -13,6 +13,7 @@ lv_obj_t *page_agent();
 lv_obj_t *page_associer();
 lv_obj_t *page_reglages();
 lv_obj_t *page_wifi();
+lv_obj_t *page_wifi_ap();
 lv_obj_t *page_plus();
 lv_obj_t *page_applis();
 lv_obj_t *page_appareils();
@@ -211,6 +212,10 @@ void veille_active(bool v);
 // État de la page Réinitialiser : confirmation, script lancé, ou échec.
 enum class EtatReinit { AUCUN, EN_COURS, ECHEC };
 void reinit_etat(EtatReinit e);
+// Point d'accès du boîtier : nom et mot de passe (vides si l'ouverture a
+// échoué), étape affichée.
+void wifi_ap_choisir(const std::string &ssid, const std::string &mdp);
+void wifi_ap_etape(int etape);
 const Reglages &reglages();
 
 // Ce que l'utilisateur peut déclencher en touchant l'écran. Les pages ne
@@ -258,6 +263,8 @@ enum class Action : int {
 	IA_MCP_COUPER,    // coupe le service MCP
 	IA_MEMFAB,        // arg = 1 allumer, 0 couper Memory Fabric
 	PIN_CHIFFRE,      // arg = chiffre (0 à 9) du code du boîtier
+	OUVRIR_WIFI_AP,   // réglage du Wi-Fi depuis un téléphone (19/12)
+	WIFI_AP_ETAPE,    // arg = étape affichée (0 : rejoindre, 1 : choisir)
 	PIN_EFFACER,      // efface le dernier chiffre
 };
 using Actionneur = void (*)(Action, int argument);
