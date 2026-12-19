@@ -168,6 +168,8 @@ struct EtatIA {
 void ia_etat_choisir(const EtatIA &e);
 lv_obj_t *page_ia();
 lv_obj_t *page_memoire();
+// Écran de démarrage : logo et version d'Orion, puis Rigel et sa version (19/12).
+lv_obj_t *page_demarrage();
 bool maj_a_annoncer();
 // Page Écran : fait défiler sa zone tout en bas (après un choix de fuseau).
 void ecran_defiler_bas();

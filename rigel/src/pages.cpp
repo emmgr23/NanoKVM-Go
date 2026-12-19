@@ -11,6 +11,7 @@
 #include <vector>
 #include "theme.hpp"
 #include "../icons/icons.h"
+#include "../icons/orion_logo.h"
 #include "i18n.hpp"
 
 #include <cstdio>
@@ -2230,5 +2231,50 @@ lv_obj_t *page_reinitialiser()
 	      Action::RETOUR, 0, surface());
 	cible(bouton(s, MARGE + w2 + 10, yb, w2, 40, rouge(), fond(), &ic_reset_s, tr(T::REINITIALISER), { tr(T::ANNULER) }),
 	      Action::REINITIALISER, 0, texte2());
+	return s;
+}
+
+// Écran de démarrage (demande d'Emm, 19/12) : « la mise à jour Orion », son
+// logo et sa version, puis Rigel et la sienne, avant que tout démarre.
+// Fond et bleu fixes, quel que soit le thème : c'est la marque d'Orion
+// (canevas « Logo Orion » : fond #070B18, bleu #038AFF du mot d'Emm).
+lv_obj_t *page_demarrage()
+{
+	lv_obj_t *s = lv_obj_create(nullptr);
+	lv_obj_remove_style_all(s);
+	lv_obj_set_style_bg_color(s, lv_color_hex(0x070B18), 0);
+	lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+	lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+	const lv_color_t bleu = lv_color_hex(0x038AFF);
+	const lv_color_t gris = lv_color_hex(0x8FA3C8); // 7,4:1 sur le fond
+	// Pile verticale centrée : anneau 64, 10, mot 35, 6, version 15, 14,
+	// filet 1, 14, KVM RIGEL 35, 4, version 15 = 213 px sur 240.
+	const int32_t haut = 64 + 10 + 35 + 6 + 15 + 14 + 1 + 14 + 35 + 4 + 15;
+	int32_t y = (H - haut) / 2;
+	icone(s, &orion_anneau, bleu, (W - 64) / 2, y);
+	y += 64 + 10;
+	icone(s, &orion_mot, bleu, (W - 150) / 2, y);
+	y += 35 + 6;
+	// Sans Orion posé (version vide), le KVM tourne sur la base de Sipeed :
+	// on le dit plutôt que d'inventer un numéro.
+	std::string vo = g_orion.empty() ? std::string("Sipeed") : "v" + g_orion;
+	lv_obj_t *l = texte_(s, vo.c_str(), F_500_12(), gris, 0, y);
+	lv_obj_set_width(l, W);
+	lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+	y += 15 + 14;
+	boite(s, (W - 120) / 2, y, 120, 1, lv_color_hex(0x1C2440), 0);
+	y += 1 + 14;
+	// Marque « KVM RIGEL » de la page web (dessin cyberpunk, 19/12 : « c'est
+	// pas Rigel, c'est KVM Rigel »), en couleurs : pas de recoloration.
+	lv_obj_t *m = lv_image_create(s);
+	lv_image_set_src(m, &rigel_mot);
+	lv_obj_set_pos(m, (W - 176) / 2, y);
+	y += 35 + 4;
+	std::string vr = std::string("v") + VERSION_RIGEL;
+	if (!g_build.empty())
+		vr += std::string("  ·  ") + tr(T::BUILD) + " " + g_build.substr(0, g_build.find(' '));
+	l = texte_(s, vr.c_str(), F_500_12(), gris, 0, y);
+	lv_obj_set_width(l, W);
+	lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
 	return s;
 }

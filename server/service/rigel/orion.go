@@ -35,9 +35,21 @@ var dtbOrion []byte
 //go:embed orion/orion-watchdog.conf
 var confOrion []byte
 
+// Noyau Orion, étape 0 (18/12) : le noyau 4.19.125 de Sipeed recompilé avec
+// la configuration du Go (« sipeed_nanoagent », wiki Sipeed) et l'initramfs
+// de Sipeed extrait octet pour octet de leur image. Mesures : Image de
+// 10 215 688 octets comme celle de Sipeed, 4 symboles d'écart sur 33 541 ;
+// démarré et utilisé sur le Go+ d'Emm le 19/12 (26 modules chargés, vidéo,
+// clavier, Bluetooth). Détails : 19_ORION.md.
+//
+//go:embed orion/kernel_orion_0.img
+var noyauOrion []byte
+
 const (
-	// Version d'Orion annoncée par l'écran et la page web.
-	VersionOrion = "1"
+	// Version d'Orion annoncée par l'écran et la page web : 1 = arbre et
+	// chien de garde (17/12), 2 = plus le noyau Orion (19/12).
+	VersionOrion          = "2"
+	VersionOrionSansNoyau = "1"
 	// 2 min après le lancement du serveur : le démarrage a fini de lire la
 	// mémoire, comme pour la copie du firmware (90 s).
 	orionDelai = 2 * time.Minute
@@ -50,11 +62,21 @@ var (
 	md5DtbSipeed  = "77401d78eb334b190ea62195e374bb79"
 	md5DtbOrion1  = "c14d62ea78cd1ef3c38a3777e6948c3f"
 	md5DtbOrionV3 = "6b62b3adf289223ad931abd0e1d7cdb9"
+	// Noyaux (kernel.img signé) : Sipeed v1.0.10, mesuré le 18/12, et
+	// Orion étape 0 (celui qu'on pose).
+	md5NoyauSipeed = "52f193eef885fa1c72d07739b7a2bcb3"
+	md5NoyauOrion0 = "bf0748cf081a1d36e0d6def94eb8e562"
+	// Ligne de /proc/version propre au noyau Orion 0 (date de compilation) :
+	// dit quel noyau tourne, pas seulement lequel est posé.
+	signatureNoyauOrion0 = "#2 SMP PREEMPT Fri Dec 18 12:50:32 WET 2026"
 )
 
 var (
 	FichierDtb          = "/boot/dtb.img"
 	FichierDtbSipeed    = "/boot/dtb.img.sipeed"
+	FichierNoyau        = "/boot/kernel.img"
+	FichierNoyauSipeed  = "/boot/kernel.img.sipeed"
+	FichierVersionNoyau = "/proc/version"
 	FichierVersionOrion = "/var/lib/rigel/orion/version"
 	// Réglages lus par U-Boot (sd_boot.c) ; Orion y met le niveau 4 des
 	// messages du noyau sur la console, que ramoops garde (erreurs et
@@ -163,6 +185,7 @@ func (o *Orion) Poser() error {
 		return nil
 	}
 	o.poserNiveauNoyau()
+	o.poserNoyau()
 	if b, err := os.ReadFile(FichierChienGardeOrion); err != nil || !bytes.Equal(b, confOrion) {
 		if err := ecrireVerifie(FichierChienGardeOrion, confOrion, 0o644); err != nil {
 			return fmt.Errorf("orion: watchdog setting not installed: %w", err)
@@ -191,6 +214,9 @@ func (o *Orion) Retirer() error {
 		_ = relancerSystemd()
 	}
 	o.retirerNiveauNoyau()
+	if err := o.retirerNoyau(); err != nil {
+		o.noter("warn", err.Error())
+	}
 	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)
 	_ = ecrireAtomique(FichierOrionRetire, []byte(time.Now().Format(time.RFC3339)+"\n"))
 	o.noter("info", "orion: removed, Sipeed's device tree is back from the next start")
@@ -232,6 +258,55 @@ func (o *Orion) retirerNiveauNoyau() {
 		return
 	}
 	_ = ecrireVerifie(FichierConfigsBoot, bytes.Replace(b, []byte(niveauNoyauOrion+"\n"), []byte(niveauNoyauSipeed+"\n"), 1), 0o644)
+}
+
+// poserNoyau : le noyau Orion remplace celui de Sipeed, et seulement lui
+// (même empreinte que celui mesuré sur le Go+ d'Emm) : un autre noyau peut
+// venir d'une autre image ou d'un autre modèle, on n'y touche pas. Copie
+// vérifiée de celui de Sipeed avant tout. Sert au démarrage suivant : si le
+// noyau ne démarrait pas, bouton de flash et orion/noyau/restaurer_noyau_sipeed.sh.
+func (o *Orion) poserNoyau() {
+	actuel, err := os.ReadFile(FichierNoyau)
+	if err != nil {
+		o.noter("warn", "orion: "+FichierNoyau+" unreadable, kernel not changed: "+err.Error())
+		return
+	}
+	switch m := md5Hex(actuel); m {
+	case md5NoyauOrion0:
+		return
+	case md5NoyauSipeed:
+		if b, err := os.ReadFile(FichierNoyauSipeed); err != nil || md5Hex(b) != md5NoyauSipeed {
+			if err := ecrireVerifie(FichierNoyauSipeed, actuel, 0o644); err != nil {
+				o.noter("warn", "orion: copy of Sipeed's kernel failed, kernel not changed: "+err.Error())
+				return
+			}
+		}
+		if err := ecrireVerifie(FichierNoyau, noyauOrion, 0o644); err != nil {
+			o.noter("error", "orion: kernel not installed: "+err.Error())
+			return
+		}
+		o.noter("info", "orion: kernel "+md5NoyauOrion0+" installed (was Sipeed's), used from the next start")
+	default:
+		o.noter("warn", "orion: unknown kernel "+m+", left as it is")
+	}
+}
+
+// retirerNoyau : remet le noyau de Sipeed depuis sa copie vérifiée, si c'est
+// le noyau Orion qui est posé.
+func (o *Orion) retirerNoyau() error {
+	actuel, err := os.ReadFile(FichierNoyau)
+	if err != nil || md5Hex(actuel) != md5NoyauOrion0 {
+		return nil
+	}
+	b, err := os.ReadFile(FichierNoyauSipeed)
+	if err != nil || md5Hex(b) != md5NoyauSipeed {
+		return errors.New("orion: no verified copy of Sipeed's kernel, Orion kernel kept")
+	}
+	if err := ecrireVerifie(FichierNoyau, b, 0o644); err != nil {
+		return fmt.Errorf("orion: Sipeed's kernel not put back: %w", err)
+	}
+	o.noter("info", "orion: Sipeed's kernel is back from the next start")
+	return nil
 }
 
 func (o *Orion) Boucle(ctx context.Context) {

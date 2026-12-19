@@ -45,6 +45,8 @@ int index_niveau1(Ecran e)
 	return -1;
 }
 
+uint32_t g_demarrage_ms = 0;
+
 lv_obj_t *fabriquer(Ecran e)
 {
 	switch (e) {
@@ -72,6 +74,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::PIN: return page_pin();
 	case Ecran::IA: return page_ia();
 	case Ecran::MEMOIRE: return page_memoire();
+	case Ecran::DEMARRAGE: return page_demarrage();
 	}
 	return page_accueil();
 }
@@ -695,6 +698,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::PIN: return "pin";
 	case Ecran::IA: return "ia";
 	case Ecran::MEMOIRE: return "memoire";
+	case Ecran::DEMARRAGE: return "demarrage";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -714,11 +718,20 @@ void app_demarrer(const Hote &h)
 		g_hote.luminosite(reglages().luminosite);
 	g_profondeur = 0;
 	g_en_veille = false;
-	afficher(Ecran::ACCUEIL, 0);
+	// Écran de démarrage (demande d'Emm, 19/12) : Orion et sa version, puis
+	// Rigel et la sienne, avant l'accueil. 2,5 s : le temps de lire deux
+	// lignes, pas assez pour faire attendre.
+	g_demarrage_ms = lv_tick_get();
+	afficher(Ecran::DEMARRAGE, 0);
 }
 
 void app_tic()
 {
+	// 2 500 ms d'écran de démarrage, puis l'accueil.
+	if (g_ecran == Ecran::DEMARRAGE && lv_tick_elaps(g_demarrage_ms) >= 2500) {
+		afficher(Ecran::ACCUEIL, 0);
+		return;
+	}
 	// Veille : 1 min, 5 min, ou jamais.
 	static const uint32_t DELAIS_MS[3] = { 60u * 1000u, 5u * 60u * 1000u, 0u };
 	const uint32_t delai = DELAIS_MS[reglages().veille];

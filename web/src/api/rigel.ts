@@ -467,6 +467,9 @@ export type OrionState = {
   version: string;
   removed?: boolean;
   pending?: boolean;
+  // Noyau posé et noyau qui tourne (19/12) : orion, sipeed ou unknown.
+  kernel?: string;
+  kernel_running?: string;
 };
 export type OrionDiag = {
   boot: number;

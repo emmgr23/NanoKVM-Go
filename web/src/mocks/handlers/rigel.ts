@@ -485,9 +485,11 @@ export function createRigelHandlers(origin: string) {
           dtb: 'orion',
           dtb_md5: '6b62b3adf289223ad931abd0e1d7cdb9',
           watchdog: true,
-          version: '1',
+          version: '2',
           removed: false,
-          pending: false
+          pending: false,
+          kernel: 'orion',
+          kernel_running: 'orion'
         }
       })
     ),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { HardDriveIcon, LoaderCircleIcon, ShieldCheckIcon } from 'lucide-react';
+import { HardDriveIcon, LoaderCircleIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/rigel.ts';
@@ -14,6 +14,23 @@ import { Card, SectionLabel } from '@/components/rigel/surfaces.tsx';
 // Relecture toutes les 5 s pendant une passe (la passe dure quelques
 // minutes) ; sinon une seule lecture à l'ouverture.
 const RELECTURE_MS = 5000;
+
+// Marque d'Orion (canevas « Logo Orion », 18/12) : l'anneau de la ceinture,
+// bleu #038AFF du mot dessiné par Emm quand Orion est en place.
+const MarqueOrion = ({ actif }: { actif: boolean }) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 200 200"
+    aria-hidden="true"
+    className={clsx('mt-0.5 shrink-0', actif ? 'text-[#038AFF]' : 'text-neutral-500')}
+  >
+    <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" strokeWidth="14" />
+    <circle cx="70" cy="115" r="14" fill="currentColor" />
+    <circle cx="100" cy="100" r="14" fill="currentColor" />
+    <circle cx="130" cy="85" r="14" fill="currentColor" />
+  </svg>
+);
 
 export const Orion = () => {
   const { t, i18n } = useTranslation();
@@ -57,14 +74,15 @@ export const Orion = () => {
   const o = etat.orion;
   const orionTexte = o.removed
     ? 'orionRemoved'
-    : o.version === '1'
+    : /^\d+$/.test(o.version)
       ? o.pending
         ? 'orionPending'
         : 'orionOn'
       : o.version === 'partial'
         ? 'orionPartial'
         : 'orionOff';
-  const orionActif = o.version === '1' && !o.removed;
+  // Version numérotée (1 : arbre et chien de garde, 2 : plus le noyau).
+  const orionActif = /^\d+$/.test(o.version) && !o.removed;
   const date = etat.finished
     ? new Date(etat.finished * 1000).toLocaleString(i18n.language, {
         dateStyle: 'medium',
@@ -77,17 +95,13 @@ export const Orion = () => {
       <SectionLabel>{k('orionTitle')}</SectionLabel>
       <Card className="p-4">
         <div className="flex items-start gap-3">
-          <ShieldCheckIcon
-            size={18}
-            className={clsx(
-              'mt-0.5 shrink-0',
-              orionActif ? 'text-emerald-400' : 'text-neutral-500'
-            )}
-          />
+          <MarqueOrion actif={orionActif} />
           <div className="min-w-0 flex-1">
             <div className="text-[13px] text-neutral-200">{k(orionTexte)}</div>
             <div className="mt-1 font-mono text-[11.5px] text-neutral-500">
-              dtb {o.dtb} · watchdog {o.watchdog ? 'systemd' : 'off'}
+              {orionActif && `v${o.version} · `}dtb {o.dtb} · watchdog{' '}
+              {o.watchdog ? 'systemd' : 'off'}
+              {o.kernel && ` · kernel ${o.kernel}`}
             </div>
             {diag && (
               <div className="mt-2 flex flex-col gap-1 text-[12px] text-neutral-400">

@@ -312,6 +312,13 @@ lv_obj_t *page_a_propos_demo()
 	orion_afficher("1");
 	return page_a_propos();
 }
+// Écran de démarrage (19/12) : Orion 2 et le build 49 d'Emm.
+lv_obj_t *page_demarrage_demo()
+{
+	build_afficher("49 · 5be6a2c");
+	orion_afficher("2");
+	return page_demarrage();
+}
 // Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.
 lv_obj_t *page_ecran_fuseau()
 {
@@ -1178,6 +1185,7 @@ int main(int argc, char **argv)
 			std::printf("%s%s, données %s\n", pf, codes[l], j.prefixe[0] ? j.prefixe : "normales");
 			const std::string d = dossier + "/" + pf + j.prefixe + codes[l];
 			mkdir(d.c_str(), 0755);
+			rendre(page_demarrage_demo, d, "00_demarrage");
 			rendre(page_accueil, d, "1_accueil");
 			rendre(page_accueil_appareil_en_ligne, d, "1_accueil_en_ligne");
 			rendre(page_accueil_appareils_hors_ligne, d, "1_accueil_hors_ligne");

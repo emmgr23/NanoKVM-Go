@@ -13,6 +13,7 @@ enum class Ecran {
 	APPAREIL, ORDINATEUR, USB, SSH, DISTANCE, // sous-pages
 	PIN, // code du boîtier, avant toute page autre que l'accueil (Q8)
 	IA, MEMOIRE, // pages IA et Mémoire des Réglages (03/12)
+	DEMARRAGE, // écran Orion puis Rigel au lancement (19/12)
 };
 const char *nom_ecran(Ecran e);
 

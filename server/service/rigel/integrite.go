@@ -2,6 +2,7 @@ package rigel
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/md5"
 	"crypto/sha256"
@@ -105,8 +106,10 @@ type EtatOrion struct {
 	DtbMd5     string `json:"dtb_md5"`
 	ChienGarde bool   `json:"watchdog"` // réglage systemd présent
 	Version    string `json:"version"`
-	Retire     bool   `json:"removed"` // retiré par l'utilisateur
-	Prochain   bool   `json:"pending"` // posé, servira au prochain démarrage
+	Retire     bool   `json:"removed"`        // retiré par l'utilisateur
+	Prochain   bool   `json:"pending"`        // posé, servira au prochain démarrage
+	Noyau      string `json:"kernel"`         // posé : « orion », « sipeed » ou « unknown »
+	NoyauActif string `json:"kernel_running"` // qui tourne : « orion » ou « sipeed »
 }
 
 // Empreintes des dtb.img connus (md5 mesurés le 17/12).
@@ -141,9 +144,27 @@ func LireEtatOrion() EtatOrion {
 	if e.Dtb != "orion" {
 		e.Prochain = false
 	}
+	e.Noyau, e.NoyauActif = "unknown", "sipeed"
+	if b, err := os.ReadFile(filepath.Join(RacineIntegrite, "boot/kernel.img")); err == nil {
+		switch md5Hex(b) {
+		case md5NoyauOrion0:
+			e.Noyau = "orion"
+		case md5NoyauSipeed:
+			e.Noyau = "sipeed"
+		}
+	}
+	if b, err := os.ReadFile(FichierVersionNoyau); err == nil && bytes.Contains(b, []byte(signatureNoyauOrion0)) {
+		e.NoyauActif = "orion"
+	}
+	// Noyau posé mais pas encore celui qui tourne : prochain démarrage.
+	if e.Noyau == "orion" && e.NoyauActif != "orion" {
+		e.Prochain = true
+	}
 	switch {
-	case e.Dtb == "orion" && e.ChienGarde:
+	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion":
 		e.Version = VersionOrion
+	case e.Dtb == "orion" && e.ChienGarde:
+		e.Version = VersionOrionSansNoyau
 	case e.Dtb == "orion" || e.ChienGarde:
 		e.Version = "partial"
 	default:
