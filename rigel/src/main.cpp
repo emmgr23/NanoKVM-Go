@@ -312,11 +312,11 @@ lv_obj_t *page_a_propos_demo()
 	orion_afficher("1");
 	return page_a_propos();
 }
-// Écran de démarrage (19/12) : Orion 2 et le build 49 d'Emm.
+// Écran de démarrage (19/12) : Orion 3 et le build 50 d'Emm.
 lv_obj_t *page_demarrage_demo()
 {
-	build_afficher("49 · 5be6a2c");
-	orion_afficher("2");
+	build_afficher("50 · 0f564fa");
+	orion_afficher("3");
 	return page_demarrage();
 }
 // Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.

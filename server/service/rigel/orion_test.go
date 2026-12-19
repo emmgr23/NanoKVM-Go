@@ -262,7 +262,7 @@ func TestMoyenneEcritures(t *testing.T) {
 // remplace que le noyau de Sipeed, garde une copie vérifiée, ne touche pas
 // un noyau inconnu, et le retrait remet celui de Sipeed.
 func TestOrionNoyau(t *testing.T) {
-	if md5Hex(noyauOrion) != md5NoyauOrion0 || len(noyauOrion) != 6482512 {
+	if md5Hex(noyauOrion) != md5NoyauOrion1 || len(noyauOrion) != 6482984 {
 		t.Fatalf("noyau embarqué %s, %d octets", md5Hex(noyauOrion), len(noyauOrion))
 	}
 	fin, _ := preparerOrion(t, dtbOrion)
@@ -283,7 +283,7 @@ func TestOrionNoyau(t *testing.T) {
 	// Noyau de Sipeed : copie puis Orion.
 	_ = os.WriteFile(FichierNoyau, sipeed, 0o644)
 	o.poserNoyau()
-	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion0 {
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
 		t.Fatal("noyau Orion non posé")
 	}
 	if b, _ := os.ReadFile(FichierNoyauSipeed); !bytes.Equal(b, sipeed) {
@@ -294,7 +294,7 @@ func TestOrionNoyau(t *testing.T) {
 		t.Fatalf("état après pose : %+v", e)
 	}
 	// Une fois redémarré dessus : actif, plus en attente.
-	_ = os.WriteFile(FichierVersionNoyau, []byte("Linux version 4.19.125 (root@vm) "+signatureNoyauOrion0+"\n"), 0o644)
+	_ = os.WriteFile(FichierVersionNoyau, []byte("Linux version 4.19.125 (orion@orion-1) (gcc version 10.5.0) #4 SMP PREEMPT\n"), 0o644)
 	if e := LireEtatOrion(); e.NoyauActif != "orion" || e.Prochain {
 		t.Fatalf("état après redémarrage : %+v", e)
 	}
@@ -313,7 +313,52 @@ func TestOrionNoyau(t *testing.T) {
 	if err := o.retirerNoyau(); err == nil {
 		t.Fatal("retrait accepté sans copie valable")
 	}
-	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion0 {
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
 		t.Fatal("noyau Orion perdu")
+	}
+}
+
+// Orion 0 (posé à la main le 18/12) passe à Orion 1 sans refaire la copie de
+// Sipeed ; le noyau n'est posé qu'avec le réglage du chien de garde ; et un
+// retrait qui ne peut pas remettre le noyau ne touche à rien d'autre.
+func TestOrionNoyauGardes(t *testing.T) {
+	fin, _ := preparerOrion(t, dtbOrion)
+	defer fin()
+	sipeed := []byte("noyau de Sipeed")
+	anc0, anc := md5NoyauOrion0, md5NoyauSipeed
+	orion0 := []byte("orion 0")
+	md5NoyauOrion0, md5NoyauSipeed = md5Hex(orion0), md5Hex(sipeed)
+	defer func() { md5NoyauOrion0, md5NoyauSipeed = anc0, anc }()
+	o := &Orion{}
+
+	_ = os.WriteFile(FichierNoyau, orion0, 0o644)
+	_ = os.WriteFile(FichierNoyauSipeed, sipeed, 0o644)
+	if err := o.Poser(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
+		t.Fatal("Orion 0 non mis à jour")
+	}
+	if b, _ := os.ReadFile(FichierChienGardeOrion); !bytes.Equal(b, confOrion) {
+		t.Fatal("réglage du chien de garde absent")
+	}
+	if e := LireEtatOrion(); e.Version != VersionOrion {
+		t.Fatalf("version %q", e.Version)
+	}
+
+	// Copie de Sipeed abîmée : le retrait refuse et laisse tout en place.
+	_ = os.WriteFile(FichierDtbSipeed, []byte("arbre"), 0o644)
+	ancDtb := md5DtbSipeed
+	md5DtbSipeed = md5Hex([]byte("arbre"))
+	defer func() { md5DtbSipeed = ancDtb }()
+	_ = os.WriteFile(FichierNoyauSipeed, []byte("abîmé"), 0o644)
+	if err := o.Retirer(); err == nil {
+		t.Fatal("retrait accepté")
+	}
+	if _, err := os.Stat(FichierChienGardeOrion); err != nil {
+		t.Fatal("réglage du chien de garde retiré alors que le noyau Orion reste")
+	}
+	if b, _ := os.ReadFile(FichierDtb); !bytes.Equal(b, dtbOrion) {
+		t.Fatal("arbre retiré alors que le noyau Orion reste")
 	}
 }

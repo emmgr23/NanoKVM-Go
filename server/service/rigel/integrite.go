@@ -110,6 +110,7 @@ type EtatOrion struct {
 	Prochain   bool   `json:"pending"`        // posé, servira au prochain démarrage
 	Noyau      string `json:"kernel"`         // posé : « orion », « sipeed » ou « unknown »
 	NoyauActif string `json:"kernel_running"` // qui tourne : « orion » ou « sipeed »
+	NoyauMd5   string `json:"kernel_md5"`
 }
 
 // Empreintes des dtb.img connus (md5 mesurés le 17/12).
@@ -146,14 +147,16 @@ func LireEtatOrion() EtatOrion {
 	}
 	e.Noyau, e.NoyauActif = "unknown", "sipeed"
 	if b, err := os.ReadFile(filepath.Join(RacineIntegrite, "boot/kernel.img")); err == nil {
-		switch md5Hex(b) {
-		case md5NoyauOrion0:
+		e.NoyauMd5 = md5Hex(b)
+		switch e.NoyauMd5 {
+		case md5NoyauOrion0, md5NoyauOrion1:
 			e.Noyau = "orion"
 		case md5NoyauSipeed:
 			e.Noyau = "sipeed"
 		}
 	}
-	if b, err := os.ReadFile(FichierVersionNoyau); err == nil && bytes.Contains(b, []byte(signatureNoyauOrion0)) {
+	if b, err := os.ReadFile(FichierVersionNoyau); err == nil &&
+		(bytes.Contains(b, []byte(signatureNoyauOrion0)) || bytes.Contains(b, []byte(signatureNoyauOrion))) {
 		e.NoyauActif = "orion"
 	}
 	// Noyau posé mais pas encore celui qui tourne : prochain démarrage.
@@ -161,6 +164,8 @@ func LireEtatOrion() EtatOrion {
 		e.Prochain = true
 	}
 	switch {
+	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion" && e.NoyauMd5 == md5NoyauOrion0:
+		e.Version = "2"
 	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion":
 		e.Version = VersionOrion
 	case e.Dtb == "orion" && e.ChienGarde:
