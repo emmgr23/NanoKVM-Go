@@ -42,6 +42,9 @@ static void init_h264_rc_defaults(AxeraUtils::H264& h264, uint32_t bitrate_kbps)
     h264.cbr.u32MaxIQp = 51;
     h264.cbr.u32MinIprop = 10;
     h264.cbr.u32MaxIprop = 40;
+    // 10 : la valeur que l'encodeur prenait déjà en remplaçant 0 (hors plage [2, 10]),
+    // avec 3 avertissements par démarrage vidéo écrits sur la mémoire (mesuré le 19/12).
+    h264.cbr.u32IdrQpDeltaRange = 10;
 
     h264.vbr.u32Gop = 1;
     h264.vbr.u32MaxBitRate = bitrate_kbps;
@@ -50,6 +53,7 @@ static void init_h264_rc_defaults(AxeraUtils::H264& h264, uint32_t bitrate_kbps)
     h264.vbr.u32MinIQp = 31;
     h264.vbr.u32MaxIQp = 46;
     h264.vbr.enVQ = AX_VENC_VBR_QUALITY_LEVEL_INV;
+    h264.vbr.u32IdrQpDeltaRange = 10;
 }
 
 static void init_h265_rc_defaults(AxeraUtils::H265& h265)
@@ -62,6 +66,7 @@ static void init_h265_rc_defaults(AxeraUtils::H265& h265)
     h265.cbr.u32MaxIQp = 51;
     h265.cbr.u32MinIprop = 30;
     h265.cbr.u32MaxIprop = 40;
+    h265.cbr.u32IdrQpDeltaRange = 10;
 
     h265.vbr.u32Gop = 1;
     h265.vbr.u32MaxBitRate = 1000;
@@ -70,6 +75,7 @@ static void init_h265_rc_defaults(AxeraUtils::H265& h265)
     h265.vbr.u32MinIQp = 31;
     h265.vbr.u32MaxIQp = 46;
     h265.vbr.enVQ = AX_VENC_VBR_QUALITY_LEVEL_INV;
+    h265.vbr.u32IdrQpDeltaRange = 10;
 }
 
 static void init_h264_chn_attr(AxeraUtils::H264& h264,

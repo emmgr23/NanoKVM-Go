@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"NanoKVM-Server/proto"
@@ -49,8 +50,9 @@ var noyauOrion []byte
 
 const (
 	// Version d'Orion annoncée par l'écran et la page web : 1 = arbre et
-	// chien de garde (17/12), 2 = plus le noyau Orion (19/12).
-	VersionOrion          = "2"
+	// chien de garde (17/12), 2 = noyau Orion 0, 3 = noyau Orion 1 et sa
+	// garde de démarrage (19/12).
+	VersionOrion          = "3"
 	VersionOrionSansNoyau = "1"
 	// 2 min après le lancement du serveur : le démarrage a fini de lire la
 	// mémoire, comme pour la copie du firmware (90 s).
@@ -205,7 +207,69 @@ func (o *Orion) Poser() error {
 	if b, err := os.ReadFile(FichierChienGardeOrion); err == nil && bytes.Equal(b, confOrion) {
 		o.poserNoyau()
 	}
+	o.poserMasques()
 	return nil
+}
+
+// Ce que la base de Sipeed lance pour rien (audit du 19/12 sur le Go+
+// d'Emm). Masqué par un lien vers /dev/null, la façon de systemd, effacé au
+// retrait. Jamais par dessus un fichier qui existe déjà.
+//   - e2scrub_all.timer et e2scrub_reap.service : vérifient des volumes LVM,
+//     le boîtier n'en a aucun (842 ms au démarrage pour e2scrub_reap) ;
+//   - dpkg-db-backup.timer : une copie par jour de la base des paquets,
+//     écrite sur la mémoire, pour un système qu'on ne met jamais à jour
+//     par apt ;
+//   - 20-zram-generator.conf : demande le module zram, absent de ce noyau,
+//     une erreur à chaque démarrage (« Failed to find module 'zram' ») ; RAM
+//     utilisée à 23 % mesurée, la compression de mémoire ne servirait pas.
+var (
+	masquesOrion = []string{
+		"/etc/systemd/system/e2scrub_all.timer",
+		"/etc/systemd/system/e2scrub_reap.service",
+		"/etc/systemd/system/dpkg-db-backup.timer",
+		"/etc/modules-load.d/20-zram-generator.conf",
+	}
+	rechargerSystemd = func() error { return exec.Command("systemctl", "daemon-reload").Run() }
+)
+
+const cibleMasque = "/dev/null"
+
+func estMasque(chemin string) bool {
+	c, err := os.Readlink(chemin)
+	return err == nil && c == cibleMasque
+}
+
+func (o *Orion) poserMasques() {
+	poses := []string{}
+	for _, m := range masquesOrion {
+		if _, err := os.Lstat(m); err == nil {
+			continue // déjà masqué, ou un fichier à quelqu'un d'autre
+		}
+		if err := os.MkdirAll(filepath.Dir(m), 0o755); err != nil {
+			continue
+		}
+		if err := os.Symlink(cibleMasque, m); err != nil {
+			o.noter("warn", "orion: "+filepath.Base(m)+" not masked: "+err.Error())
+			continue
+		}
+		poses = append(poses, filepath.Base(m))
+	}
+	if len(poses) > 0 {
+		_ = rechargerSystemd()
+		o.noter("info", "orion: masked "+strings.Join(poses, ", ")+" (useless on this box), from the next start")
+	}
+}
+
+func (o *Orion) retirerMasques() {
+	n := 0
+	for _, m := range masquesOrion {
+		if estMasque(m) && os.Remove(m) == nil {
+			n++
+		}
+	}
+	if n > 0 {
+		_ = rechargerSystemd()
+	}
 }
 
 // Retirer : remet l'arbre de Sipeed et enlève le réglage, et note le choix
@@ -229,6 +293,7 @@ func (o *Orion) Retirer() error {
 		_ = relancerSystemd()
 	}
 	o.retirerNiveauNoyau()
+	o.retirerMasques()
 	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)
 	_ = ecrireAtomique(FichierOrionRetire, []byte(time.Now().Format(time.RFC3339)+"\n"))
 	o.noter("info", "orion: removed, Sipeed's device tree is back from the next start")

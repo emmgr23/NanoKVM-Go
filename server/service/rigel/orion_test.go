@@ -15,6 +15,9 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 	anc := []string{FichierDtb, FichierDtbSipeed, FichierVersionOrion, FichierOrionRetire, FichierChienGardeOrion, RacineIntegrite,
 		FichierNoyau, FichierNoyauSipeed, FichierVersionNoyau}
 	ancRelance := relancerSystemd
+	ancMasques, ancRecharger := masquesOrion, rechargerSystemd
+	masquesOrion = []string{filepath.Join(d, "etc/systemd/e2scrub_all.timer"), filepath.Join(d, "etc/modules-load.d/20-zram-generator.conf")}
+	rechargerSystemd = func() error { return nil }
 	FichierDtb = filepath.Join(d, "boot/dtb.img")
 	FichierDtbSipeed = filepath.Join(d, "boot/dtb.img.sipeed")
 	FichierVersionOrion = filepath.Join(d, "orion/version")
@@ -37,6 +40,7 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 			anc[0], anc[1], anc[2], anc[3], anc[4], anc[5]
 		FichierNoyau, FichierNoyauSipeed, FichierVersionNoyau = anc[6], anc[7], anc[8]
 		relancerSystemd = ancRelance
+		masquesOrion, rechargerSystemd = ancMasques, ancRecharger
 	}, &relances
 }
 
@@ -342,7 +346,9 @@ func TestOrionNoyauGardes(t *testing.T) {
 	if b, _ := os.ReadFile(FichierChienGardeOrion); !bytes.Equal(b, confOrion) {
 		t.Fatal("réglage du chien de garde absent")
 	}
-	if e := LireEtatOrion(); e.Version != VersionOrion {
+	// Valeur écrite en clair : le 19/12 la constante était restée à « 2 »
+	// (remplacement raté) et ce test, qui comparait à la constante, passait.
+	if e := LireEtatOrion(); e.Version != "3" {
 		t.Fatalf("version %q", e.Version)
 	}
 
@@ -360,5 +366,33 @@ func TestOrionNoyauGardes(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(FichierDtb); !bytes.Equal(b, dtbOrion) {
 		t.Fatal("arbre retiré alors que le noyau Orion reste")
+	}
+}
+
+// Masques (19/12) : posés avec Orion, jamais par dessus un fichier existant,
+// enlevés au retrait seulement s'ils sont bien nos liens vers /dev/null.
+func TestOrionMasques(t *testing.T) {
+	fin, _ := preparerOrion(t, nil)
+	defer fin()
+	o := &Orion{}
+	autre := masquesOrion[1]
+	_ = os.MkdirAll(filepath.Dir(autre), 0o755)
+	if err := os.WriteFile(autre, []byte("zram\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	o.poserMasques()
+	if !estMasque(masquesOrion[0]) {
+		t.Fatal("e2scrub_all.timer should be masked")
+	}
+	if b, _ := os.ReadFile(autre); string(b) != "zram\n" {
+		t.Fatal("an existing file must not be replaced")
+	}
+	o.poserMasques() // deuxième passage : rien à faire, pas d'erreur
+	o.retirerMasques()
+	if _, err := os.Lstat(masquesOrion[0]); err == nil {
+		t.Fatal("mask should be removed")
+	}
+	if b, _ := os.ReadFile(autre); string(b) != "zram\n" {
+		t.Fatal("an existing file must not be removed")
 	}
 }

@@ -253,3 +253,22 @@ func TestActiviteSondesRepetees(t *testing.T) {
 		t.Fatalf("lignes : %+v", l)
 	}
 }
+
+// NoterMemoire (19/12) : la ligne d'état répétée reste en mémoire et
+// n'écrit rien sur la mémoire du boîtier.
+func TestActiviteNoterMemoire(t *testing.T) {
+	d := t.TempDir()
+	a := NouvelleActivite("")
+	a.Dossier = d
+	a.NoterMemoire("etat", "debug", "video 1920x1080 30 fps")
+	noms, _ := os.ReadDir(d)
+	if len(noms) != 0 {
+		t.Fatalf("nothing should be written, got %d files", len(noms))
+	}
+	a.mu.Lock()
+	n := len(a.lignes)
+	a.mu.Unlock()
+	if n != 1 {
+		t.Fatalf("one line expected in memory, got %d", n)
+	}
+}

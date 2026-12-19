@@ -117,6 +117,17 @@ func NouvelleActivite(journal string) *Activite {
 // pas vide, au plus une fois par minute pour cette clé ; sinon en mémoire).
 func (a *Activite) Noter(src, niveau, msg string) { a.noterCle("", src, niveau, msg) }
 
+// NoterMemoire : la ligne va seulement en mémoire (vue Live), pas au
+// fichier du jour. Pour les états répétés qui n'apprennent rien de plus
+// toutes les 6 s.
+func (a *Activite) NoterMemoire(src, niveau, msg string) {
+	t := a.maintenant()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.seq++
+	a.ajouterMemoire(EntreeActivite{Seq: a.seq, T: t.Format(formatActivite), Src: src, Lvl: niveau, Msg: msg})
+}
+
 func (a *Activite) noterCle(cle, src, niveau, msg string) {
 	t := a.maintenant()
 	if niveau == "warn" || niveau == "error" {
@@ -677,7 +688,16 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 			continue
 		}
 		parts = append(parts, etatSysteme()...)
-		a.Noter("etat", "debug", strings.Join(parts, " · "))
+		// Au fichier une fois par minute, en mémoire (vue Live) toutes les
+		// 6 s. Mesuré le 19/12, vidéo ouverte : 244 Ko écrits par minute sur
+		// la mémoire du boîtier pour 1,7 Ko de lignes (chaque ligne de 170
+		// octets déclenche son propre commit ext4 de 5 s), soit 350 Mo par
+		// jour d'usure pour une ligne d'état.
+		if tours%30 == 0 { // 30 tours de 2 s : une minute
+			a.Noter("etat", "debug", strings.Join(parts, " · "))
+		} else {
+			a.NoterMemoire("etat", "debug", strings.Join(parts, " · "))
+		}
 	}
 }
 
