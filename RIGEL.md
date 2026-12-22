@@ -97,9 +97,10 @@ of the system settings with versions built from Sipeed's own sources:
 
 - the kernel's last messages are kept across a reset, and each boot step is
   written there, so a boot that stops can be read afterwards;
-- a frozen system, or a boot that stops before the system starts, restarts by
-  itself instead of staying on the logo;
-- a boot that cannot start the system repairs the file system and tries again;
+- a frozen system restarts by itself instead of staying on the logo (tested);
+- a boot that stops before the system starts restarts after 3 s, and one that
+  cannot start the system repairs the file system and tries again (in place,
+  not yet seen on a real failure);
 - services that do nothing on this board are turned off.
 
 The boot loader stays Sipeed's: Orion never writes `boot.bin` or `uboot.bin`.
