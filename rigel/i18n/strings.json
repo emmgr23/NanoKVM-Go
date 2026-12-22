@@ -2112,6 +2112,17 @@
    "ru": "KVM перезапустился сам",
    "uk": "KVM перезапустився сам",
    "ja": "KVM が自動で再起動しました"
+  },
+  "AL_SANS_WIFI": {
+   "en": "No Wi-Fi network",
+   "fr": "Aucun réseau Wi-Fi",
+   "es": "Sin red Wi-Fi",
+   "zh": "没有 Wi-Fi 网络",
+   "pt": "Sem rede Wi-Fi",
+   "de": "Kein WLAN",
+   "ru": "Нет сети Wi-Fi",
+   "uk": "Немає мережі Wi-Fi",
+   "ja": "Wi-Fi ネットワークなし"
   }
  }
 }

@@ -560,6 +560,8 @@ const char *titre_alerte(const std::string &type, const std::string &detail)
 		return tr(T::AL_STOCKAGE);
 	if (type == "redemarrage")
 		return tr(T::AL_KVM_REDEMARRE);
+	if (type == "reseau")
+		return tr(T::AL_SANS_WIFI);
 	return tr(T::AL_APP);
 }
 
@@ -589,9 +591,19 @@ void annonce_dessiner(lv_obj_t *s)
 	borner(texte_(n, b, F_600_13(), texte(), 50, 8), w - 50 - 12);
 	// Sous-titre : le détail court de l'alerte (heure, pourcentage), sinon
 	// le renvoi au journal ; « KVM Remote » pour un appareil associé.
-	const std::string sous = !alerte ? std::string("KVM Remote")
-				 : (!g_annonce_detail.empty() && g_annonce_detail != "ok") ? g_annonce_detail
-											   : std::string(tr(T::AL_JOURNAL));
+	// 22/12 : le redémarrage seul montrait le registre brut « 0x00000000 »,
+	// qu'Emm ne pouvait pas lire ; une valeur en hexadécimal renvoie au
+	// journal. Pas de réseau : où le régler.
+	const bool brut = g_annonce_detail.rfind("0x", 0) == 0;
+	std::string sous;
+	if (!alerte)
+		sous = "KVM Remote";
+	else if (g_annonce_genre == "reseau")
+		sous = std::string("Wi-Fi > ") + tr(T::WIFI_IPHONE);
+	else if (!g_annonce_detail.empty() && g_annonce_detail != "ok" && !brut)
+		sous = g_annonce_detail;
+	else
+		sous = tr(T::AL_JOURNAL);
 	borner(texte_(n, sous.c_str(), F_500_12(), texte2(), 50, 28), w - 50 - 12);
 	lv_timer_t *tm = lv_timer_create(notif_expiree, reste, voile);
 	lv_timer_set_repeat_count(tm, 1);

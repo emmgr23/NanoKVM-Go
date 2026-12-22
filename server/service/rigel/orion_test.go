@@ -448,3 +448,30 @@ func TestOrionMasques(t *testing.T) {
 		t.Fatal("an existing file must not be removed")
 	}
 }
+
+// Pas de réseau 2 min après le lancement (22/12) : une alerte, sauf si le
+// Wi-Fi a une adresse ou si le réglage par téléphone est ouvert.
+func TestOrionVerifierReseau(t *testing.T) {
+	d := t.TempDir()
+	ancA, ancM := adressesReseau, FichierModeAP
+	defer func() { adressesReseau, FichierModeAP = ancA, ancM }()
+	FichierModeAP = filepath.Join(d, "wifi_config")
+	al := &Alertes{Fichier: filepath.Join(d, "alertes.json"), maintenant: time.Now}
+	o := &Orion{Alertes: al}
+	adressesReseau = func(string) []string { return []string{"192.168.8.114"} }
+	o.verifierReseau()
+	if len(al.Lister()) != 0 {
+		t.Fatal("alert with a Wi-Fi address")
+	}
+	adressesReseau = func(string) []string { return nil }
+	_ = os.WriteFile(FichierModeAP, []byte("1\n"), 0o644)
+	o.verifierReseau()
+	if len(al.Lister()) != 0 {
+		t.Fatal("alert while the phone setup is open")
+	}
+	_ = os.Remove(FichierModeAP)
+	o.verifierReseau()
+	if l := al.Lister(); len(l) != 1 || l[0].Type != "reseau" {
+		t.Fatalf("alerts %+v", l)
+	}
+}

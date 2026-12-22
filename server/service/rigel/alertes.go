@@ -40,6 +40,8 @@ var TypesAlerte = map[string]bool{
 	// 17/12 : le KVM a redémarré seul (chien de garde) ou un plantage du
 	// noyau a été gardé (orion_diag.go).
 	"redemarrage": true,
+	// 22/12 : aucun réseau Wi-Fi 2 min après le lancement (orion.go).
+	"reseau": true,
 }
 
 type Alerte struct {

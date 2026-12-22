@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -415,6 +416,47 @@ func (o *Orion) Boucle(ctx context.Context) {
 	if err := o.Poser(); err != nil {
 		o.noter("error", err.Error())
 	}
+	o.verifierReseau()
+}
+
+// Fichiers et interface lus pour savoir si le boîtier a un réseau ; variables
+// pour les tests.
+var (
+	interfaceWifi  = "wlan0"
+	FichierModeAP  = "/tmp/wifi_config" // posé tant que le réglage par téléphone est ouvert
+	adressesReseau = func(nom string) []string {
+		i, err := net.InterfaceByName(nom)
+		if err != nil {
+			return nil
+		}
+		as, _ := i.Addrs()
+		var l []string
+		for _, a := range as {
+			if ip, _, err := net.ParseCIDR(a.String()); err == nil && ip.To4() != nil {
+				l = append(l, ip.String())
+			}
+		}
+		return l
+	}
+)
+
+// verifierReseau (22/12) : après la réinitialisation du 19/12, le boîtier
+// était sans Wi-Fi et rien sur son écran ne disait quoi faire. 2 min après le
+// lancement (même instant que la pose d'Orion), pas d'adresse IPv4 sur le
+// Wi-Fi et pas de réglage par téléphone ouvert : alerte sur l'écran, qui dit
+// où régler le réseau.
+func (o *Orion) verifierReseau() {
+	if o.Alertes == nil {
+		return
+	}
+	if _, err := os.Stat(FichierModeAP); err == nil {
+		return
+	}
+	if len(adressesReseau(interfaceWifi)) > 0 {
+		return
+	}
+	o.noter("warn", "orion: no Wi-Fi address 2 minutes after start-up")
+	o.Alertes.Lever("reseau", "warn", "No Wi-Fi network 2 minutes after start-up: on the KVM screen, Settings, Wi-Fi, Set up from a phone", "", "orion")
 }
 
 // Routes : POST /orion {"enabled": bool}. Remettre Orion efface la marque de

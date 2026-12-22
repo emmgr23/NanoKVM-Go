@@ -63,6 +63,8 @@ enum class T {
 	// Réinitialisation par appui maintenu, réglage du Wi-Fi depuis un téléphone (19/12)
 	REINIT_MAINTENIR, WIFI_AP_ETAPE1, WIFI_AP_ETAPE1_AIDE, WIFI_AP_ETAPE2, WIFI_AP_ETAPE2_AIDE, WIFI_AP_SUIVANT,
 	WIFI_AP_PRECEDENT, WIFI_AP_ECHEC,
+	// Alerte « pas de réseau » au démarrage (22/12)
+	AL_SANS_WIFI,
 	NB_TEXTES
 };
 
