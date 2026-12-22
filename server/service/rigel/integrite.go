@@ -149,7 +149,7 @@ func LireEtatOrion() EtatOrion {
 	if b, err := os.ReadFile(filepath.Join(RacineIntegrite, "boot/kernel.img")); err == nil {
 		e.NoyauMd5 = md5Hex(b)
 		switch e.NoyauMd5 {
-		case md5NoyauOrion0, md5NoyauOrion1:
+		case md5NoyauOrion0, md5NoyauOrion1, md5NoyauOrion2:
 			e.Noyau = "orion"
 		case md5NoyauSipeed:
 			e.Noyau = "sipeed"
@@ -166,6 +166,8 @@ func LireEtatOrion() EtatOrion {
 	switch {
 	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion" && e.NoyauMd5 == md5NoyauOrion0:
 		e.Version = "2"
+	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion" && e.NoyauMd5 == md5NoyauOrion1:
+		e.Version = "3"
 	case e.Dtb == "orion" && e.ChienGarde && e.Noyau == "orion":
 		e.Version = VersionOrion
 	case e.Dtb == "orion" && e.ChienGarde:

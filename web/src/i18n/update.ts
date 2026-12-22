@@ -119,7 +119,8 @@ const en: UpdateMessages = {
     upload_interrupted: 'The upload was interrupted. Select the file and try again.',
     no_space: 'There is not enough free storage for this update.',
     invalid_archive: 'The selected file is not a valid NanoKVM update bundle.',
-    signature_invalid: 'The update signature is missing or invalid.',
+    signature_invalid:
+      'The update signature is missing or invalid. A package built on GitHub is not signed: turn off Update signature verification in Check for Updates, then send it again.',
     unsupported_package: 'The update contains an unsupported package or architecture.',
     same_version: 'This version is already installed.',
     install_start_failed: 'The verified update could not start installing.',
@@ -166,7 +167,8 @@ const zh: UpdateMessages = {
     upload_interrupted: '上传已中断，请重新选择文件后重试。',
     no_space: '存储空间不足，无法完成更新。',
     invalid_archive: '所选文件不是有效的 NanoKVM 更新包。',
-    signature_invalid: '更新签名缺失或无效。',
+    signature_invalid:
+      '更新签名缺失或无效。GitHub 构建的包未签名：请先在“检查更新”中关闭“更新签名验证”，再重新上传。',
     unsupported_package: '更新包包含不支持的软件包或架构。',
     same_version: '此版本已经安装。',
     install_start_failed: '已验证的更新无法开始安装。',
@@ -213,7 +215,8 @@ const zh_tw: UpdateMessages = {
     upload_interrupted: '上傳已中斷，請重新選擇檔案後再試一次。',
     no_space: '儲存空間不足，無法完成更新。',
     invalid_archive: '所選檔案不是有效的 NanoKVM 更新包。',
-    signature_invalid: '更新簽章遺失或無效。',
+    signature_invalid:
+      '更新簽章遺失或無效。GitHub 建置的套件未簽署：請先在「檢查更新」中關閉「更新簽章驗證」，再重新上傳。',
     unsupported_package: '更新包含不支援的套件或架構。',
     same_version: '此版本已經安裝。',
     install_start_failed: '已驗證的更新無法開始安裝。',
@@ -262,7 +265,8 @@ const de: UpdateMessages = {
     upload_interrupted: 'Das Hochladen wurde unterbrochen. Wählen Sie die Datei erneut aus.',
     no_space: 'Für diese Aktualisierung ist nicht genügend Speicherplatz verfügbar.',
     invalid_archive: 'Die gewählte Datei ist kein gültiges NanoKVM-Aktualisierungspaket.',
-    signature_invalid: 'Die Signatur der Aktualisierung fehlt oder ist ungültig.',
+    signature_invalid:
+      'Die Signatur der Aktualisierung fehlt oder ist ungültig. Ein auf GitHub gebautes Paket ist nicht signiert: Signaturprüfung in den Update-Einstellungen ausschalten und erneut senden.',
     unsupported_package:
       'Die Aktualisierung enthält ein nicht unterstütztes Paket oder eine nicht unterstützte Architektur.',
     same_version: 'Diese Version ist bereits installiert.',
@@ -312,7 +316,8 @@ const fr: UpdateMessages = {
     upload_interrupted: 'Le téléversement a été interrompu. Sélectionnez le fichier et réessayez.',
     no_space: 'L’espace de stockage est insuffisant pour cette mise à jour.',
     invalid_archive: 'Le fichier sélectionné n’est pas un paquet de mise à jour NanoKVM valide.',
-    signature_invalid: 'La signature de la mise à jour est absente ou invalide.',
+    signature_invalid:
+      'La signature de la mise à jour est absente ou invalide. Un paquet construit sur GitHub n’est pas signé : coupe la vérification de signature dans Check for Updates, puis renvoie-le.',
     unsupported_package:
       'La mise à jour contient un paquet ou une architecture non pris en charge.',
     same_version: 'Cette version est déjà installée.',
@@ -362,7 +367,8 @@ const es: UpdateMessages = {
     upload_interrupted: 'La carga se interrumpió. Selecciona el archivo e inténtalo de nuevo.',
     no_space: 'No hay espacio libre suficiente para esta actualización.',
     invalid_archive: 'El archivo seleccionado no es un paquete de actualización NanoKVM válido.',
-    signature_invalid: 'Falta la firma de la actualización o no es válida.',
+    signature_invalid:
+      'Falta la firma de la actualización o no es válida. Un paquete compilado en GitHub no está firmado: desactiva la verificación de firma en las actualizaciones y vuelve a enviarlo.',
     unsupported_package: 'La actualización contiene un paquete o arquitectura no compatible.',
     same_version: 'Esta versión ya está instalada.',
     install_start_failed: 'No se pudo iniciar la instalación de la actualización verificada.',
@@ -411,7 +417,8 @@ const it: UpdateMessages = {
     upload_interrupted: 'Il caricamento è stato interrotto. Seleziona il file e riprova.',
     no_space: 'Spazio libero insufficiente per questo aggiornamento.',
     invalid_archive: 'Il file selezionato non è un pacchetto di aggiornamento NanoKVM valido.',
-    signature_invalid: 'La firma dell’aggiornamento manca o non è valida.',
+    signature_invalid:
+      'La firma dell’aggiornamento manca o non è valida. Un pacchetto compilato su GitHub non è firmato: disattiva la verifica della firma negli aggiornamenti e invialo di nuovo.',
     unsupported_package: 'L’aggiornamento contiene un pacchetto o un’architettura non supportati.',
     same_version: 'Questa versione è già installata.',
     install_start_failed: 'Impossibile avviare l’installazione dell’aggiornamento verificato.',
@@ -459,7 +466,8 @@ const ja: UpdateMessages = {
     upload_interrupted: 'アップロードが中断されました。ファイルを選択し直してください。',
     no_space: 'この更新に必要な空き容量がありません。',
     invalid_archive: '選択したファイルは有効な NanoKVM 更新パッケージではありません。',
-    signature_invalid: '更新の署名がないか、無効です。',
+    signature_invalid:
+      '更新の署名がないか、無効です。GitHub でビルドしたパッケージは署名されていません。更新設定で署名検証をオフにしてから再送信してください。',
     unsupported_package: '更新に未対応のパッケージまたはアーキテクチャが含まれています。',
     same_version: 'このバージョンはすでにインストールされています。',
     install_start_failed: '検証済み更新のインストールを開始できませんでした。',
@@ -507,7 +515,8 @@ const ko: UpdateMessages = {
     upload_interrupted: '업로드가 중단되었습니다. 파일을 다시 선택하세요.',
     no_space: '업데이트에 필요한 저장 공간이 부족합니다.',
     invalid_archive: '선택한 파일은 올바른 NanoKVM 업데이트 패키지가 아닙니다.',
-    signature_invalid: '업데이트 서명이 없거나 올바르지 않습니다.',
+    signature_invalid:
+      '업데이트 서명이 없거나 올바르지 않습니다. GitHub에서 빌드한 패키지는 서명되지 않았습니다. 업데이트 설정에서 서명 확인을 끈 뒤 다시 보내세요.',
     unsupported_package: '업데이트에 지원되지 않는 패키지 또는 아키텍처가 포함되어 있습니다.',
     same_version: '이 버전은 이미 설치되어 있습니다.',
     install_start_failed: '검증된 업데이트 설치를 시작하지 못했습니다.',
@@ -555,7 +564,8 @@ const ru: UpdateMessages = {
     upload_interrupted: 'Отправка была прервана. Выберите файл и повторите попытку.',
     no_space: 'Недостаточно свободного места для обновления.',
     invalid_archive: 'Выбранный файл не является допустимым пакетом обновления NanoKVM.',
-    signature_invalid: 'Подпись обновления отсутствует или недействительна.',
+    signature_invalid:
+      'Подпись обновления отсутствует или недействительна. Пакет, собранный на GitHub, не подписан: отключите проверку подписи в настройках обновления и отправьте снова.',
     unsupported_package: 'Обновление содержит неподдерживаемый пакет или архитектуру.',
     same_version: 'Эта версия уже установлена.',
     install_start_failed: 'Не удалось начать установку проверенного обновления.',
@@ -603,7 +613,8 @@ const uk: UpdateMessages = {
     upload_interrupted: 'Передавання перервано. Виберіть файл і повторіть спробу.',
     no_space: 'Недостатньо вільного місця для оновлення.',
     invalid_archive: 'Вибраний файл не є дійсним пакетом оновлення NanoKVM.',
-    signature_invalid: 'Підпис оновлення відсутній або недійсний.',
+    signature_invalid:
+      'Підпис оновлення відсутній або недійсний. Пакет, зібраний на GitHub, не підписаний: вимкніть перевірку підпису в налаштуваннях оновлення й надішліть знову.',
     unsupported_package: 'Оновлення містить непідтримуваний пакет або архітектуру.',
     same_version: 'Цю версію вже встановлено.',
     install_start_failed: 'Не вдалося розпочати встановлення перевіреного оновлення.',
@@ -652,7 +663,8 @@ const nl: UpdateMessages = {
     upload_interrupted: 'De upload is onderbroken. Selecteer het bestand opnieuw.',
     no_space: 'Er is onvoldoende vrije opslagruimte voor deze update.',
     invalid_archive: 'Het gekozen bestand is geen geldig NanoKVM-updatepakket.',
-    signature_invalid: 'De updatehandtekening ontbreekt of is ongeldig.',
+    signature_invalid:
+      'De updatehandtekening ontbreekt of is ongeldig. Een pakket dat op GitHub is gebouwd, is niet ondertekend: zet de handtekeningcontrole uit bij updates en stuur het opnieuw.',
     unsupported_package: 'De update bevat een niet-ondersteund pakket of architectuur.',
     same_version: 'Deze versie is al geïnstalleerd.',
     install_start_failed: 'De installatie van de gecontroleerde update kon niet starten.',
@@ -701,7 +713,8 @@ const pl: UpdateMessages = {
     upload_interrupted: 'Przesyłanie zostało przerwane. Wybierz plik ponownie.',
     no_space: 'Brak wystarczającej ilości wolnego miejsca na aktualizację.',
     invalid_archive: 'Wybrany plik nie jest prawidłowym pakietem aktualizacji NanoKVM.',
-    signature_invalid: 'Brakuje podpisu aktualizacji lub jest on nieprawidłowy.',
+    signature_invalid:
+      'Brakuje podpisu aktualizacji lub jest on nieprawidłowy. Pakiet zbudowany w GitHub nie jest podpisany: wyłącz weryfikację podpisu w ustawieniach aktualizacji i wyślij go ponownie.',
     unsupported_package: 'Aktualizacja zawiera nieobsługiwany pakiet lub architekturę.',
     same_version: 'Ta wersja jest już zainstalowana.',
     install_start_failed: 'Nie udało się rozpocząć instalowania zweryfikowanej aktualizacji.',
@@ -750,7 +763,8 @@ const da: UpdateMessages = {
     upload_interrupted: 'Uploaden blev afbrudt. Vælg filen igen.',
     no_space: 'Der er ikke nok ledig lagerplads til opdateringen.',
     invalid_archive: 'Den valgte fil er ikke en gyldig NanoKVM-opdateringspakke.',
-    signature_invalid: 'Opdateringens signatur mangler eller er ugyldig.',
+    signature_invalid:
+      'Opdateringens signatur mangler eller er ugyldig. En pakke bygget på GitHub er ikke signeret: slå signaturkontrol fra under opdateringer, og send den igen.',
     unsupported_package:
       'Opdateringen indeholder en pakke eller arkitektur, der ikke understøttes.',
     same_version: 'Denne version er allerede installeret.',
@@ -800,7 +814,8 @@ const nb: UpdateMessages = {
     upload_interrupted: 'Opplastingen ble avbrutt. Velg filen på nytt.',
     no_space: 'Det er ikke nok ledig lagringsplass til oppdateringen.',
     invalid_archive: 'Den valgte filen er ikke en gyldig NanoKVM-oppdateringspakke.',
-    signature_invalid: 'Oppdateringssignaturen mangler eller er ugyldig.',
+    signature_invalid:
+      'Oppdateringssignaturen mangler eller er ugyldig. En pakke bygget på GitHub er ikke signert: slå av signaturkontrollen under oppdateringer, og send den på nytt.',
     unsupported_package: 'Oppdateringen inneholder en pakke eller arkitektur som ikke støttes.',
     same_version: 'Denne versjonen er allerede installert.',
     install_start_failed: 'Installasjonen av den kontrollerte oppdateringen kunne ikke starte.',
@@ -849,7 +864,8 @@ const id: UpdateMessages = {
     upload_interrupted: 'Unggahan terputus. Pilih kembali berkas dan coba lagi.',
     no_space: 'Ruang penyimpanan tidak cukup untuk pembaruan ini.',
     invalid_archive: 'Berkas yang dipilih bukan paket pembaruan NanoKVM yang valid.',
-    signature_invalid: 'Tanda tangan pembaruan hilang atau tidak valid.',
+    signature_invalid:
+      'Tanda tangan pembaruan hilang atau tidak valid. Paket yang dibuat di GitHub tidak ditandatangani: matikan verifikasi tanda tangan di pengaturan pembaruan, lalu kirim lagi.',
     unsupported_package: 'Pembaruan berisi paket atau arsitektur yang tidak didukung.',
     same_version: 'Versi ini sudah terpasang.',
     install_start_failed: 'Pemasangan pembaruan terverifikasi tidak dapat dimulai.',
@@ -897,7 +913,8 @@ const vi: UpdateMessages = {
     upload_interrupted: 'Quá trình tải lên bị gián đoạn. Hãy chọn lại tệp.',
     no_space: 'Không đủ dung lượng trống cho bản cập nhật này.',
     invalid_archive: 'Tệp đã chọn không phải gói cập nhật NanoKVM hợp lệ.',
-    signature_invalid: 'Chữ ký cập nhật bị thiếu hoặc không hợp lệ.',
+    signature_invalid:
+      'Chữ ký cập nhật bị thiếu hoặc không hợp lệ. Gói được dựng trên GitHub không được ký: hãy tắt xác minh chữ ký trong phần cập nhật rồi gửi lại.',
     unsupported_package: 'Bản cập nhật chứa gói hoặc kiến trúc không được hỗ trợ.',
     same_version: 'Phiên bản này đã được cài đặt.',
     install_start_failed: 'Không thể bắt đầu cài đặt bản cập nhật đã xác minh.',
@@ -944,7 +961,8 @@ const th: UpdateMessages = {
     upload_interrupted: 'การอัปโหลดถูกขัดจังหวะ โปรดเลือกไฟล์อีกครั้ง',
     no_space: 'พื้นที่จัดเก็บไม่เพียงพอสำหรับอัปเดตนี้',
     invalid_archive: 'ไฟล์ที่เลือกไม่ใช่แพ็กเกจอัปเดต NanoKVM ที่ถูกต้อง',
-    signature_invalid: 'ลายเซ็นอัปเดตหายไปหรือไม่ถูกต้อง',
+    signature_invalid:
+      'ลายเซ็นอัปเดตหายไปหรือไม่ถูกต้อง แพ็กเกจที่สร้างบน GitHub ไม่มีลายเซ็น โปรดปิดการตรวจสอบลายเซ็นในการตั้งค่าอัปเดต แล้วส่งอีกครั้ง',
     unsupported_package: 'อัปเดตมีแพ็กเกจหรือสถาปัตยกรรมที่ไม่รองรับ',
     same_version: 'ติดตั้งเวอร์ชันนี้แล้ว',
     install_start_failed: 'ไม่สามารถเริ่มติดตั้งอัปเดตที่ตรวจสอบแล้ว',
@@ -993,7 +1011,8 @@ const hu: UpdateMessages = {
     upload_interrupted: 'A feltöltés megszakadt. Válassza ki újra a fájlt.',
     no_space: 'Nincs elegendő szabad tárhely a frissítéshez.',
     invalid_archive: 'A kiválasztott fájl nem érvényes NanoKVM frissítési csomag.',
-    signature_invalid: 'A frissítés aláírása hiányzik vagy érvénytelen.',
+    signature_invalid:
+      'A frissítés aláírása hiányzik vagy érvénytelen. A GitHubon készült csomag nincs aláírva: kapcsold ki a frissítéseknél az aláírás-ellenőrzést, majd küldd el újra.',
     unsupported_package: 'A frissítés nem támogatott csomagot vagy architektúrát tartalmaz.',
     same_version: 'Ez a verzió már telepítve van.',
     install_start_failed: 'Az ellenőrzött frissítés telepítése nem indítható el.',
@@ -1041,7 +1060,8 @@ const cz: UpdateMessages = {
     upload_interrupted: 'Nahrávání bylo přerušeno. Vyberte soubor znovu.',
     no_space: 'Pro tuto aktualizaci není dostatek volného místa.',
     invalid_archive: 'Vybraný soubor není platný aktualizační balíček NanoKVM.',
-    signature_invalid: 'Podpis aktualizace chybí nebo je neplatný.',
+    signature_invalid:
+      'Podpis aktualizace chybí nebo je neplatný. Balíček sestavený na GitHubu není podepsaný: vypněte ověřování podpisu v nastavení aktualizací a odešlete jej znovu.',
     unsupported_package: 'Aktualizace obsahuje nepodporovaný balíček nebo architekturu.',
     same_version: 'Tato verze je již nainstalována.',
     install_start_failed: 'Instalaci ověřené aktualizace se nepodařilo spustit.',

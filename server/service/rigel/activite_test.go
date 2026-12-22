@@ -272,3 +272,19 @@ func TestActiviteNoterMemoire(t *testing.T) {
 		t.Fatalf("one line expected in memory, got %d", n)
 	}
 }
+
+// Octets nuls laissés par une coupure de courant (20/12) : la ligne qui les
+// suit reste lue.
+func TestActiviteOctetsNuls(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "2026-12-20.jsonl")
+	contenu := `{"t":"2026-12-19T23:59:15+00:00","src":"etat","lvl":"debug","msg":"a"}` + "\n" +
+		strings.Repeat("\x00", 152) + `{"t":"2026-12-20T00:08:01+00:00","src":"demarrage","lvl":"info","msg":"b"}` + "\n"
+	if err := os.WriteFile(f, []byte(contenu), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l := lireActivite(f, 10)
+	if len(l) != 2 || l[1].Msg != "b" {
+		t.Fatalf("2 lines expected with the last one kept, got %+v", l)
+	}
+}

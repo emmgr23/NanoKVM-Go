@@ -1,0 +1,381 @@
+#!/bin/sh
+
+export PATH=/bin
+echo "Run initramfs!"
+
+boot_mount=/boot
+root_mount=/realroot
+boot_from_sd=0
+root_dev=""
+boot_dev=""
+bootargs=""
+boot_key=0
+recovery_boot=0
+
+# Orion 2 (22/12) : chaque étape écrit une ligne au noyau en niveau 3, pour
+# qu'elle passe sur la console et soit gardée par la mémoire de plantage
+# (console-ramoops) même si le démarrage s'arrête ici. Avant, rien ne
+# disait où un démarrage bloqué sur le logo s'était arrêté.
+trace() {
+    echo "<3>orion-init: $*" > /dev/kmsg 2>/dev/null
+}
+
+# Le chien de garde matériel : le noyau Orion arrête de le nourrir 60 s
+# après le démarrage si personne ne l'a ouvert (redémarrage forcé). Un
+# shell ou le mode secours voulus le nourrissent eux mêmes (toutes les 5 s,
+# délai de 15 s), sinon le mode secours redémarrerait pendant l'écriture.
+nourrir_chien() {
+    [ -e /dev/watchdog0 ] && watchdog -t 5 -T 15 /dev/watchdog0 2>/dev/null
+}
+
+# Avant (Sipeed) : un shell sur la console série, sans fin, écran figé sur
+# le logo jusqu'à ce qu'on débranche. Maintenant : la raison est gardée et
+# le boîtier redémarre seul 3 s plus tard.
+run_sh() {
+    trace "stopped: ${1:-unknown reason}, restarting in 3 s"
+    sync
+    sleep 3
+    reboot -f
+    sleep 10
+    exec /bin/sh
+}
+
+msc() {
+    echo "[initramfs] Recovery mode"
+    trace "recovery mode (${1:-requested})"
+    nourrir_chien
+    mkdir -p /sys/kernel/config
+    mount -t configfs configfs /sys/kernel/config
+    if [ -n "$boot_dev" ] && [ "$boot_dev" != "$root_dev" ]; then
+        umount "$boot_dev" || true
+    fi
+    if [ -n "$root_dev" ]; then
+        umount "$root_dev" || true
+    fi
+
+    cd /sys/kernel/config/usb_gadget
+    mkdir g1
+    cd g1
+    echo 0x0100 > bcdDevice
+    echo 0x359F > idVendor
+    echo 0x3305 > idProduct
+
+    mkdir -p strings/0x409 -m 0770
+    echo "nanokvm-go" > strings/0x409/serialnumber
+    echo "sipeed" > strings/0x409/manufacturer
+    echo "nanokvm-go" > strings/0x409/product
+
+    mkdir -p configs/c.1 -m 0770
+    mkdir -p configs/c.1/strings/0x409 -m 0770
+    echo "gadget config" > configs/c.1/strings/0x409/configuration
+    echo 250 > configs/c.1/MaxPower # max 500mA
+
+    mkdir -p functions/mass_storage.disk0
+    mkdir -p functions/mass_storage.disk0/lun.0
+    ln -s functions/mass_storage.disk0 configs/c.1/
+    echo 1 > functions/mass_storage.disk0/lun.0/removable
+    echo /dev/mmcblk1p2 > functions/mass_storage.disk0/lun.0/file
+
+    ls /sys/class/udc/ | cat > UDC
+
+    /show_iostat $boot_from_sd &
+    cd /
+    /bin/sh
+}
+
+wait_for_device() {
+    local device="$1"
+    # 100 x 100 ms = 10 s (Sipeed : 5 s, après quoi un shell sans fin).
+    local retries="${2:-100}"
+    local i=0
+
+    while [ ! -e "$device" ] && [ $i -lt "$retries" ]; do
+        usleep 100000
+        i=$((i + 1))
+    done
+
+    [ -e "$device" ]
+}
+
+create_sd_boot_service() {
+    # create boot script
+    sd_boot_script=/realroot/opt/scripts/sd_boot.sh
+    block_device="${root_dev%p*}"
+    partition_num="${root_dev##*[^0-9]}"
+    if [ ! -f ${sd_boot_script} ]; then
+        echo "#!/bin/bash
+if [ -f /boot/check_resize2fs ]; then
+    echo -e \"d\\n${partition_num}\\nn\\np\\n${partition_num}\\n\\n\\nw\\n\" | fdisk "$block_device"
+    /opt/e2fs-static/resize2fs ${root_dev}
+    rm /boot/check_resize2fs
+fi
+" > ${sd_boot_script}
+    chmod +x ${sd_boot_script}
+    fi
+
+    # create boot service
+    service_path=/realroot/etc/systemd/system/sd_boot.service
+    if [ ! -f ${service_path} ]; then
+        echo "[Unit]
+Description=Run sd boot
+DefaultDependencies=no
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /opt/scripts/sd_boot.sh
+Restart=no
+
+[Install]
+WantedBy=default.target" > ${service_path}
+        mkdir -p /realroot/etc/systemd/system/default.target.wants
+        ln -s ${service_path} /realroot/etc/systemd/system/default.target.wants/sd_boot.service
+    fi
+}
+
+mount -t proc proc /proc || run_sh "proc not mounted"
+mount -t sysfs sysfs /sys || run_sh "sysfs not mounted"
+mount -t devtmpfs devtmpfs /dev || run_sh "devtmpfs not mounted"
+trace "start"
+
+wait_for_device "/proc/cmdline" || run_sh "no /proc/cmdline"
+bootargs=$(cat /proc/cmdline 2>/dev/null)
+
+case " $bootargs " in
+    *" initramfs "*)
+        # Shell demandé exprès (ligne de commande) : on le garde.
+        nourrir_chien
+        exec /bin/sh
+        ;;
+esac
+
+for arg in $bootargs; do
+    case "$arg" in
+        root=*)
+            root_dev="${arg#root=}"
+            ;;
+        bootpart=*)
+            boot_dev="${arg#bootpart=}"
+            ;;
+        recovery=*)
+            recovery_boot="${arg#recovery=}"
+            ;;
+        boot_key=*)
+            boot_key="${arg#boot_key=}"
+            ;;
+    esac
+done
+
+if [ -z "$root_dev" ]; then
+    echo "No root device in cmdline"
+    run_sh "no root device in cmdline"
+fi
+
+block_device="${root_dev%p*}"
+root_part_num="${root_dev##*p}"
+if [ -z "$root_part_num" ] || [ "$root_part_num" -le 1 ] 2>/dev/null; then
+    echo "Invalid root partition: $root_dev"
+    run_sh "invalid root partition $root_dev"
+fi
+
+if [ "$root_dev" = "/dev/mmcblk1p2" ]; then
+    boot_from_sd=1
+fi
+
+if [ -z "$boot_dev" ]; then
+    if [ "$boot_from_sd" -eq 1 ]; then
+        boot_dev="$root_dev"
+    else
+        boot_part_num=$((root_part_num - 1))
+        boot_dev="${block_device}p${boot_part_num}"
+    fi
+fi
+
+wait_for_device "$root_dev" || run_sh "$root_dev did not appear within 10 s"
+trace "$root_dev present"
+
+mkdir -p "$boot_mount"
+mkdir -p "$root_mount"
+
+if [ "$recovery_boot" = "1" ] || [ "$boot_key" = "1" ]; then
+    msc
+fi
+
+if [ "$boot_from_sd" -ne 1 ]; then
+    wait_for_device "$boot_dev" || run_sh "$boot_dev did not appear within 10 s"
+
+    mount -o ro "$boot_dev" "$boot_mount"
+    if [ "$?" -ne 0 ]; then
+        echo "Mount bootfs failed, try fsck.vfat ..."
+        mount -o ro "$root_dev" "$root_mount"
+        cp "$root_mount"/opt/e2fs-static/fsck.fat /fsck.vfat
+        umount "$root_dev"
+        /fsck.vfat -a "$boot_dev"
+        rm -f /fsck.vfat
+        mount -o rw "$boot_dev" "$boot_mount"
+        mfail="$?"
+        if [ "${mfail}" -ne 0 ]
+        then
+            echo "Recover with fsck.vfat failed, enter USB upgrade mode"
+            msc
+        fi
+    fi
+
+    # check step into recovery mode
+    if [ -e "$boot_mount"/rec ]
+    then
+        mount -o remount,rw "$boot_mount"
+        rm -f "$boot_mount"/rec
+        sync
+        msc
+    fi
+
+    if [ -e /boot/check_resize2fs ]; then
+        echo "/boot/check_resize2fs exists, now check ..."
+        mount -o ro "$root_dev" "$root_mount"
+        cp "$root_mount"/opt/e2fs-static/tune2fs /tune2fs
+        cp "$root_mount"/opt/e2fs-static/resize2fs /resize2fs
+        umount "$root_dev"
+        echo "Resizing rootfs ..."
+        /tune2fs -O^resize_inode "$root_dev"
+        e2fsck -fvp "$root_dev"
+        if [ "$?" -ne 0 ]; then
+            e2fsck -fvy "$root_dev"
+        fi
+        /resize2fs "$root_dev"
+        mount -o remount,rw "$boot_mount"
+        rm -f "$boot_mount/check_resize2fs"
+        rm -f /resize2fs /tune2fs
+        echo "[initramfs] resize rootfs done"
+        sync
+    fi
+
+    # mount rootfs
+    mount -o rw "$root_dev" "$root_mount"
+    mfail="$?"
+    if [ "${mfail}" -ne 0 ]
+    then
+        echo "Mount rootfs failed, try e2fsck ..."
+        e2fsck -fvp "$root_dev"
+        if [ "$?" -ne 0 ]; then
+            e2fsck -fvy "$root_dev"
+        fi
+        mount -o rw "$root_dev" "$root_mount"
+        mfail="$?"
+        if [ "${mfail}" -ne 0 ]
+        then
+            echo "Recover with e2fsck failed, enter USB upgrade mode"
+            msc "root not mountable after e2fsck"
+        fi
+    fi
+else
+    mount -o rw "$root_dev" "$root_mount"
+    mfail="$?"
+    if [ "${mfail}" -ne 0 ]
+    then
+        echo "Mount rootfs failed, try e2fsck ..."
+        e2fsck -fvp "$root_dev"
+        if [ "$?" -ne 0 ]; then
+            e2fsck -fvy "$root_dev"
+        fi
+        mount -o rw "$root_dev" "$root_mount"
+        mfail="$?"
+        if [ "${mfail}" -ne 0 ]
+        then
+            echo "Recover with e2fsck failed, enter USB upgrade mode"
+            msc "root not mountable after e2fsck"
+        fi
+    fi
+
+    boot_mount="$root_mount/boot"
+    mkdir -p "$boot_mount"
+
+    if [ -e "$boot_mount"/rec ]
+    then
+        rm -f "$boot_mount"/rec
+        sync
+        msc
+    fi
+
+    # config rootfs
+    create_sd_boot_service
+fi
+
+if dmesg | grep -q "running e2fsck is recommended"; then
+    echo "Rootfs needs e2fsck, unmount and repair ..."
+    umount "$root_mount" 2>/dev/null || true
+
+    echo "Running e2fsck -fvp $root_dev ..."
+    e2fsck -fvp "$root_dev"
+    if [ "$?" -ne 0 ]; then
+        echo "e2fsck failed, trying with -fvy ..."
+        e2fsck -fvy "$root_dev"
+    fi
+
+    mount -o rw "$root_dev" "$root_mount"
+    if [ "$?" -ne 0 ]; then
+        echo "Mount rootfs failed after e2fsck, entering recovery mode"
+        msc
+    fi
+fi
+
+# set device key
+device_key=$(cat /proc/ax_proc/uid | awk '{print $2}' | cut -c 3-)
+echo "$device_key" > "$root_mount/device_key"
+
+# set mac addr
+mac_uid=$(sha512sum "$root_mount/device_key" | head -c 4)
+mac_hi=$(echo "$mac_uid" | cut -c 1-2)
+mac_lo=$(echo "$mac_uid" | cut -c 3-4)
+
+if [ -e "$boot_mount/first_time_boot" ]; then
+    echo "kvm-${mac_hi}${mac_lo}" > "$root_mount/etc/hostname"
+    hosts_file="$root_mount/etc/hosts"
+    if grep -q '^127\.0\.1\.1[[:space:]]\+' "$hosts_file"; then
+        sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\tkvm-${mac_hi}${mac_lo}/" "$hosts_file"
+    else
+        echo -e "127.0.1.1\tkvm-${mac_hi}${mac_lo}" >> "$hosts_file"
+    fi
+    if [ "$boot_from_sd" -ne 1 ]; then
+        mount -o remount,rw "$boot_mount"
+    fi
+    rm -f "$boot_mount/first_time_boot"
+    sync
+fi
+
+if [ "$boot_from_sd" -ne 1 ]; then
+    umount "$boot_dev"
+fi
+
+# Le 20/12, un démarrage s'est arrêté ici : « Attempted to kill init!
+# exitcode=0x00007f00 » à 2,39 s, juste après la reprise du journal ext4
+# d'un arrêt brutal. 0x7f = 127 : switch_root n'a pas pu lancer /sbin/init
+# du vrai système, et le noyau a redémarré ; le démarrage suivant était
+# normal. On essaie donc /sbin/init avant de basculer, et au besoin on
+# répare le système de fichiers puis on réessaie (3 fois au plus).
+# /sbin/init est un lien vers systemd ; appelé sous le nom « init »,
+# systemd refuse --version (mesuré le 22/12 sur le boîtier : sortie 1), on
+# essaie donc la cible du lien, chemin vu depuis le vrai système.
+init_lance() {
+    cible=$(readlink "$root_mount/sbin/init")
+    case "$cible" in
+        /*) ;;
+        "") cible=/sbin/init ;;
+        *) cible="/sbin/$cible" ;;
+    esac
+    chroot "$root_mount" "$cible" --version >/dev/null 2>&1
+}
+essai=0
+while ! init_lance; do
+    essai=$((essai + 1))
+    trace "/sbin/init not runnable on $root_dev (attempt $essai)"
+    if [ "$essai" -ge 3 ]; then
+        run_sh "/sbin/init still not runnable after e2fsck"
+    fi
+    sync
+    umount "$root_mount" 2>/dev/null
+    e2fsck -fy "$root_dev"
+    trace "e2fsck -fy exit $?"
+    mount -o rw "$root_dev" "$root_mount" || trace "remount of $root_dev failed"
+done
+trace "switch_root to $root_dev"
+exec switch_root "$root_mount" /sbin/init

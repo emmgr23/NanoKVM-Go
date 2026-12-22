@@ -17,6 +17,7 @@ package rigel
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -358,7 +359,12 @@ func lireActivite(chemin string, max int) []EntreeActivite {
 	sc.Buffer(make([]byte, 64*1024), maxLine)
 	for sc.Scan() {
 		var e EntreeActivite
-		if json.Unmarshal(sc.Bytes(), &e) != nil || e.T == "" {
+		// Une coupure de courant laisse des octets nuls à la place des
+		// dernières lignes (152 mesurés le 20/12) ; la ligne écrite au
+		// démarrage suivant les suit sans retour à la ligne. On les retire
+		// pour ne pas perdre cette ligne.
+		ligne := bytes.TrimLeft(sc.Bytes(), "\x00")
+		if json.Unmarshal(ligne, &e) != nil || e.T == "" {
 			continue
 		}
 		sortie = append(sortie, e)

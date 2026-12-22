@@ -324,7 +324,7 @@ lv_obj_t *page_a_propos_demo()
 lv_obj_t *page_demarrage_demo()
 {
 	build_afficher("50 · 0f564fa");
-	orion_afficher("3");
+	orion_afficher("4");
 	return page_demarrage();
 }
 // Page Écran défilée jusqu'au fuseau horaire, en automatique puis en manuel.
@@ -1034,6 +1034,10 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_ouverts == 1, "ligne téléphone : point d'accès ouvert");
 	toucher(60, 34 + 200 - 30 + 6);
 	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_fermes == 0, "étape suivante : point d'accès gardé");
+	// 20/12 : la veille fermait le point d'accès au bout de 60 s.
+	attendre(70 * 1000);
+	app_tic();
+	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_fermes == 0, "70 s sans toucher : ni veille ni point d'accès fermé");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::WIFI && g_ap_fermes == 1, "retour : point d'accès fermé une fois");
 	glisser(60, 120, 220, 120);

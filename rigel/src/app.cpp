@@ -803,7 +803,19 @@ void app_tic()
 			afficher(g_dernier_niveau1, 0);
 		}
 	}
-	if (!g_en_veille && !calib && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
+	// Wi-Fi par téléphone (20/12) : la veille, au bout de 60 s sans toucher,
+	// quittait la page et coupait le point d'accès pendant qu'Emm tapait le
+	// mot de passe sur l'iPhone (journal du boîtier : point d'accès arrêté
+	// 60 s après son ouverture, deux fois). Pas de veille tant qu'il est
+	// ouvert ; il se ferme seul après 10 min sans toucher, pour ne pas rester
+	// ouvert à côté d'un boîtier oublié.
+	const bool ap_ouvert = g_ecran == Ecran::WIFI_AP && g_ap_ouvert;
+	constexpr uint32_t AP_OUBLIE_MS = 10u * 60u * 1000u;
+	if (ap_ouvert && lv_display_get_inactive_time(nullptr) > AP_OUBLIE_MS) {
+		journal(Niveau::INFO, "wifi", "hotspot closed after 10 min without a touch");
+		retour();
+	}
+	if (!g_en_veille && !calib && !ap_ouvert && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.

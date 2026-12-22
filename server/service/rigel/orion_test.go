@@ -266,7 +266,7 @@ func TestMoyenneEcritures(t *testing.T) {
 // remplace que le noyau de Sipeed, garde une copie vérifiée, ne touche pas
 // un noyau inconnu, et le retrait remet celui de Sipeed.
 func TestOrionNoyau(t *testing.T) {
-	if md5Hex(noyauOrion) != md5NoyauOrion1 || len(noyauOrion) != 6482984 {
+	if md5Hex(noyauOrion) != md5NoyauOrion2 || len(noyauOrion) != 6482736 {
 		t.Fatalf("noyau embarqué %s, %d octets", md5Hex(noyauOrion), len(noyauOrion))
 	}
 	fin, _ := preparerOrion(t, dtbOrion)
@@ -287,7 +287,7 @@ func TestOrionNoyau(t *testing.T) {
 	// Noyau de Sipeed : copie puis Orion.
 	_ = os.WriteFile(FichierNoyau, sipeed, 0o644)
 	o.poserNoyau()
-	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion2 {
 		t.Fatal("noyau Orion non posé")
 	}
 	if b, _ := os.ReadFile(FichierNoyauSipeed); !bytes.Equal(b, sipeed) {
@@ -317,12 +317,12 @@ func TestOrionNoyau(t *testing.T) {
 	if err := o.retirerNoyau(); err == nil {
 		t.Fatal("retrait accepté sans copie valable")
 	}
-	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion2 {
 		t.Fatal("noyau Orion perdu")
 	}
 }
 
-// Orion 0 (posé à la main le 18/12) passe à Orion 1 sans refaire la copie de
+// Orion 0 (posé à la main le 18/12) et Orion 1 passent à Orion 2 sans refaire la copie de
 // Sipeed ; le noyau n'est posé qu'avec le réglage du chien de garde ; et un
 // retrait qui ne peut pas remettre le noyau ne touche à rien d'autre.
 func TestOrionNoyauGardes(t *testing.T) {
@@ -340,7 +340,7 @@ func TestOrionNoyauGardes(t *testing.T) {
 	if err := o.Poser(); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion1 {
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion2 {
 		t.Fatal("Orion 0 non mis à jour")
 	}
 	if b, _ := os.ReadFile(FichierChienGardeOrion); !bytes.Equal(b, confOrion) {
@@ -348,8 +348,24 @@ func TestOrionNoyauGardes(t *testing.T) {
 	}
 	// Valeur écrite en clair : le 19/12 la constante était restée à « 2 »
 	// (remplacement raté) et ce test, qui comparait à la constante, passait.
-	if e := LireEtatOrion(); e.Version != "3" {
+	if e := LireEtatOrion(); e.Version != "4" {
 		t.Fatalf("version %q", e.Version)
+	}
+	// Orion 1 (19/12) passe aussi à Orion 2, sans refaire la copie.
+	orion1 := []byte("orion 1")
+	anc1 := md5NoyauOrion1
+	md5NoyauOrion1 = md5Hex(orion1)
+	defer func() { md5NoyauOrion1 = anc1 }()
+	_ = os.WriteFile(FichierNoyau, orion1, 0o644)
+	if e := LireEtatOrion(); e.Version != "3" {
+		t.Fatalf("version with Orion 1 %q", e.Version)
+	}
+	o.poserNoyau()
+	if b, _ := os.ReadFile(FichierNoyau); md5Hex(b) != md5NoyauOrion2 {
+		t.Fatal("Orion 1 non mis à jour")
+	}
+	if b, _ := os.ReadFile(FichierNoyauSipeed); !bytes.Equal(b, sipeed) {
+		t.Fatal("copie de Sipeed touchée")
 	}
 
 	// Copie de Sipeed abîmée : le retrait refuse et laisse tout en place.

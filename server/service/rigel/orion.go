@@ -45,14 +45,21 @@ var confOrion []byte
 // Mesuré le 19/12 sans systemd au rendez vous : message à 90,4 s, boîtier
 // relancé vers 100 s ; avec systemd, aucun déclenchement. Détails : 19_ORION.md.
 //
-//go:embed orion/kernel_orion_1.img
+// Orion 2 (22/12) : même noyau, initramfs de Sipeed durci. Chaque étape est
+// écrite dans la mémoire de plantage ; un démarrage qui s'arrête redémarre
+// seul au lieu d'ouvrir un shell sans fin ; /sbin/init est essayé avant de
+// basculer, avec réparation du système de fichiers au besoin (le 20/12, un
+// démarrage est mort là : « Attempted to kill init! exitcode=0x00007f00 ») ;
+// le mode secours nourrit le chien de garde.
+//
+//go:embed orion/kernel_orion_2.img
 var noyauOrion []byte
 
 const (
 	// Version d'Orion annoncée par l'écran et la page web : 1 = arbre et
 	// chien de garde (17/12), 2 = noyau Orion 0, 3 = noyau Orion 1 et sa
-	// garde de démarrage (19/12).
-	VersionOrion          = "3"
+	// garde de démarrage (19/12), 4 = noyau Orion 2, initramfs durci (22/12).
+	VersionOrion          = "4"
 	VersionOrionSansNoyau = "1"
 	// 2 min après le lancement du serveur : le démarrage a fini de lire la
 	// mémoire, comme pour la copie du firmware (90 s).
@@ -71,6 +78,7 @@ var (
 	md5NoyauSipeed = "52f193eef885fa1c72d07739b7a2bcb3"
 	md5NoyauOrion0 = "bf0748cf081a1d36e0d6def94eb8e562"
 	md5NoyauOrion1 = "ac407301ee82599949b21be3d33ede11"
+	md5NoyauOrion2 = "87aa58114cda10ef12e0cf6b4ba1df70"
 	// Dans /proc/version : « (orion@orion-1) » pour Orion 1 et les suivants,
 	// la date de compilation pour Orion 0 (compilé sous root@vm).
 	signatureNoyauOrion0 = "#2 SMP PREEMPT Fri Dec 18 12:50:32 WET 2026"
@@ -349,16 +357,16 @@ func (o *Orion) poserNoyau() {
 		return
 	}
 	switch m := md5Hex(actuel); m {
-	case md5NoyauOrion1:
+	case md5NoyauOrion2:
 		return
-	case md5NoyauOrion0:
-		// Orion 0 vers Orion 1 : la copie de Sipeed existe déjà (posée avec
-		// Orion 0), on ne la refait pas à partir d'Orion 0.
+	case md5NoyauOrion0, md5NoyauOrion1:
+		// Orion 0 ou 1 vers Orion 2 : la copie de Sipeed existe déjà (posée
+		// avec le premier noyau Orion), on ne la refait pas à partir d'Orion.
 		if err := ecrireVerifie(FichierNoyau, noyauOrion, 0o644); err != nil {
 			o.noter("error", "orion: kernel not updated: "+err.Error())
 			return
 		}
-		o.noter("info", "orion: kernel "+md5NoyauOrion1+" installed (was Orion 0), used from the next start")
+		o.noter("info", "orion: kernel "+md5NoyauOrion2+" installed (was an older Orion kernel), used from the next start")
 	case md5NoyauSipeed:
 		if b, err := os.ReadFile(FichierNoyauSipeed); err != nil || md5Hex(b) != md5NoyauSipeed {
 			if err := ecrireVerifie(FichierNoyauSipeed, actuel, 0o644); err != nil {
@@ -370,7 +378,7 @@ func (o *Orion) poserNoyau() {
 			o.noter("error", "orion: kernel not installed: "+err.Error())
 			return
 		}
-		o.noter("info", "orion: kernel "+md5NoyauOrion1+" installed (was Sipeed's), used from the next start")
+		o.noter("info", "orion: kernel "+md5NoyauOrion2+" installed (was Sipeed's), used from the next start")
 	default:
 		o.noter("warn", "orion: unknown kernel "+m+", left as it is")
 	}
@@ -383,7 +391,7 @@ func (o *Orion) retirerNoyau() error {
 	if err != nil {
 		return nil
 	}
-	if m := md5Hex(actuel); m != md5NoyauOrion0 && m != md5NoyauOrion1 {
+	if m := md5Hex(actuel); m != md5NoyauOrion0 && m != md5NoyauOrion1 && m != md5NoyauOrion2 {
 		return nil
 	}
 	b, err := os.ReadFile(FichierNoyauSipeed)
