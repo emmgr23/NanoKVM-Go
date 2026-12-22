@@ -89,6 +89,22 @@ The full list, with where to find each feature, is in the KVM itself:
 | Screen recording and color correction in the browser | beta |
 | USB webcam | not possible on the Go+ (its kernel has no USB webcam function) |
 
+## Orion base
+
+Rigel installs **Orion** under it, two minutes after it starts, and removes it
+from **About, Orion base**. Orion replaces Sipeed's kernel, device tree and part
+of the system settings with versions built from Sipeed's own sources:
+
+- the kernel's last messages are kept across a reset, and each boot step is
+  written there, so a boot that stops can be read afterwards;
+- a frozen system, or a boot that stops before the system starts, restarts by
+  itself instead of staying on the logo;
+- a boot that cannot start the system repairs the file system and tries again;
+- services that do nothing on this board are turned off.
+
+The boot loader stays Sipeed's: Orion never writes `boot.bin` or `uboot.bin`.
+Details and sources: [docs/orion](docs/orion/README.md).
+
 ## Reporting a problem
 
 Open an issue on this repository with what you did, what you expected, and the
