@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -35,7 +36,13 @@ var (
 	FichierStatBloc       = "/sys/block/mmcblk1/stat"
 	FichierDiagOrion      = "/var/lib/rigel/orion/diag.json"
 	FichierHistEcritures  = "/var/lib/rigel/orion/ecritures.json"
+	FichierPlantagesVus   = "/var/lib/rigel/orion/plantages_vus.json"
 	lireRaisonRedemarrage = lireAbortStatus
+	// Messages du noyau du démarrage en cours (dmesg), variable pour les tests.
+	lireMessagesNoyau = func() string {
+		b, _ := exec.Command("dmesg").Output()
+		return string(b)
+	}
 )
 
 const (
@@ -59,6 +66,67 @@ type EtatDiagOrion struct {
 	EcritDemarKo  int64    `json:"written_boot_kb"`
 	MoyenneJourKo int64    `json:"avg_day_kb"` // sur l'historique gardé
 	Erreur        string   `json:"error,omitempty"`
+	// 22/12 : ce que disent les fichiers gardés, et le démarrage en cours.
+	Cause      string   `json:"crash_cause,omitempty"` // « kernel panic: … » du plus récent
+	Nouveaux   int      `json:"new_crash_logs"`        // pas encore signalés
+	Coupure    bool     `json:"power_cut"`             // ext4 a repris son journal : arrêt brutal avant ce démarrage
+	EtapesInit []string `json:"boot_steps"`            // lignes « orion-init: » d'Orion 2, avec l'instant
+}
+
+// analyserPlantage : la ligne qui dit pourquoi le noyau s'est arrêté, et la
+// dernière étape du démarrage écrite par Orion 2. Le 20/12 : « Kernel panic -
+// not syncing: Attempted to kill init! exitcode=0x00007f00 », le script de
+// démarrage n'avait pas pu lancer le système (127).
+func analyserPlantage(texte string) string {
+	cause, etape := "", ""
+	for _, l := range strings.Split(texte, "\n") {
+		if i := strings.Index(l, "Kernel panic - not syncing: "); i >= 0 && cause == "" {
+			cause = "kernel panic: " + strings.TrimSpace(l[i+len("Kernel panic - not syncing: "):])
+		}
+		if i := strings.Index(l, "orion-init: "); i >= 0 {
+			etape = strings.TrimSpace(l[i+len("orion-init: "):])
+		}
+	}
+	if strings.Contains(cause, "Attempted to kill init") {
+		cause += " (the start-up script could not start the system)"
+	}
+	if etape != "" {
+		if cause == "" {
+			cause = "start-up stopped"
+		}
+		cause += ", last step: " + etape
+	}
+	return cause
+}
+
+// etapesDemarrage : les lignes « orion-init: » du démarrage en cours, et si
+// ext4 a dû reprendre son journal (arrêt sans démontage, le plus souvent un
+// câble débranché).
+func etapesDemarrage(dmesg string) (etapes []string, coupure bool) {
+	etapes = []string{}
+	for _, l := range strings.Split(dmesg, "\n") {
+		if i := strings.Index(l, "orion-init: "); i >= 0 {
+			instant := ""
+			if a, b := strings.Index(l, "["), strings.Index(l, "]"); a >= 0 && b > a {
+				instant = strings.TrimSpace(l[a+1:b]) + " s "
+			}
+			etapes = append(etapes, instant+strings.TrimSpace(l[i+len("orion-init: "):]))
+		}
+		if strings.Contains(l, "EXT4-fs (mmcblk1p2): recovery complete") {
+			coupure = true
+		}
+	}
+	return etapes, coupure
+}
+
+// empreintePlantage : nom, taille et date d'un fichier gardé, pour ne
+// signaler chacun qu'une fois. Avant le 22/12, l'alerte revenait à chaque
+// lancement du serveur tant que les fichiers restaient (ils restent).
+func empreintePlantage(p string) string {
+	if st, err := os.Stat(p); err == nil {
+		return fmt.Sprintf("%s|%d|%d", p, st.Size(), st.ModTime().Unix())
+	}
+	return p
 }
 
 // lireAbortStatus : lit puis efface le registre par /dev/mem, en accès de
@@ -178,6 +246,35 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 	if e.Plantages == nil {
 		e.Plantages = []string{}
 	}
+	e.EtapesInit, e.Coupure = etapesDemarrage(lireMessagesNoyau())
+	vus := map[string]bool{}
+	if b, err := os.ReadFile(FichierPlantagesVus); err == nil {
+		var l []string
+		if json.Unmarshal(b, &l) == nil {
+			for _, x := range l {
+				vus[x] = true
+			}
+		}
+	}
+	var empreintes []string
+	for _, p := range e.Plantages {
+		em := empreintePlantage(p)
+		empreintes = append(empreintes, em)
+		if !vus[em] {
+			e.Nouveaux++
+		}
+		// La cause : celle du fichier de messages le plus complet (dmesg-
+		// ramoops garde tout le tampon à la panique, console-ramoops la console).
+		if d, err := os.ReadFile(p); err == nil {
+			if c := analyserPlantage(string(d)); c != "" && (e.Cause == "" || strings.Contains(p, "dmesg")) {
+				e.Cause = c
+			}
+		}
+	}
+	if b, err := json.Marshal(empreintes); err == nil {
+		_ = os.MkdirAll(filepath.Dir(FichierPlantagesVus), 0o755)
+		_ = ecrireAtomique(FichierPlantagesVus, b)
+	}
 	e.EcritKo = lireEntier(FichierEcrituresExt4)
 	e.EcritDemarKo = secteursEcrits(FichierStatBloc) / 2
 	e.MoyenneJourKo = moyenneEcritures(time.Now(), e.EcritKo)
@@ -185,14 +282,29 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 		_ = os.MkdirAll(filepath.Dir(FichierDiagOrion), 0o755)
 		_ = ecrireAtomique(FichierDiagOrion, b)
 	}
-	o.noter("info", fmt.Sprintf("orion: previous reset abort status %s, %d kernel crash logs kept, %d MB written since the filesystem was created",
-		e.AbortBrut, len(e.Plantages), e.EcritKo>>10))
-	if a != nil && (e.Abort || len(e.Plantages) > 0) {
+	o.noter("info", fmt.Sprintf("orion: previous reset abort status %s, %d kernel crash logs kept (%d new), %d MB written since the filesystem was created",
+		e.AbortBrut, len(e.Plantages), e.Nouveaux, e.EcritKo>>10))
+	if e.Coupure {
+		o.noter("info", "orion: the previous stop was not clean (file system journal replayed), usually a power cut")
+	}
+	if len(e.EtapesInit) > 0 {
+		o.noter("info", "orion: start-up steps: "+strings.Join(e.EtapesInit, " · "))
+	}
+	if e.Cause != "" {
+		o.noter("warn", "orion: last kernel stop: "+e.Cause)
+	}
+	// Alerte seulement pour du neuf : un redémarrage par le chien de garde
+	// (registre lu puis effacé à chaque démarrage) ou un fichier pas encore
+	// signalé.
+	if a != nil && (e.Abort || e.Nouveaux > 0) {
 		msg := "The KVM restarted by itself after a freeze"
-		if len(e.Plantages) > 0 {
-			msg += "; the kernel's last messages were kept (About, Orion base)"
+		if e.Nouveaux > 0 && e.Cause != "" {
+			msg = "The KVM restarted by itself after a " + e.Cause
 		}
-		a.Lever("redemarrage", "warn", msg, e.AbortBrut, "orion")
+		if e.Coupure {
+			msg += ", after a power cut"
+		}
+		a.Lever("redemarrage", "warn", msg+" (About, Orion base)", e.AbortBrut, "orion")
 	}
 	return e
 }

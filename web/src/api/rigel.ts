@@ -480,6 +480,12 @@ export type OrionDiag = {
   written_boot_kb: number;
   avg_day_kb: number;
   error?: string;
+  // 22/12 : cause du dernier arrêt du noyau, arrêt brutal avant ce
+  // démarrage, étapes du démarrage d'Orion 2.
+  crash_cause?: string;
+  new_crash_logs?: number;
+  power_cut?: boolean;
+  boot_steps?: string[];
 };
 export function getOrionDiag() {
   return http.get('/api/rigel/orion/diag');

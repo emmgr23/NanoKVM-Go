@@ -266,7 +266,10 @@ export type RigelKvmMessages = Record<
   | 'orionCrashLogs'
   | 'orionCrashOpen'
   | 'orionWritten'
-  | 'orionWrittenTotal',
+  | 'orionWrittenTotal'
+  | 'orionPowerCut'
+  | 'orionCrashCause'
+  | 'orionBootSteps',
   string
 >;
 
@@ -563,7 +566,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Open',
     orionWritten:
       '{{total}} GB written to the memory since the system was created, about {{day}} MB a day',
-    orionWrittenTotal: '{{total}} GB written to the memory since the system was created'
+    orionWrittenTotal: '{{total}} GB written to the memory since the system was created',
+    orionPowerCut: 'The stop before this start was not clean (power cut or unplugged).',
+    orionCrashCause: 'Last kernel stop: {{cause}}',
+    orionBootSteps: 'Start-up steps'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -860,7 +866,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Ouvrir',
     orionWritten:
       '{{total}} Go écrits sur la mémoire depuis la création du système, environ {{day}} Mo par jour',
-    orionWrittenTotal: '{{total}} Go écrits sur la mémoire depuis la création du système'
+    orionWrittenTotal: '{{total}} Go écrits sur la mémoire depuis la création du système',
+    orionPowerCut: "L'arrêt avant ce démarrage n'était pas propre (coupure ou câble débranché).",
+    orionCrashCause: 'Dernier arrêt du noyau : {{cause}}',
+    orionBootSteps: 'Étapes du démarrage'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1158,7 +1167,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Abrir',
     orionWritten:
       '{{total}} GB escritos en la memoria desde que se creó el sistema, unos {{day}} MB al día',
-    orionWrittenTotal: '{{total}} GB escritos en la memoria desde que se creó el sistema'
+    orionWrittenTotal: '{{total}} GB escritos en la memoria desde que se creó el sistema',
+    orionPowerCut:
+      'La parada antes de este arranque no fue limpia (corte de corriente o cable desconectado).',
+    orionCrashCause: 'Última parada del núcleo: {{cause}}',
+    orionBootSteps: 'Pasos del arranque'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1455,7 +1468,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Öffnen',
     orionWritten:
       '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben, etwa {{day}} MB pro Tag',
-    orionWrittenTotal: '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben'
+    orionWrittenTotal: '{{total}} GB seit Erstellung des Systems in den Speicher geschrieben',
+    orionPowerCut:
+      'Das Ausschalten vor diesem Start war nicht sauber (Stromausfall oder Kabel gezogen).',
+    orionCrashCause: 'Letzter Kernel-Halt: {{cause}}',
+    orionBootSteps: 'Startschritte'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1754,7 +1771,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Apri',
     orionWritten:
       '{{total}} GB scritti sulla memoria dalla creazione del sistema, circa {{day}} MB al giorno',
-    orionWrittenTotal: '{{total}} GB scritti sulla memoria dalla creazione del sistema'
+    orionWrittenTotal: '{{total}} GB scritti sulla memoria dalla creazione del sistema',
+    orionPowerCut:
+      'Lo spegnimento prima di questo avvio non è stato pulito (blackout o cavo scollegato).',
+    orionCrashCause: 'Ultimo arresto del kernel: {{cause}}',
+    orionBootSteps: "Passi dell'avvio"
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -2050,7 +2071,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Abrir',
     orionWritten:
       '{{total}} GB escritos na memória desde a criação do sistema, cerca de {{day}} MB por dia',
-    orionWrittenTotal: '{{total}} GB escritos na memória desde a criação do sistema'
+    orionWrittenTotal: '{{total}} GB escritos na memória desde a criação do sistema',
+    orionPowerCut:
+      'A paragem antes deste arranque não foi limpa (corte de energia ou cabo desligado).',
+    orionCrashCause: 'Última paragem do kernel: {{cause}}',
+    orionBootSteps: 'Passos do arranque'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2347,7 +2372,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Openen',
     orionWritten:
       '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt, ongeveer {{day}} MB per dag',
-    orionWrittenTotal: '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt'
+    orionWrittenTotal: '{{total}} GB naar het geheugen geschreven sinds het systeem werd gemaakt',
+    orionPowerCut:
+      'Het uitschakelen vóór deze start was niet netjes (stroomonderbreking of kabel losgetrokken).',
+    orionCrashCause: 'Laatste kernelstop: {{cause}}',
+    orionBootSteps: 'Opstartstappen'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2640,7 +2669,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Otwórz',
     orionWritten:
       '{{total}} GB zapisanych w pamięci od utworzenia systemu, około {{day}} MB dziennie',
-    orionWrittenTotal: '{{total}} GB zapisanych w pamięci od utworzenia systemu'
+    orionWrittenTotal: '{{total}} GB zapisanych w pamięci od utworzenia systemu',
+    orionPowerCut:
+      'Zatrzymanie przed tym uruchomieniem nie było czyste (zanik zasilania lub odłączony kabel).',
+    orionCrashCause: 'Ostatnie zatrzymanie jądra: {{cause}}',
+    orionBootSteps: 'Kroki uruchamiania'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2930,7 +2963,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'Uložené záznamy pádů jádra: {{n}}',
     orionCrashOpen: 'Otevřít',
     orionWritten: '{{total}} GB zapsáno do paměti od vytvoření systému, asi {{day}} MB denně',
-    orionWrittenTotal: '{{total}} GB zapsáno do paměti od vytvoření systému'
+    orionWrittenTotal: '{{total}} GB zapsáno do paměti od vytvoření systému',
+    orionPowerCut:
+      'Vypnutí před tímto spuštěním nebylo čisté (výpadek proudu nebo odpojený kabel).',
+    orionCrashCause: 'Poslední zastavení jádra: {{cause}}',
+    orionBootSteps: 'Kroky spuštění'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -3225,7 +3262,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Åbn',
     orionWritten:
       '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet, omkring {{day}} MB om dagen',
-    orionWrittenTotal: '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet'
+    orionWrittenTotal: '{{total}} GB skrevet til hukommelsen siden systemet blev oprettet',
+    orionPowerCut:
+      'Stoppet før denne start var ikke rent (strømafbrydelse eller kabel trukket ud).',
+    orionCrashCause: 'Seneste kernestop: {{cause}}',
+    orionBootSteps: 'Opstartstrin'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3519,7 +3560,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Megnyitás',
     orionWritten:
       '{{total}} GB írás a memóriára a rendszer létrehozása óta, naponta kb. {{day}} MB',
-    orionWrittenTotal: '{{total}} GB írás a memóriára a rendszer létrehozása óta'
+    orionWrittenTotal: '{{total}} GB írás a memóriára a rendszer létrehozása óta',
+    orionPowerCut: 'Az indítás előtti leállás nem volt tiszta (áramszünet vagy kihúzott kábel).',
+    orionCrashCause: 'A kernel utolsó leállása: {{cause}}',
+    orionBootSteps: 'Indítási lépések'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3812,7 +3856,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '{{n}} log crash kernel disimpan',
     orionCrashOpen: 'Buka',
     orionWritten: '{{total}} GB ditulis ke memori sejak sistem dibuat, sekitar {{day}} MB per hari',
-    orionWrittenTotal: '{{total}} GB ditulis ke memori sejak sistem dibuat'
+    orionWrittenTotal: '{{total}} GB ditulis ke memori sejak sistem dibuat',
+    orionPowerCut: 'Penghentian sebelum mulai ini tidak bersih (listrik padam atau kabel dicabut).',
+    orionCrashCause: 'Penghentian kernel terakhir: {{cause}}',
+    orionBootSteps: 'Langkah memulai'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -4098,7 +4145,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '커널 충돌 기록 {{n}}개 보관됨',
     orionCrashOpen: '열기',
     orionWritten: '시스템 생성 이후 메모리에 {{total}} GB 기록, 하루 약 {{day}} MB',
-    orionWrittenTotal: '시스템 생성 이후 메모리에 {{total}} GB 기록'
+    orionWrittenTotal: '시스템 생성 이후 메모리에 {{total}} GB 기록',
+    orionPowerCut: '이번 시작 전의 종료가 정상적이지 않았습니다(정전 또는 케이블 분리).',
+    orionCrashCause: '마지막 커널 중지: {{cause}}',
+    orionBootSteps: '시작 단계'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4393,7 +4443,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Åpne',
     orionWritten:
       '{{total}} GB skrevet til minnet siden systemet ble opprettet, omtrent {{day}} MB om dagen',
-    orionWrittenTotal: '{{total}} GB skrevet til minnet siden systemet ble opprettet'
+    orionWrittenTotal: '{{total}} GB skrevet til minnet siden systemet ble opprettet',
+    orionPowerCut: 'Stoppet før denne starten var ikke rent (strømbrudd eller kabel trukket ut).',
+    orionCrashCause: 'Siste kjernestopp: {{cause}}',
+    orionBootSteps: 'Oppstartstrinn'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4679,7 +4732,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'เก็บบันทึกแครชของเคอร์เนลไว้ {{n}} รายการ',
     orionCrashOpen: 'เปิด',
     orionWritten: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ ประมาณวันละ {{day}} MB',
-    orionWrittenTotal: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ'
+    orionWrittenTotal: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ',
+    orionPowerCut: 'การหยุดก่อนการเริ่มครั้งนี้ไม่เรียบร้อย (ไฟดับหรือถอดสาย)',
+    orionCrashCause: 'การหยุดเคอร์เนลครั้งล่าสุด: {{cause}}',
+    orionBootSteps: 'ขั้นตอนการเริ่มระบบ'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -4970,7 +5026,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Mở',
     orionWritten:
       'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống, khoảng {{day}} MB mỗi ngày',
-    orionWrittenTotal: 'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống'
+    orionWrittenTotal: 'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống',
+    orionPowerCut: 'Lần tắt trước lần khởi động này không sạch (mất điện hoặc rút cáp).',
+    orionCrashCause: 'Lần dừng nhân gần nhất: {{cause}}',
+    orionBootSteps: 'Các bước khởi động'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -5248,7 +5307,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '已保留 {{n}} 份内核崩溃日志',
     orionCrashOpen: '打开',
     orionWritten: '系统创建以来已向存储写入 {{total}} GB，约每天 {{day}} MB',
-    orionWrittenTotal: '系统创建以来已向存储写入 {{total}} GB'
+    orionWrittenTotal: '系统创建以来已向存储写入 {{total}} GB',
+    orionPowerCut: '本次启动前的关机不正常（断电或拔掉了线缆）。',
+    orionCrashCause: '内核上次停止：{{cause}}',
+    orionBootSteps: '启动步骤'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5528,7 +5590,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: '已保留 {{n}} 份核心當機記錄',
     orionCrashOpen: '開啟',
     orionWritten: '系統建立以來已寫入儲存 {{total}} GB，約每天 {{day}} MB',
-    orionWrittenTotal: '系統建立以來已寫入儲存 {{total}} GB'
+    orionWrittenTotal: '系統建立以來已寫入儲存 {{total}} GB',
+    orionPowerCut: '本次啟動前的關機不正常（斷電或拔掉了線材）。',
+    orionCrashCause: '核心上次停止：{{cause}}',
+    orionBootSteps: '啟動步驟'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5822,7 +5887,11 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Открыть',
     orionWritten:
       'С момента создания системы в память записано {{total}} ГБ, около {{day}} МБ в день',
-    orionWrittenTotal: 'С момента создания системы в память записано {{total}} ГБ'
+    orionWrittenTotal: 'С момента создания системы в память записано {{total}} ГБ',
+    orionPowerCut:
+      'Остановка перед этим запуском была некорректной (отключение питания или кабеля).',
+    orionCrashCause: 'Последняя остановка ядра: {{cause}}',
+    orionBootSteps: 'Шаги запуска'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -6117,7 +6186,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashOpen: 'Відкрити',
     orionWritten:
       "Від створення системи в пам'ять записано {{total}} ГБ, близько {{day}} МБ на день",
-    orionWrittenTotal: "Від створення системи в пам'ять записано {{total}} ГБ"
+    orionWrittenTotal: "Від створення системи в пам'ять записано {{total}} ГБ",
+    orionPowerCut: 'Зупинка перед цим запуском була некоректною (вимкнення живлення або кабелю).',
+    orionCrashCause: 'Остання зупинка ядра: {{cause}}',
+    orionBootSteps: 'Кроки запуску'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -6410,7 +6482,10 @@ const locales: Record<string, RigelKvmMessages> = {
     orionCrashLogs: 'カーネルのクラッシュログ {{n}} 件を保存',
     orionCrashOpen: '開く',
     orionWritten: 'システム作成以降にメモリへ {{total}} GB 書き込み、1 日あたり約 {{day}} MB',
-    orionWrittenTotal: 'システム作成以降にメモリへ {{total}} GB 書き込み'
+    orionWrittenTotal: 'システム作成以降にメモリへ {{total}} GB 書き込み',
+    orionPowerCut: 'この起動の前の停止は正常ではありませんでした（停電またはケーブルの抜け）。',
+    orionCrashCause: 'カーネルの最後の停止：{{cause}}',
+    orionBootSteps: '起動の手順'
   }
 };
 

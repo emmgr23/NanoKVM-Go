@@ -214,12 +214,14 @@ func TestOrionNiveauNoyau(t *testing.T) {
 
 func TestOrionDiagnostic(t *testing.T) {
 	d := t.TempDir()
-	anc := []string{DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures}
-	ancL := lireRaisonRedemarrage
+	anc := []string{DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures, FichierPlantagesVus}
+	ancL, ancM := lireRaisonRedemarrage, lireMessagesNoyau
 	defer func() {
-		DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures = anc[0], anc[1], anc[2], anc[3], anc[4], anc[5]
-		lireRaisonRedemarrage = ancL
+		DossierPstore, DossierPstoreBrut, FichierEcrituresExt4, FichierStatBloc, FichierDiagOrion, FichierHistEcritures, FichierPlantagesVus = anc[0], anc[1], anc[2], anc[3], anc[4], anc[5], anc[6]
+		lireRaisonRedemarrage, lireMessagesNoyau = ancL, ancM
 	}()
+	FichierPlantagesVus = filepath.Join(d, "vus.json")
+	lireMessagesNoyau = func() string { return "" }
 	DossierPstore, DossierPstoreBrut = filepath.Join(d, "pstore"), filepath.Join(d, "brut")
 	FichierEcrituresExt4, FichierStatBloc = filepath.Join(d, "ext4"), filepath.Join(d, "stat")
 	FichierDiagOrion, FichierHistEcritures = filepath.Join(d, "diag.json"), filepath.Join(d, "ecritures.json")
@@ -245,6 +247,40 @@ func TestOrionDiagnostic(t *testing.T) {
 	}
 	if !strings.Contains(TexteCrashLog(), "Kernel panic") {
 		t.Fatal("journal de plantage vide")
+	}
+	// 22/12 : relancé sans rien de neuf, plus d'alerte (avant : une à chaque
+	// lancement du serveur tant que le fichier restait).
+	lireRaisonRedemarrage = func() (uint32, error) { return 0, nil }
+	e = (&Orion{}).DiagnostiquerDemarrage(al)
+	if e.Nouveaux != 0 || len(al.Lister()) != 1 {
+		t.Fatalf("fichier déjà signalé : %d nouveaux, %d alertes", e.Nouveaux, len(al.Lister()))
+	}
+	// Plantage du 20/12, lignes copiées du boîtier, après une coupure.
+	panique := "<6>[    1.743674] EXT4-fs (mmcblk1p2): recovery complete\n" +
+		"<0>[    2.393769] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00\n"
+	_ = os.WriteFile(filepath.Join(DossierPstore, "1797", "dmesg-ramoops-1"), []byte(panique), 0o644)
+	lireMessagesNoyau = func() string {
+		return "[    0.569998] orion-init: start\n[    1.743674] EXT4-fs (mmcblk1p2): recovery complete\n[    1.570313] orion-init: switch_root to /dev/mmcblk1p2\n"
+	}
+	e = (&Orion{}).DiagnostiquerDemarrage(al)
+	if e.Nouveaux != 1 || !e.Coupure || len(e.EtapesInit) != 2 || e.EtapesInit[0] != "0.569998 s start" {
+		t.Fatalf("après la panique du 20/12 %+v", e)
+	}
+	l := al.Lister()
+	if len(l) != 2 || !strings.Contains(l[0].Message, "Attempted to kill init") || !strings.Contains(l[0].Message, "power cut") {
+		t.Fatalf("alerte %+v", l)
+	}
+}
+
+func TestAnalyserPlantage(t *testing.T) {
+	if c := analyserPlantage("[ 2.3] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00\n"); !strings.HasPrefix(c, "kernel panic: Attempted to kill init!") || !strings.Contains(c, "could not start the system") {
+		t.Fatalf("%q", c)
+	}
+	if c := analyserPlantage("[0.5] orion-init: start\n[10.6] orion-init: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s\n"); c != "start-up stopped, last step: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s" {
+		t.Fatalf("%q", c)
+	}
+	if c := analyserPlantage("rien"); c != "" {
+		t.Fatalf("%q", c)
 	}
 }
 

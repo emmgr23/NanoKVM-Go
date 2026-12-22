@@ -504,7 +504,16 @@ export function createRigelHandlers(origin: string) {
         crash_logs: [],
         written_kb: 1785383,
         written_boot_kb: 8888,
-        avg_day_kb: 22528
+        avg_day_kb: 22528,
+        // Lignes du boîtier d'Emm, 22/12 (Orion 2) et 20/12 (panique).
+        crash_cause:
+          'kernel panic: Attempted to kill init! exitcode=0x00007f00 (the start-up script could not start the system)',
+        power_cut: true,
+        boot_steps: [
+          '0.569998 s start',
+          '0.578437 s /dev/mmcblk1p2 present',
+          '1.570313 s switch_root to /dev/mmcblk1p2'
+        ]
       })
     ),
     http.post(`${origin}/api/rigel/webcam`, () => ok(null)),

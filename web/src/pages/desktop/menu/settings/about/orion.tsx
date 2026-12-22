@@ -108,6 +108,22 @@ export const Orion = () => {
                 <span className={diag.abort ? 'text-amber-300' : undefined}>
                   {k(diag.abort ? 'orionLastAbort' : 'orionLastNormal')}
                 </span>
+                {diag.power_cut && <span className="text-amber-300">{k('orionPowerCut')}</span>}
+                {diag.crash_cause && (
+                  <span className="text-amber-300">
+                    {k('orionCrashCause', { cause: diag.crash_cause })}
+                  </span>
+                )}
+                {diag.boot_steps && diag.boot_steps.length > 0 && (
+                  <details>
+                    <summary className="cursor-pointer select-none">{k('orionBootSteps')}</summary>
+                    <ul className="mt-1 flex flex-col gap-0.5 font-mono text-[11.5px] text-neutral-500">
+                      {diag.boot_steps.map((l) => (
+                        <li key={l}>{l}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
                 {diag.crash_logs.length > 0 && (
                   <span className="text-amber-300">
                     {k('orionCrashLogs', { n: diag.crash_logs.length })} ·{' '}
