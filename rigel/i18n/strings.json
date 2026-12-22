@@ -2123,6 +2123,39 @@
    "ru": "Нет сети Wi-Fi",
    "uk": "Немає мережі Wi-Fi",
    "ja": "Wi-Fi ネットワークなし"
+  },
+  "WIFI_BON": {
+   "en": "Good",
+   "fr": "Bon",
+   "es": "Bueno",
+   "zh": "良好",
+   "pt": "Bom",
+   "de": "Gut",
+   "ru": "Хороший",
+   "uk": "Добрий",
+   "ja": "良好"
+  },
+  "WIFI_MOYEN": {
+   "en": "Fair",
+   "fr": "Moyen",
+   "es": "Regular",
+   "zh": "一般",
+   "pt": "Razoável",
+   "de": "Mittel",
+   "ru": "Средний",
+   "uk": "Середній",
+   "ja": "普通"
+  },
+  "WIFI_FAIBLE": {
+   "en": "Weak",
+   "fr": "Faible",
+   "es": "Débil",
+   "zh": "弱",
+   "pt": "Fraco",
+   "de": "Schwach",
+   "ru": "Слабый",
+   "uk": "Слабкий",
+   "ja": "弱い"
   }
  }
 }

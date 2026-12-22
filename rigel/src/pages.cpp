@@ -1190,11 +1190,18 @@ lv_obj_t *page_wifi()
 	lv_obj_update_layout(ip);
 	lv_obj_set_x(ip, W - 2 * MARGE - 14 - lv_obj_get_width(ip));
 	borner(texte_(c, ou_tiret(g_d.ssid), F_700_22(), texte(), 14, 28), W - 2 * MARGE - 28);
-	if (g_d.demo) {
-		// Qualité et bande : dessinées, pas encore lues sur le boîtier.
-		icone(c, &ic_signal_s, vert(), 14, 63);
+	// Qualité et bande, lues sur le boîtier depuis le 22/12 (exemple dans
+	// les rendus : excellente, 5 GHz).
+	const int niveau = g_d.demo ? 4 : g_d.wifi_niveau;
+	const int ghz = g_d.demo ? 5 : g_d.wifi_ghz;
+	if (niveau > 0) {
+		static const T noms[] = { T::WIFI_FAIBLE, T::WIFI_MOYEN, T::WIFI_BON, T::WIFI_QUALITE };
+		icone(c, &ic_signal_s, niveau >= 3 ? vert() : niveau == 2 ? ambre() : rouge(), 14, 63);
 		char q[64];
-		std::snprintf(q, sizeof q, "%s  \xC2\xB7  5 GHz", tr(T::WIFI_QUALITE));
+		if (ghz > 0)
+			std::snprintf(q, sizeof q, "%s  \xC2\xB7  %s GHz", tr(noms[niveau - 1]), ghz == 2 ? "2.4" : ghz == 5 ? "5" : "6");
+		else
+			std::snprintf(q, sizeof q, "%s", tr(noms[niveau - 1]));
 		texte_(c, q, F_500_12(), texte2(), 34, 62);
 	}
 

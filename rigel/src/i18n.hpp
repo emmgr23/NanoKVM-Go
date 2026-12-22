@@ -65,6 +65,8 @@ enum class T {
 	WIFI_AP_PRECEDENT, WIFI_AP_ECHEC,
 	// Alerte « pas de réseau » au démarrage (22/12)
 	AL_SANS_WIFI,
+	// Qualité du Wi-Fi lue sur le boîtier (22/12)
+	WIFI_BON, WIFI_MOYEN, WIFI_FAIBLE,
 	NB_TEXTES
 };
 

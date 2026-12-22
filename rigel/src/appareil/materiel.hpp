@@ -29,6 +29,10 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r);
 struct Etat {
 	std::string ip;   // IPv4 du Wi-Fi, sinon de l'Ethernet ; jamais celle du câble USB
 	std::string ssid; // réseau Wi-Fi associé ; vide si aucun ou illisible
+	// Qualité (1 faible à 4 excellente, 0 inconnue) et bande en GHz (2, 5, 6 ;
+	// 0 inconnue), lues dans « iw dev wlan0 link » (22/12). En paliers, pas en
+	// dBm : le dBm bouge à chaque lecture et redessinerait l'écran sans cesse.
+	int wifi_niveau = 0, wifi_ghz = 0;
 	// Appareils associés (fiches du serveur, /run/rigel/appareils) et nom du
 	// premier en ligne (signal de moins de 150 s) ; vide si aucun.
 	std::vector<Appareil> appareils;

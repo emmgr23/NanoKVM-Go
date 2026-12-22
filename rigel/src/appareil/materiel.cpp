@@ -114,6 +114,47 @@ bool reglages_ecrire(const char *chemin, Langue langue, const Reglages &r)
 
 // ---- Réseau ----
 namespace {
+// Paliers en dBm, ceux des guides d'installation Wi-Fi courants : -55 et
+// plus excellent, -67 bon (voix et vidéo), -75 moyen, en dessous faible.
+int niveau_wifi(int dbm)
+{
+	if (dbm >= 0)
+		return 0;
+	if (dbm >= -55)
+		return 4;
+	if (dbm >= -67)
+		return 3;
+	if (dbm >= -75)
+		return 2;
+	return 1;
+}
+} // namespace
+
+// Lu dans « iw dev wlan0 link » : « freq: 5240 » et « signal: -45 dBm »
+// (sortie mesurée sur le boîtier le 22/12).
+void wifi_qualite(Etat &e)
+{
+	std::FILE *p = popen("iw dev wlan0 link 2>/dev/null", "re");
+	if (!p)
+		return;
+	char ligne[256];
+	int mhz = 0, dbm = 0;
+	while (std::fgets(ligne, sizeof ligne, p)) {
+		const char *l = ligne;
+		while (*l == ' ' || *l == '\t')
+			++l;
+		if (!std::strncmp(l, "freq: ", 6))
+			mhz = std::atoi(l + 6);
+		else if (!std::strncmp(l, "signal: ", 8))
+			dbm = std::atoi(l + 8);
+	}
+	pclose(p);
+	e.wifi_niveau = niveau_wifi(dbm);
+	// 2,4 GHz : 2412 à 2484 MHz ; 5 GHz : 5150 à 5895 ; 6 GHz : 5925 et plus.
+	e.wifi_ghz = mhz >= 5925 ? 6 : mhz >= 5000 ? 5 : mhz >= 2400 ? 2 : 0;
+}
+
+namespace {
 // Première ligne de sortie d'une commande, sans le retour à la ligne.
 std::string sortie(const char *commande, const char *prefixe)
 {
@@ -549,6 +590,8 @@ Etat lire()
 	e.ssid = sortie("iw dev wlan0 link 2>/dev/null", "SSID: ");
 	if (e.ssid.empty())
 		e.ssid = sortie("wpa_cli -i wlan0 status 2>/dev/null", "ssid=");
+	else
+		wifi_qualite(e);
 	appareils_fichier("/run/rigel/appareils", static_cast<long long>(std::time(nullptr)), e.appareils);
 	e.hdmi = hdmi_lire("/proc/lt7911_info", e.hdmi_statut);
 	e.usb = usb_lire("/sys/kernel/config/usb_gadget/g0", "/sys/class/udc");
@@ -623,6 +666,8 @@ bool accord_depuis(const std::string &contenu, Accord &a)
 Donnees donnees(const Etat &e)
 {
 	Donnees d { "", "", e.ip.c_str(), "", e.ssid.c_str(), "", false };
+	d.wifi_niveau = e.wifi_niveau;
+	d.wifi_ghz = e.wifi_ghz;
 	if (e.usb.hote && !e.machine.empty()) {
 		d.machine = e.machine.c_str();
 		d.systeme = e.machine_systeme.c_str();

@@ -59,6 +59,8 @@ struct Donnees {
 	const char *commande;  // commande demandée par l'IA
 	const char *ssid;      // nom du Wi-Fi, 32 octets au plus (norme 802.11)
 	const char *appareil;  // appareil connecté ; nullptr = nom traduit d'exemple ; "" = aucun
+	// Qualité du Wi-Fi, 1 faible à 4 excellente (0 inconnue), et bande en GHz.
+	int wifi_niveau = 0, wifi_ghz = 0;
 	// true dans les rendus : montre aussi les fonctions dessinées mais pas encore
 	// branchées (vérification des mises à jour). false sur le boîtier : une ligne
 	// qui ne fait rien n'est pas affichée.
