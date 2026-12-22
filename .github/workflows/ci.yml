@@ -12,7 +12,9 @@ name: Build and Test
 
 on:
   push:
-    branches: [main]
+    # Rigel (22/12) : chaque envoi sur la branche rigel construit le paquet,
+    # sans clic « Run workflow » (impossible quand le Mac est loin).
+    branches: [main, rigel]
   pull_request:
   workflow_dispatch:
   # release.yml reuses the whole pipeline to build the bundle it signs.
