@@ -331,6 +331,94 @@
    "uk": "Налаштувати з телефона",
    "ja": "スマホで設定"
   },
+  "WIFI_CHOISIR": {
+   "en": "Choose a network",
+   "fr": "Choisir un réseau",
+   "es": "Elegir una red",
+   "zh": "选择网络",
+   "pt": "Escolher uma rede",
+   "de": "Netzwerk wählen",
+   "ru": "Выбрать сеть",
+   "uk": "Вибрати мережу",
+   "ja": "ネットワークを選択"
+  },
+  "WIFI_RECHERCHE": {
+   "en": "Searching for networks…",
+   "fr": "Recherche des réseaux…",
+   "es": "Buscando redes…",
+   "zh": "正在搜索网络…",
+   "pt": "A procurar redes…",
+   "de": "Netzwerke werden gesucht…",
+   "ru": "Поиск сетей…",
+   "uk": "Пошук мереж…",
+   "ja": "ネットワークを検索中…"
+  },
+  "WIFI_AUCUN": {
+   "en": "No network found",
+   "fr": "Aucun réseau trouvé",
+   "es": "No se encontró ninguna red",
+   "zh": "未找到网络",
+   "pt": "Nenhuma rede encontrada",
+   "de": "Kein Netzwerk gefunden",
+   "ru": "Сети не найдены",
+   "uk": "Мережі не знайдено",
+   "ja": "ネットワークが見つかりません"
+  },
+  "WIFI_ACTUALISER": {
+   "en": "Search again",
+   "fr": "Chercher à nouveau",
+   "es": "Buscar de nuevo",
+   "zh": "重新搜索",
+   "pt": "Procurar de novo",
+   "de": "Erneut suchen",
+   "ru": "Искать снова",
+   "uk": "Шукати знову",
+   "ja": "再検索"
+  },
+  "WIFI_MDP": {
+   "en": "Password",
+   "fr": "Mot de passe",
+   "es": "Contraseña",
+   "zh": "密码",
+   "pt": "Palavra-passe",
+   "de": "Passwort",
+   "ru": "Пароль",
+   "uk": "Пароль",
+   "ja": "パスワード"
+  },
+  "WIFI_CONNEXION": {
+   "en": "Connecting… up to 1 minute",
+   "fr": "Connexion… jusqu'à 1 minute",
+   "es": "Conectando… hasta 1 minuto",
+   "zh": "正在连接…最多 1 分钟",
+   "pt": "A ligar… até 1 minuto",
+   "de": "Verbinden… bis zu 1 Minute",
+   "ru": "Подключение… до 1 минуты",
+   "uk": "Підключення… до 1 хвилини",
+   "ja": "接続中…最大 1 分"
+  },
+  "WIFI_ECHEC": {
+   "en": "Failed. Check the password.",
+   "fr": "Échec. Vérifie le mot de passe.",
+   "es": "Error. Revisa la contraseña.",
+   "zh": "连接失败。请检查密码。",
+   "pt": "Erro. Verifica a palavra-passe.",
+   "de": "Fehler. Passwort prüfen.",
+   "ru": "Ошибка. Проверьте пароль.",
+   "uk": "Помилка. Перевірте пароль.",
+   "ja": "接続失敗。パスワードを確認"
+  },
+  "WIFI_COURT": {
+   "en": "At least 8 characters",
+   "fr": "8 caractères minimum",
+   "es": "Mínimo 8 caracteres",
+   "zh": "至少 8 个字符",
+   "pt": "Mínimo 8 caracteres",
+   "de": "Mindestens 8 Zeichen",
+   "ru": "Минимум 8 символов",
+   "uk": "Щонайменше 8 символів",
+   "ja": "8 文字以上"
+  },
   "MAC_VERROUILLE": {
    "en": "Mac locked",
    "fr": "Mac verrouillé",

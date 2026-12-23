@@ -15,6 +15,7 @@ enum class Ecran {
 	IA, MEMOIRE, // pages IA et Mémoire des Réglages (03/12)
 	DEMARRAGE, // écran Orion puis Rigel au lancement (19/12)
 	WIFI_AP,   // réglage du Wi-Fi depuis un téléphone (19/12)
+	WIFI_RESEAUX, WIFI_MDP, // Wi-Fi choisi sur l'écran du boîtier (23/12)
 };
 const char *nom_ecran(Ecran e);
 
@@ -38,6 +39,14 @@ struct Hote {
 	// coupé, retour au réseau enregistré.
 	bool (*wifi_ap_ouvrir)(std::string &ssid, std::string &mdp) = nullptr;
 	void (*wifi_ap_fermer)() = nullptr;
+	// Wi-Fi choisi sur l'écran (23/12). Recherche lancée sans attendre ;
+	// lecture : -1 en cours, 0 liste rendue, 1 échec. Connexion lancée sans
+	// attendre ; lecture : -1 en cours, 0 connecté, 1 échec (l'hôte remet
+	// alors le réseau d'avant).
+	void (*wifi_scan_lancer)() = nullptr;
+	int (*wifi_scan_lire)(std::vector<ReseauWifi> &liste) = nullptr;
+	void (*wifi_connecter)(const std::string &ssid, const std::string &mdp) = nullptr;
+	int (*wifi_connexion_lire)() = nullptr;
 	// Valeurs brutes de la dalle tactile au dernier appui (avant correction).
 	bool (*toucher_brut)(int32_t &x, int32_t &y) = nullptr;
 	// Correction du toucher : 0 = suspendre (valeurs brutes), 1 = essayer la

@@ -15,6 +15,7 @@
 #include "i18n.hpp"
 
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 
 using namespace theme;
@@ -248,6 +249,56 @@ void wifi_ap_choisir(const std::string &ssid, const std::string &mdp)
 	g_ap_etape = 0;
 }
 void wifi_ap_etape(int etape) { g_ap_etape = etape ? 1 : 0; }
+namespace {
+std::vector<ReseauWifi> g_reseaux;
+int g_reseaux_etat = 0;
+std::string g_saisie_ssid, g_saisie_mdp;
+int g_saisie_couche = 0, g_saisie_connexion = 0;
+bool g_saisie_azerty = false;
+} // namespace
+void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat)
+{
+	g_reseaux = l;
+	g_reseaux_etat = etat;
+}
+const std::vector<ReseauWifi> &wifi_reseaux() { return g_reseaux; }
+void wifi_saisie_choisir(const std::string &ssid, const std::string &mdp, int couche, int connexion, bool azerty)
+{
+	g_saisie_ssid = ssid;
+	g_saisie_mdp = mdp;
+	g_saisie_couche = couche;
+	g_saisie_connexion = connexion;
+	g_saisie_azerty = azerty;
+}
+
+namespace {
+// Les trois rangées de caractères de chaque couche du clavier. Toutes les
+// touches imprimables de l'ASCII (95 avec l'espace) s'y trouvent : un mot
+// de passe Wi-Fi peut contenir n'importe lequel (WPA2, 8 à 63 caractères).
+const char *rangee(int couche, bool azerty, int r)
+{
+	static const char *AZERTY[2][3] = { { "azertyuiop", "qsdfghjklm", "wxcvbn" },
+					    { "AZERTYUIOP", "QSDFGHJKLM", "WXCVBN" } };
+	static const char *QWERTY[2][3] = { { "qwertyuiop", "asdfghjkl", "zxcvbnm" },
+					    { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" } };
+	static const char *SIGNES[2][3] = { { "1234567890", "-/:;()$&@\"", ".,?!'" },
+					    { "[]{}#%^*+=", "_\\|~<>`", ".,?!'" } };
+	if (r < 0 || r > 2 || couche < 0 || couche > 3)
+		return "";
+	if (couche >= 2)
+		return SIGNES[couche - 2][r];
+	return (azerty ? AZERTY : QWERTY)[couche][r];
+}
+} // namespace
+
+char clavier_touche(int couche, bool azerty, int rang)
+{
+	const int r = rang / 16, c = rang % 16;
+	if (r == 3)
+		return c == 0 ? ' ' : 0;
+	const char *l = rangee(couche, azerty, r);
+	return c < static_cast<int>(std::strlen(l)) ? l[c] : 0;
+}
 void calib_etat(const EtatCalib &e) { g_cal = e; }
 void actions_brancher(Actionneur a) { g_act = a; }
 
@@ -1205,13 +1256,168 @@ lv_obj_t *page_wifi()
 		texte_(c, q, F_500_12(), texte2(), 34, 62);
 	}
 
-	// Régler le Wi-Fi depuis un téléphone (19/12) : après une réinitialisation
-	// le boîtier n'avait plus de réseau et Rigel ne savait pas en choisir un,
-	// il fallait repasser par l'interface de Sipeed. Ligne de 44 px.
+	// Choisir un réseau (23/12) : sur l'écran du boîtier, liste puis mot de
+	// passe au clavier. Le réglage par le Wi-Fi du boîtier depuis un
+	// téléphone (19/12) échouait à la vérification du mot de passe (journal
+	// de hostapd : 27 essais de l'iPhone refusés), Emm l'a écarté. Ligne de 44 px.
 	lv_obj_t *l = boite(s, MARGE, 136, W - 2 * MARGE, 44, surface(), RAYON);
-	zone(l, 0, 0, W - 2 * MARGE, 44, RAYON, Action::OUVRIR_WIFI_AP);
-	borner(texte_(l, tr(T::WIFI_IPHONE), F_600_13(), texte(), 14, 13), W - 2 * MARGE - 50);
+	zone(l, 0, 0, W - 2 * MARGE, 44, RAYON, Action::OUVRIR_WIFI_RESEAUX);
+	borner(texte_(l, tr(T::WIFI_CHOISIR), F_600_13(), texte(), 14, 13), W - 2 * MARGE - 50);
 	icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+	return s;
+}
+
+// Réseaux trouvés (23/12) : lignes de 40 px dans une carte qui défile,
+// signal en couleur, cadenas pour un réseau protégé, coche sur le réseau en
+// cours. Dernière ligne : chercher à nouveau.
+lv_obj_t *page_wifi_reseaux()
+{
+	lv_obj_t *s = ecran_vide();
+	en_tete(s, "Wi-Fi");
+	const int32_t w = W - 2 * MARGE, h = 40;
+	const std::vector<ReseauWifi> demo = { { "Maison-5G", -48, 5, false },
+					       { "Maison-2G", -61, 2, false },
+					       { "Livebox-7A21", -70, 2, false },
+					       { "Cafe libre", -78, 2, true },
+					       { "Voisin", -84, 5, false } };
+	const std::vector<ReseauWifi> &l = g_d.demo ? demo : g_reseaux;
+	const int etat = g_d.demo ? 1 : g_reseaux_etat;
+	if (etat == 0 || l.empty()) {
+		lv_obj_t *c = boite(s, MARGE, 38, w, etat == 0 ? 44 : 88, surface(), RAYON);
+		borner(texte_(c, tr(etat == 0 ? T::WIFI_RECHERCHE : T::WIFI_AUCUN), F_600_13(), etat == 2 ? rouge() : texte2(), 14, 13),
+		       w - 28);
+		if (etat != 0) {
+			boite(c, 14, 43, w - 28, 1, filet(), 0);
+			zone(c, 0, 44, w, 44, 0, Action::WIFI_RESCANNER);
+			icone(c, &ic_refresh_s, accent(), 14, 44 + 15);
+			borner(texte_(c, tr(T::WIFI_ACTUALISER), F_600_13(), theme::titre(), 40, 44 + 13), w - 54);
+		}
+		return s;
+	}
+	// Autant de lignes entières que la place en laisse sous l'en-tête
+	// (5 en portrait, 4 en paysage), le reste défile.
+	const int32_t lignes = (H - 38 - 8) / h;
+	const int n = static_cast<int>(l.size()) + 1;
+	lv_obj_t *c = boite(s, MARGE, 38, w, LV_MIN(n, lignes) * h, surface(), RAYON);
+	lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(c, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(c, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_clip_corner(c, true, 0);
+	lv_obj_set_scroll_snap_y(c, LV_SCROLL_SNAP_START);
+	for (int i = 0; i < n; ++i) {
+		const int32_t y = i * h;
+		lv_obj_t *z = zone(c, 0, y, w, h, 0, i + 1 < n ? Action::CHOISIR_RESEAU : Action::WIFI_RESCANNER, i);
+		lv_obj_add_flag(z, LV_OBJ_FLAG_SNAPPABLE);
+		if (i + 1 == n) {
+			icone(c, &ic_refresh_s, accent(), 14, y + 13);
+			borner(texte_(c, tr(T::WIFI_ACTUALISER), F_600_13(), theme::titre(), 40, y + 11), w - 54);
+			break;
+		}
+		const ReseauWifi &r = l[static_cast<size_t>(i)];
+		// Seuils du signal : ceux de la page Wi-Fi (22/12), -67 dBm et plus
+		// en vert, -75 en ambre, en dessous en rouge.
+		icone(c, &ic_signal_s, r.signal >= -67 ? vert() : r.signal >= -75 ? ambre() : rouge(), 14, y + 13);
+		const bool actuel = !vide(g_d.ssid) && r.ssid == g_d.ssid;
+		borner(texte_(c, r.ssid.c_str(), F_600_13(), texte(), 40, y + 11), w - 40 - 52);
+		if (!r.ouvert)
+			icone(c, &ic_lock_s, texte3(), w - 46, y + 13);
+		icone(c, actuel ? &ic_check : &ic_next, actuel ? accent() : texte3(), w - 28, y + 11);
+		boite(c, 40, y + h - 1, w - 40 - 14, 1, filet(), 0);
+	}
+	lv_obj_set_style_pad_bottom(c, 0, 0);
+	return s;
+}
+
+// Mot de passe (23/12) : champ en haut, clavier de 4 rangées de 32 px
+// (cible minimale du contrôle) en bas. 10 touches par rangée sur toute la
+// largeur moins 4 px de chaque côté, 3 px entre elles : 20 px de large en
+// portrait, 24 en paysage. Le toucher se décale de 4 à 9 px (journal du
+// 02/12) : la touche s'allume sous le doigt et le texte tapé reste
+// affiché en clair, pour voir tout de suite une faute.
+lv_obj_t *page_wifi_mdp()
+{
+	lv_obj_t *s = ecran_vide();
+	const std::string ssid = g_d.demo ? "Maison-5G" : g_saisie_ssid;
+	const std::string mdp = g_d.demo ? "maison2026" : g_saisie_mdp;
+	const int couche = g_saisie_couche;
+	const bool az = g_d.demo ? langue_actuelle() == Langue::FR : g_saisie_azerty;
+	en_tete(s, ssid.c_str());
+	const int32_t w = W - 2 * MARGE;
+
+	// Champ : 34 px, le texte tapé en entier si possible, sinon sa fin.
+	lv_obj_t *champ = boite(s, MARGE, 38, w, 34, surface(), RAYON_PETIT);
+	const lv_font_t *f = F_600_13();
+	const int32_t place = w - 28 - 4;
+	std::string vu = mdp;
+	while (!vu.empty() && lv_text_get_width(vu.c_str(), vu.size(), f, 0) > place)
+		vu.erase(0, 1);
+	if (mdp.empty()) {
+		texte_(champ, tr(T::WIFI_MDP), f, texte3(), 14, 9);
+	} else {
+		lv_obj_t *t = texte_(champ, vu.c_str(), f, texte(), 14, 9);
+		lv_obj_update_layout(t);
+		// Curseur : 2 px de large, à la fin du texte.
+		boite(champ, 14 + lv_obj_get_width(t) + 1, 9, 2, lv_font_get_line_height(f), accent(), 0);
+	}
+
+	// Clavier.
+	const int32_t km = 4, g = 3, kh = 32, gv = 4;
+	const int32_t kw = (W - 2 * km - 9 * g) / 10;
+	const int32_t y0 = H - 6 - (4 * kh + 3 * gv);
+	// Ligne d'état entre le champ et le clavier : connexion ou refus.
+	if (g_saisie_connexion) {
+		const T m = g_saisie_connexion == 1 ? T::WIFI_CONNEXION : g_saisie_connexion == 3 ? T::WIFI_COURT : T::WIFI_ECHEC;
+		lv_obj_t *e = texte_(s, tr(m), F_500_12(),
+				     g_saisie_connexion == 1 ? texte2() : rouge(), MARGE, 76);
+		borner(e, w);
+	}
+	auto touche = [&](int32_t x, int32_t y, int32_t lw, const char *libelle, Action a, int arg, bool fonction) {
+		lv_obj_t *b = boite(s, x, y, lw, kh, fonction ? surface2() : surface(), 6);
+		cible(b, a, arg, fonction ? surface() : surface2());
+		// 10 touches sur 232 px ne laissent que 20 px de dessin : la zone
+		// touchable déborde de 6 px de chaque côté pour atteindre les 32 px
+		// du contrôle. Elle mord de 3 px sur la voisine, qui garde la main
+		// sur ce recouvrement (posée après) : une erreur de 3 px au plus,
+		// sous le décalage de 4 à 9 px du toucher mesuré le 02/12.
+		if (lw < 32)
+			lv_obj_set_ext_click_area(b, (32 - lw + 1) / 2);
+		if (libelle) {
+			lv_obj_t *t = texte_(b, libelle, f, texte(), 0, 0);
+			lv_obj_center(t);
+		}
+		return b;
+	};
+	const int32_t total = 10 * kw + 9 * g, x0 = (W - total) / 2;
+	for (int r = 0; r < 3; ++r) {
+		const char *rg = rangee(couche, az, r);
+		const int n = static_cast<int>(std::strlen(rg));
+		const int32_t y = y0 + r * (kh + gv);
+		const int32_t larg = n * kw + (n - 1) * g;
+		const int32_t xr = x0 + (total - larg) / 2;
+		for (int c = 0; c < n; ++c) {
+			const char lib[2] = { rg[c], 0 };
+			touche(xr + c * (kw + g), y, kw, lib, Action::TOUCHE, r * 16 + c, false);
+		}
+		if (r == 2) {
+			// Touches de fonction : la place qui reste de chaque côté de la
+			// rangée, moins l'écart.
+			const int32_t lf = xr - x0 - g;
+			const char *bas = couche == 0 ? "ABC" : couche == 1 ? "abc" : couche == 2 ? "#+=" : "123";
+			const int vers = couche == 0 ? 1 : couche == 1 ? 0 : couche == 2 ? 3 : 2;
+			if (lf >= kw) {
+				touche(x0, y, lf, bas, Action::CLAVIER_COUCHE, vers, true);
+				lv_obj_t *e = touche(xr + larg + g, y, lf, nullptr, Action::TOUCHE_EFFACER, 0, true);
+				icone(e, &ic_effacer, texte(), (lf - 18) / 2, (kh - 18) / 2);
+			}
+		}
+	}
+	// Rangée du bas : couche (lettres ou chiffres), espace, se connecter.
+	const int32_t yb = y0 + 3 * (kh + gv), lf = 2 * kw + g;
+	touche(x0, yb, lf, couche >= 2 ? "abc" : "123", Action::CLAVIER_COUCHE, couche >= 2 ? 0 : 2, true);
+	touche(x0 + lf + g, yb, total - 2 * (lf + g), nullptr, Action::TOUCHE, 3 * 16, false);
+	lv_obj_t *ok = boite(s, x0 + total - lf, yb, lf, kh, accent(), 6);
+	cible(ok, Action::WIFI_CONNECTER, 0, surface2());
+	icone(ok, &ic_check, sur_accent(), (lf - 18) / 2, (kh - 18) / 2);
 	return s;
 }
 

@@ -840,10 +840,12 @@ bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
 		suffixe = tiret && tiret[1] ? tiret + 1 : hote;
 	}
 	ssid = "Rigel-" + suffixe;
-	// Mot de passe : 10 caractères tirés de /dev/urandom parmi 31 sans
-	// confusion à la lecture (ni 0/o, 1/l/i) : 31^10, environ 8 x 10^14
-	// essais, et WPA en exige au moins 8.
-	static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";
+	// Mot de passe : 8 chiffres tirés de /dev/urandom (23/12, demande d'Emm :
+	// la clé ne sert que le temps du réglage, et 10 lettres étaient longues
+	// à taper). 8 est le minimum de WPA2 (hostapd refuse moins), 10^8
+	// essais possibles, et l'iPhone propose le pavé numérique.
+	static const char ALPHABET[] = "0123456789";
+	constexpr size_t LONGUEUR_CLE = 8;
 	// Mot de passe gardé d'une fois sur l'autre (23/12) : tiré à chaque
 	// ouverture, l'iPhone rejoignait « Rigel-8fbf » avec celui de la fois
 	// d'avant qu'il avait enregistré, et iOS répondait « Unable to join ».
@@ -855,13 +857,13 @@ bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
 		std::string c = ok ? lu : "";
 		while (!c.empty() && (c.back() == '\n' || c.back() == '\r'))
 			c.pop_back();
-		bool valide = c.size() == 10;
+		bool valide = c.size() == LONGUEUR_CLE;
 		for (char ch : c)
 			valide = valide && std::strchr(ALPHABET, ch) != nullptr;
 		if (valide)
 			mdp = c;
 	}
-	unsigned char hasard[10];
+	unsigned char hasard[LONGUEUR_CLE];
 	const int fa = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
 	if (fa < 0 || read(fa, hasard, sizeof hasard) != static_cast<ssize_t>(sizeof hasard)) {
 		if (fa >= 0)
@@ -918,6 +920,118 @@ void wifi_ap_fermer()
 	unlink(AP_CLE);
 	unlink(AP_MODE);
 	lancer_detache("iw dev wlan0 link 2>/dev/null | grep -q 'SSID:' || { \"$0\" ap_off; exec \"$0\" on; }");
+}
+
+// ---- Wi-Fi choisi sur l'écran (23/12) ----
+// Recherche et connexion par wifi.sh de Sipeed, lancées détachées (la
+// recherche prend quelques secondes, la connexion jusqu'à 45 s : 10 s
+// d'association puis 35 s de DHCP, constantes de wifi.sh). Le résultat est
+// écrit dans /run/rigel, le code de retour en dernier : tant qu'il manque,
+// c'est en cours.
+constexpr const char *SCAN_JSON = "/run/rigel/wifi_scan.json";
+constexpr const char *SCAN_RC = "/run/rigel/wifi_scan.rc";
+constexpr const char *CONNEXION_RC = "/run/rigel/wifi_connexion.rc";
+
+void wifi_scan_lancer()
+{
+	mkdir("/run/rigel", 0755);
+	unlink(SCAN_RC);
+	lancer_detache("\"$0\" scan > /run/rigel/wifi_scan.tmp 2>/dev/null; r=$?; "
+		       "mv -f /run/rigel/wifi_scan.tmp /run/rigel/wifi_scan.json; echo $r > /run/rigel/wifi_scan.rc");
+}
+
+int lire_entier(const char *chemin, int defaut)
+{
+	FILE *f = std::fopen(chemin, "re");
+	if (!f)
+		return defaut;
+	int v = defaut;
+	if (std::fscanf(f, "%d", &v) != 1)
+		v = defaut;
+	std::fclose(f);
+	return v;
+}
+
+// Sortie de « wifi.sh scan » : un tableau d'objets {"ssid", "bssid",
+// "signal", "frequency", "security"}, trié par signal. On découpe les objets
+// en respectant les chaînes (un nom de réseau peut contenir « } »).
+int wifi_scan_lire(std::vector<ReseauWifi> &liste)
+{
+	const int rc = lire_entier(SCAN_RC, -1);
+	if (rc < 0)
+		return -1;
+	liste.clear();
+	std::ifstream f(SCAN_JSON, std::ios::binary);
+	std::string j((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+	size_t debut = std::string::npos;
+	bool chaine = false, echap = false;
+	for (size_t i = 0; i < j.size(); ++i) {
+		const char c = j[i];
+		if (chaine) {
+			if (echap)
+				echap = false;
+			else if (c == '\\')
+				echap = true;
+			else if (c == '"')
+				chaine = false;
+			continue;
+		}
+		if (c == '"')
+			chaine = true;
+		else if (c == '{')
+			debut = i;
+		else if (c == '}' && debut != std::string::npos) {
+			const std::string o = j.substr(debut, i - debut + 1);
+			debut = std::string::npos;
+			ReseauWifi r;
+			r.ssid = json_texte_racine(o, "ssid");
+			if (r.ssid.empty())
+				continue; // réseau caché
+			const std::string secu = json_texte_racine(o, "security");
+			r.ouvert = secu.empty() || secu == "open" || secu == "none" || secu == "OPEN" || secu == "NONE";
+			for (const auto &[k, v] : json_entrees(o)) {
+				if (k == "signal")
+					r.signal = std::atoi(v.c_str());
+				else if (k == "frequency") {
+					const int mhz = std::atoi(v.c_str());
+					r.ghz = mhz >= 5925 ? 6 : mhz >= 5000 ? 5 : mhz >= 2400 ? 2 : 0;
+				}
+			}
+			liste.push_back(r);
+			// 30 réseaux au plus : la liste défile, au delà on ne lit plus.
+			if (liste.size() >= 30)
+				break;
+		}
+	}
+	journal(Niveau::INFO, "wifi", "scan rc %d, %zu networks", rc, liste.size());
+	return rc == 0 ? 0 : 1;
+}
+
+// Connexion : wifi.sh connect retire l'ancien réseau du même nom avant de
+// savoir si le nouveau mot de passe marche, et laisse le boîtier hors
+// réseau s'il échoue (lu dans connect_wifi). On garde donc une copie des
+// réseaux enregistrés et de l'état, remise en place en cas d'échec, puis
+// « wifi.sh on » rejoint le réseau d'avant.
+void wifi_connecter(const std::string &ssid, const std::string &mdp)
+{
+	mkdir("/run/rigel", 0755);
+	unlink(CONNEXION_RC);
+	lancer_detache("B=/var/lib/rigel/wifi_avant; mkdir -p \"$B\"; "
+		       "cp -p /etc/wpa_supplicant.conf \"$B/wpa\" 2>/dev/null; "
+		       "cp -p /etc/kvm/wifi_state.conf \"$B/etat\" 2>/dev/null; sync; "
+		       "\"$0\" connect \"$1\" \"$2\" > /run/rigel/wifi_connexion.log 2>&1; r=$?; "
+		       "if [ $r -ne 0 ]; then "
+		       "[ -f \"$B/wpa\" ] && cp -p \"$B/wpa\" /etc/wpa_supplicant.conf; "
+		       "[ -f \"$B/etat\" ] && cp -p \"$B/etat\" /etc/kvm/wifi_state.conf; sync; "
+		       "wpa_cli -i wlan0 reconfigure >/dev/null 2>&1; \"$0\" on >/dev/null 2>&1; fi; "
+		       "echo $r > /run/rigel/wifi_connexion.rc",
+		       ssid, mdp);
+}
+
+int wifi_connexion_lire()
+{
+	const int rc = lire_entier(CONNEXION_RC, -1);
+	return rc < 0 ? -1 : rc == 0 ? 0 : 1;
 }
 
 // ---- --verifier ----
@@ -1281,6 +1395,10 @@ int main(int argc, char **argv)
 	h.reinitialiser = reinitialiser;
 	h.wifi_ap_ouvrir = demo ? nullptr : wifi_ap_ouvrir;
 	h.wifi_ap_fermer = demo ? nullptr : wifi_ap_fermer;
+	h.wifi_scan_lancer = demo ? nullptr : wifi_scan_lancer;
+	h.wifi_scan_lire = demo ? nullptr : wifi_scan_lire;
+	h.wifi_connecter = demo ? nullptr : wifi_connecter;
+	h.wifi_connexion_lire = demo ? nullptr : wifi_connexion_lire;
 	h.toucher_brut = toucher_brut;
 	h.correction = correction;
 	h.applis_racine = demo ? nullptr : RACINE_APPLIS;

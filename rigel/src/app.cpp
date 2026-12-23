@@ -81,6 +81,8 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::MEMOIRE: return page_memoire();
 	case Ecran::DEMARRAGE: return page_demarrage();
 	case Ecran::WIFI_AP: return page_wifi_ap();
+	case Ecran::WIFI_RESEAUX: return page_wifi_reseaux();
+	case Ecran::WIFI_MDP: return page_wifi_mdp();
 	}
 	return page_accueil();
 }
@@ -145,6 +147,37 @@ void pin_montrer(int message)
 	pin_etat(g_pin_saisie, static_cast<int>(pin_attendu().size()), message, pin_attente_s());
 }
 
+// Vrai pendant une frappe au clavier du Wi-Fi : la page se redessine sans
+// fondu (120 ms de fondu par touche faisaient traîner la saisie).
+bool g_sans_anim = false;
+
+// ---- Wi-Fi choisi sur l'écran (23/12) ----
+struct SaisieWifi {
+	std::string ssid, mdp;
+	int couche = 0, connexion = 0; // connexion : 0 rien, 1 en cours, 2 échouée
+	bool ouvert = false;
+	bool recherche = false; // recherche des réseaux en cours chez l'hôte
+	uint32_t lu = 0;        // dernier coup d'œil à l'hôte
+};
+SaisieWifi g_wifi;
+// Mot de passe WPA2 : 8 à 63 caractères (norme IEEE 802.11i).
+constexpr size_t MDP_MIN = 8, MDP_MAX = 63;
+bool clavier_azerty() { return langue_actuelle() == Langue::FR; }
+void saisie_montrer()
+{
+	wifi_saisie_choisir(g_wifi.ssid, g_wifi.mdp, g_wifi.couche, g_wifi.connexion, clavier_azerty());
+}
+void wifi_rechercher()
+{
+	wifi_reseaux_choisir({}, 0);
+	g_wifi.recherche = g_hote.wifi_scan_lancer != nullptr;
+	if (g_hote.wifi_scan_lancer)
+		g_hote.wifi_scan_lancer();
+	else
+		wifi_reseaux_choisir({}, 2);
+	g_wifi.lu = lv_tick_get();
+}
+
 void afficher(Ecran e, int sens)
 {
 	if (pin_demande(e)) {
@@ -184,7 +217,7 @@ void afficher(Ecran e, int sens)
 	// pour ne jamais faire attendre (l'animation d'iOS dure environ 350 ms
 	// sur un écran 3 fois plus large).
 	uint32_t duree = 0;
-	if (g_hote.animations) {
+	if (g_hote.animations && !g_sans_anim) {
 		if (sens > 0)
 			anim = LV_SCR_LOAD_ANIM_MOVE_LEFT;
 		else if (sens < 0)
@@ -426,6 +459,77 @@ void executer(void *p)
 		break;
 	case Action::REVEIL: reveil(); break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
+	case Action::OUVRIR_WIFI_RESEAUX:
+		wifi_rechercher();
+		ouvrir(Ecran::WIFI_RESEAUX);
+		break;
+	case Action::WIFI_RESCANNER:
+		wifi_rechercher();
+		afficher(Ecran::WIFI_RESEAUX, 0);
+		break;
+	case Action::CHOISIR_RESEAU: {
+		const auto &l = wifi_reseaux();
+		if (d.arg < 0 || d.arg >= static_cast<int>(l.size()))
+			break;
+		g_wifi.ssid = l[static_cast<size_t>(d.arg)].ssid;
+		g_wifi.ouvert = l[static_cast<size_t>(d.arg)].ouvert;
+		g_wifi.mdp.clear();
+		g_wifi.couche = 0;
+		g_wifi.connexion = 0;
+		journal(Niveau::INFO, "wifi", "network %s chosen on the screen", g_wifi.ssid.c_str());
+		// Réseau sans mot de passe : connexion tout de suite.
+		if (g_wifi.ouvert && g_hote.wifi_connecter) {
+			g_wifi.connexion = 1;
+			g_hote.wifi_connecter(g_wifi.ssid, "");
+			g_wifi.lu = lv_tick_get();
+		}
+		saisie_montrer();
+		ouvrir(Ecran::WIFI_MDP);
+		break;
+	}
+	case Action::TOUCHE:
+	case Action::TOUCHE_EFFACER:
+	case Action::CLAVIER_COUCHE: {
+		if (g_wifi.connexion == 1)
+			break; // connexion en cours : le clavier attend
+		if (d.a == Action::TOUCHE) {
+			const char c = clavier_touche(g_wifi.couche, clavier_azerty(), d.arg);
+			if (c && g_wifi.mdp.size() < MDP_MAX)
+				g_wifi.mdp += c;
+			// Majuscule pour une seule lettre, comme sur un téléphone.
+			if (g_wifi.couche == 1)
+				g_wifi.couche = 0;
+		} else if (d.a == Action::TOUCHE_EFFACER) {
+			if (!g_wifi.mdp.empty())
+				g_wifi.mdp.pop_back();
+		} else {
+			g_wifi.couche = d.arg & 3;
+		}
+		g_wifi.connexion = 0;
+		saisie_montrer();
+		g_sans_anim = true;
+		afficher(Ecran::WIFI_MDP, 0);
+		g_sans_anim = false;
+		break;
+	}
+	case Action::WIFI_CONNECTER:
+		if (g_wifi.connexion == 1)
+			break;
+		if (!g_wifi.ouvert && g_wifi.mdp.size() < MDP_MIN) {
+			g_wifi.connexion = 3; // trop court : WPA2 en demande 8
+		} else if (g_hote.wifi_connecter) {
+			g_wifi.connexion = 1;
+			journal(Niveau::INFO, "wifi", "connecting to %s (password of %zu characters)", g_wifi.ssid.c_str(), g_wifi.mdp.size());
+			g_hote.wifi_connecter(g_wifi.ssid, g_wifi.mdp);
+			g_wifi.lu = lv_tick_get();
+		} else {
+			g_wifi.connexion = 2;
+		}
+		saisie_montrer();
+		g_sans_anim = true;
+		afficher(Ecran::WIFI_MDP, 0);
+		g_sans_anim = false;
+		break;
 	case Action::OUVRIR_WIFI_AP: {
 		std::string ssid, mdp;
 		g_ap_ouvert = g_hote.wifi_ap_ouvrir && g_hote.wifi_ap_ouvrir(ssid, mdp);
@@ -729,6 +833,8 @@ const char *nom_ecran(Ecran e)
 	case Ecran::MEMOIRE: return "memoire";
 	case Ecran::DEMARRAGE: return "demarrage";
 	case Ecran::WIFI_AP: return "wifi_ap";
+	case Ecran::WIFI_RESEAUX: return "wifi_reseaux";
+	case Ecran::WIFI_MDP: return "wifi_mdp";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -815,7 +921,43 @@ void app_tic()
 		journal(Niveau::INFO, "wifi", "hotspot closed after 10 min without a touch");
 		retour();
 	}
-	if (!g_en_veille && !calib && !ap_ouvert && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
+	// Wi-Fi choisi sur l'écran : un coup d'œil à l'hôte toutes les 300 ms
+	// pendant une recherche ou une connexion.
+	if (g_wifi.recherche && g_hote.wifi_scan_lire && lv_tick_elaps(g_wifi.lu) > 300) {
+		g_wifi.lu = lv_tick_get();
+		std::vector<ReseauWifi> l;
+		const int r = g_hote.wifi_scan_lire(l);
+		if (r >= 0) {
+			g_wifi.recherche = false;
+			wifi_reseaux_choisir(l, r == 0 ? 1 : 2);
+			journal(r == 0 ? Niveau::INFO : Niveau::AVERT, "wifi", "scan: %zu networks%s", l.size(), r == 0 ? "" : " (failed)");
+			if (g_ecran == Ecran::WIFI_RESEAUX)
+				afficher(Ecran::WIFI_RESEAUX, 0);
+		}
+	}
+	if (g_wifi.connexion == 1 && g_hote.wifi_connexion_lire && lv_tick_elaps(g_wifi.lu) > 300) {
+		g_wifi.lu = lv_tick_get();
+		const int r = g_hote.wifi_connexion_lire();
+		if (r >= 0) {
+			g_wifi.connexion = r == 0 ? 0 : 2;
+			journal(r == 0 ? Niveau::INFO : Niveau::AVERT, "wifi", r == 0 ? "connected to %s from the screen" : "could not connect to %s, previous network restored",
+				g_wifi.ssid.c_str());
+			saisie_montrer();
+			if (g_ecran == Ecran::WIFI_MDP) {
+				if (r == 0) {
+					// Retour à la page Wi-Fi (deux niveaux), qui montre le réseau.
+					if (g_profondeur >= 2)
+						--g_profondeur;
+					retour();
+				} else {
+					afficher(Ecran::WIFI_MDP, 0);
+				}
+			}
+		}
+	}
+	// Pas de veille pendant une connexion : la réponse doit rester visible.
+	const bool wifi_occupe = g_wifi.connexion == 1 && g_ecran == Ecran::WIFI_MDP;
+	if (!g_en_veille && !calib && !ap_ouvert && !wifi_occupe && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
 		veille();
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
@@ -852,7 +994,10 @@ void app_donnees(const Donnees &d)
 	// montrent pas ; l'appelant ne transmet que des données qui ont changé.
 	// La page du Wi-Fi par téléphone ne change pas avec les données : la
 	// reconstruire ferait clignoter le QR.
-	if (g_ecran == Ecran::LANGUE || g_ecran == Ecran::ECRAN || g_ecran == Ecran::WIFI_AP)
+	// Liste des réseaux (elle défile) et clavier (frappe en cours) : pas de
+	// reconstruction non plus.
+	if (g_ecran == Ecran::LANGUE || g_ecran == Ecran::ECRAN || g_ecran == Ecran::WIFI_AP ||
+	    g_ecran == Ecran::WIFI_RESEAUX || g_ecran == Ecran::WIFI_MDP)
 		return;
 	if (lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);

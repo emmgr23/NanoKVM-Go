@@ -6,6 +6,7 @@
 #include "lvgl.h"
 #include "applis.hpp"
 
+#include <string>
 #include <vector>
 
 lv_obj_t *page_accueil();
@@ -14,6 +15,8 @@ lv_obj_t *page_associer();
 lv_obj_t *page_reglages();
 lv_obj_t *page_wifi();
 lv_obj_t *page_wifi_ap();
+lv_obj_t *page_wifi_reseaux();
+lv_obj_t *page_wifi_mdp();
 lv_obj_t *page_plus();
 lv_obj_t *page_applis();
 lv_obj_t *page_appareils();
@@ -218,6 +221,24 @@ void reinit_etat(EtatReinit e);
 // échoué), étape affichée.
 void wifi_ap_choisir(const std::string &ssid, const std::string &mdp);
 void wifi_ap_etape(int etape);
+// Wi-Fi choisi sur l'écran du boîtier (23/12, à la place du réglage par
+// téléphone) : réseaux trouvés, puis mot de passe tapé sur un clavier.
+struct ReseauWifi {
+	std::string ssid;
+	int signal = 0;     // dBm
+	int ghz = 0;        // 2, 5 ou 6 ; 0 inconnu
+	bool ouvert = false; // sans mot de passe
+};
+// etat : 0 recherche en cours, 1 liste prête, 2 recherche échouée.
+void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat);
+const std::vector<ReseauWifi> &wifi_reseaux();
+// Saisie : réseau, texte tapé, couche du clavier (0 minuscules, 1
+// majuscules, 2 chiffres, 3 symboles), connexion (0 rien, 1 en cours,
+// 2 échouée), disposition AZERTY ou QWERTY.
+void wifi_saisie_choisir(const std::string &ssid, const std::string &mdp, int couche, int connexion, bool azerty);
+// Caractère de la touche `rang` dans la couche (rang = rangée x 16 + colonne) ;
+// 0 si la touche n'existe pas.
+char clavier_touche(int couche, bool azerty, int rang);
 const Reglages &reglages();
 
 // Ce que l'utilisateur peut déclencher en touchant l'écran. Les pages ne
@@ -268,6 +289,13 @@ enum class Action : int {
 	OUVRIR_WIFI_AP,   // réglage du Wi-Fi depuis un téléphone (19/12)
 	WIFI_AP_ETAPE,    // arg = étape affichée (0 : rejoindre, 1 : choisir)
 	PIN_EFFACER,      // efface le dernier chiffre
+	OUVRIR_WIFI_RESEAUX, // liste des réseaux trouvés (23/12)
+	WIFI_RESCANNER,   // relance la recherche
+	CHOISIR_RESEAU,   // arg = rang dans la liste
+	TOUCHE,           // arg = rangée x 16 + colonne dans la couche affichée
+	TOUCHE_EFFACER,
+	CLAVIER_COUCHE,   // arg = couche (0 à 3)
+	WIFI_CONNECTER,
 };
 using Actionneur = void (*)(Action, int argument);
 void actions_brancher(Actionneur a);

@@ -275,6 +275,20 @@ lv_obj_t *page_wifi_ap_etape2()
 	return s;
 }
 
+lv_obj_t *page_wifi_mdp_variante(int couche, int connexion)
+{
+	wifi_saisie_choisir("", "", couche, connexion, false);
+	lv_obj_t *s = page_wifi_mdp();
+	wifi_saisie_choisir("", "", 0, 0, false);
+	return s;
+}
+lv_obj_t *page_wifi_mdp_c0() { return page_wifi_mdp_variante(0, 0); }
+lv_obj_t *page_wifi_mdp_c1() { return page_wifi_mdp_variante(1, 0); }
+lv_obj_t *page_wifi_mdp_c2() { return page_wifi_mdp_variante(2, 0); }
+lv_obj_t *page_wifi_mdp_c3() { return page_wifi_mdp_variante(3, 0); }
+lv_obj_t *page_wifi_mdp_cnx() { return page_wifi_mdp_variante(0, 1); }
+lv_obj_t *page_wifi_mdp_echec() { return page_wifi_mdp_variante(0, 2); }
+
 lv_obj_t *page_reinit_en_cours()
 {
 	reinit_etat(EtatReinit::EN_COURS);
@@ -724,6 +738,24 @@ bool wifi_ap_ouvrir_test(std::string &ssid, std::string &mdp)
 	return true;
 }
 void wifi_ap_fermer_test() { ++g_ap_fermes; }
+int g_scans = 0, g_scan_lu = 0, g_connexions = 0, g_connexion_lu = 0, g_connexion_rc = 0;
+std::string g_ssid_envoye, g_mdp_envoye;
+void scan_lancer_test() { ++g_scans; g_scan_lu = 0; }
+int scan_lire_test(std::vector<ReseauWifi> &l)
+{
+	if (++g_scan_lu < 2)
+		return -1; // première lecture : encore en cours
+	l = { { "Maison", -50, 5, false }, { "Cafe", -70, 2, true } };
+	return 0;
+}
+void connecter_test(const std::string &ssid, const std::string &mdp)
+{
+	++g_connexions;
+	g_connexion_lu = 0;
+	g_ssid_envoye = ssid;
+	g_mdp_envoye = mdp;
+}
+int connexion_lire_test() { return ++g_connexion_lu < 2 ? -1 : g_connexion_rc; }
 int g_luminosite_appliquee = -1;
 void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
 void luminosite_test(int v) { g_luminosite_appliquee = v; }
@@ -822,6 +854,10 @@ void test_navigation(const std::string &dossier)
 	h.reinitialiser = reinit_test;
 	h.wifi_ap_ouvrir = wifi_ap_ouvrir_test;
 	h.wifi_ap_fermer = wifi_ap_fermer_test;
+	h.wifi_scan_lancer = scan_lancer_test;
+	h.wifi_scan_lire = scan_lire_test;
+	h.wifi_connecter = connecter_test;
+	h.wifi_connexion_lire = connexion_lire_test;
 	h.orientation = orientation_test;
 	h.toucher_brut = toucher_brut_test;
 	h.correction = correction_test;
@@ -1029,17 +1065,45 @@ void test_navigation(const std::string &dossier)
 	tuile(0, x, y);
 	toucher(x, y);
 	verifier(app_ecran() == Ecran::WIFI, "tuile Wi-Fi");
-	// Wi-Fi depuis un téléphone (19/12) : ouvrir, changer d'étape, revenir.
+	// Wi-Fi choisi sur l'écran (23/12) : liste, mot de passe, connexion.
 	toucher(theme::W / 2, 136 + 22);
-	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_ouverts == 1, "ligne téléphone : point d'accès ouvert");
-	toucher(60, 34 + 200 - 30 + 6);
-	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_fermes == 0, "étape suivante : point d'accès gardé");
-	// 20/12 : la veille fermait le point d'accès au bout de 60 s.
-	attendre(70 * 1000);
+	verifier(app_ecran() == Ecran::WIFI_RESEAUX && g_scans == 1, "ligne Choisir un réseau : recherche lancée");
+	attendre(400);
 	app_tic();
-	verifier(app_ecran() == Ecran::WIFI_AP && g_ap_fermes == 0, "70 s sans toucher : ni veille ni point d'accès fermé");
-	toucher(30, 18);
-	verifier(app_ecran() == Ecran::WIFI && g_ap_fermes == 1, "retour : point d'accès fermé une fois");
+	attendre(400);
+	app_tic();
+	verifier(wifi_reseaux().size() == 2, "recherche finie : 2 réseaux");
+	toucher(theme::W / 2, 38 + 20);
+	verifier(app_ecran() == Ecran::WIFI_MDP, "premier réseau : page du mot de passe");
+	{
+		// Clavier en paysage : touches de 24 px, 3 px d'écart, depuis x 8 ;
+		// rangées de 32 px à partir de y 94, 4 px entre elles.
+		const int32_t kw = (theme::W - 8 - 27) / 10, x0 = (theme::W - (10 * kw + 27)) / 2;
+		const int32_t y0 = theme::H - 6 - (4 * 32 + 3 * 4);
+		auto touche = [&](int c, int r) { toucher(x0 + c * (kw + 3) + kw / 2, y0 + r * 36 + 16); };
+		for (int c = 0; c < 4; ++c)
+			touche(c, 0);
+		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16); // OK, trop court
+		verifier(app_ecran() == Ecran::WIFI_MDP && g_connexions == 0, "4 caractères : pas de connexion");
+		for (int c = 4; c < 8; ++c)
+			touche(c, 0);
+		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16);
+		verifier(g_connexions == 1 && g_mdp_envoye == "qwertyui" && g_ssid_envoye == "Maison",
+			 "8 lettres puis OK : connexion demandée avec le texte tapé");
+		g_connexion_rc = 1;
+		attendre(400);
+		app_tic();
+		attendre(400);
+		app_tic();
+		verifier(app_ecran() == Ecran::WIFI_MDP, "échec : la page reste, message affiché");
+		g_connexion_rc = 0;
+		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16);
+		attendre(400);
+		app_tic();
+		attendre(400);
+		app_tic();
+		verifier(app_ecran() == Ecran::WIFI && g_connexions == 2, "connecté : retour à la page Wi-Fi");
+	}
 	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
@@ -1255,6 +1319,13 @@ int main(int argc, char **argv)
 			rendre(page_wifi, d, "5_wifi");
 			rendre(page_wifi_ap, d, "5_wifi_ap");
 			rendre(page_wifi_ap_etape2, d, "5_wifi_ap_etape2");
+			rendre(page_wifi_reseaux, d, "5_wifi_reseaux");
+			rendre(page_wifi_mdp_c0, d, "5_wifi_mdp");
+			rendre(page_wifi_mdp_c1, d, "5_wifi_mdp_maj");
+			rendre(page_wifi_mdp_c2, d, "5_wifi_mdp_chiffres");
+			rendre(page_wifi_mdp_c3, d, "5_wifi_mdp_symboles");
+			rendre(page_wifi_mdp_cnx, d, "5_wifi_mdp_connexion");
+			rendre(page_wifi_mdp_echec, d, "5_wifi_mdp_echec");
 			rendre(page_wifi_anthracite, d, "5_wifi_anthracite");
 			rendre(page_ia_demo, d, "25_ia");
 			rendre(page_ia_coupe, d, "25_ia_coupe");
