@@ -1103,54 +1103,57 @@ void test_navigation(const std::string &dossier)
 	toucher(theme::W / 2, 38 + 20);
 	verifier(app_ecran() == Ecran::WIFI_MDP, "premier réseau : page du mot de passe");
 	{
-		// Pavé en paysage : 4 colonnes de (284 - 16 - 18) / 4 = 62 px depuis
-		// x 8, 6 px d'écart ; 4 rangées de 33 px finissant 6 px au-dessus du bas.
-		const int32_t kw = (theme::W - 16 - 18) / 4;
-		const int32_t kh = std::min<int32_t>(40, (theme::H - 6 - 90 - 12) / 4);
-		const int32_t y0 = theme::H - 6 - (4 * kh + 12);
-		auto touche = [&](int rang) {
-			g_doigt = { 8 + (rang % 4) * (kw + 6) + kw / 2, y0 + (rang / 4) * (kh + 4) + kh / 2, true };
+		// Pavé : 4 colonnes depuis x 8, 6 px d'écart ; 4 rangées de y 62 à
+		// 6 px du bas. Une touche ouvre ses signes en cases de 3 par rangée.
+		const int32_t kw = (theme::W - 16 - 18) / 4, kh = (theme::H - 6 - 62 - 12) / 4;
+		auto appuyer = [&](int32_t x, int32_t y) {
+			g_doigt = { x, y, true };
 			attendre(60);
 			g_doigt.pose = false;
 			attendre(60);
 		};
-		auto pause = [&]() { attendre(1000); app_tic(); };
-		// « b » : deux appuis rapides sur 2 ; « a » : un appui après la pause.
+		auto touche = [&](int rang) { appuyer(8 + (rang % 4) * (kw + 6) + kw / 2, 62 + (rang / 4) * (kh + 4) + kh / 2); };
+		// Choisir le i-ème signe d'une touche qui en a n.
+		auto signe = [&](int i, int n) {
+			const int rangs = (n + 1 + 2) / 3;
+			const int32_t cw = (theme::W - 16 - 12) / 3, ch = (theme::H - 6 - 62 - (rangs - 1) * 6) / rangs;
+			appuyer(8 + (i % 3) * (cw + 6) + cw / 2, 62 + (i / 3) * (ch + 6) + ch / 2);
+		};
+		// « b » puis « a » : touche abc2, deuxième case puis première.
 		touche(1);
+		signe(1, 4);
 		touche(1);
-		pause();
-		touche(1);
-		pause();
-		verifier(app_ecran() == Ecran::WIFI_MDP && g_connexions == 0, "frappe multiple : deux lettres écrites");
+		signe(0, 4);
+		verifier(app_ecran() == Ecran::WIFI_MDP && g_connexions == 0, "deux lettres choisies en grand");
 		touche(PAVE_OK);
 		verifier(g_connexions == 0, "2 caractères puis OK : refusé, trop court");
-		// « 2 » : quatrième appui sur la touche abc2 ; « C » majuscule pour
-		// une lettre ; « 9 », puis « w » ; espace (touche 0).
-		for (int i = 0; i < 4; ++i)
-			touche(1);
-		pause();
+		// « 2 » directement (quatrième case), « C » en majuscule pour une
+		// lettre, « 9 », « w », espace, puis « @ » sur la page des symboles.
+		touche(1);
+		signe(3, 4);
 		touche(PAVE_MAJ);
 		touche(1);
-		touche(1);
-		touche(1);
-		pause();
-		for (int i = 0; i < 5; ++i)
-			touche(10);
-		pause();
+		signe(2, 4);
 		touche(10);
+		signe(4, 5);
+		touche(10);
+		signe(0, 5);
 		touche(13);
-		pause();
-		// Page des symboles : « @ » (touche @#$), retour aux lettres.
+		signe(0, 2);
 		touche(PAVE_PAGE);
 		touche(2);
-		pause();
+		signe(0, 3);
 		touche(PAVE_PAGE);
-		// Effacer annule la lettre en cours, puis efface la dernière écrite.
+		// Ouvrir une touche puis la refermer n'écrit rien ; effacer retire le
+		// dernier signe.
 		touche(4);
+		signe(4, 4);
+		touche(5);
+		signe(0, 4);
 		touche(PAVE_EFFACER);
 		touche(PAVE_OK);
 		verifier(g_connexions == 1 && g_mdp_envoye == "ba2C9w @" && g_ssid_envoye == "Maison",
-			 "OK : connexion avec le texte tapé au pavé (« ba2C9w @ »)");
+			 "OK : connexion avec le texte choisi (« ba2C9w @ »)");
 		g_connexion_rc = 1;
 		attendre(400);
 		app_tic();

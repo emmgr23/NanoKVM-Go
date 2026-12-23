@@ -232,9 +232,8 @@ struct ReseauWifi {
 // etat : 0 recherche en cours, 1 liste prête, 2 recherche échouée.
 void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat);
 const std::vector<ReseauWifi> &wifi_reseaux();
-// Saisie au pavé de téléphone (23/12, comme le clavier de Sipeed) : texte
-// validé, lettres de la touche en cours de frappe (vide si aucune) et rang de
-// celle qui s'écrit, page (0 lettres, 1 symboles), majuscule (0 non, 1 pour
+// Saisie au pavé de téléphone (23/12) : texte validé, signes de la touche
+// ouverte en grandes cases (vide si aucune ; indice ne sert plus), page (0 lettres, 1 symboles), majuscule (0 non, 1 pour
 // la lettre suivante, 2 verrouillée), connexion (0 rien, 1 en cours,
 // 2 échouée, 3 mot de passe trop court).
 struct SaisieAffichee {
@@ -305,6 +304,7 @@ enum class Action : int {
 	TOUCHE_EFFACER,
 	CLAVIER_COUCHE,   // arg = page (0 lettres, 1 symboles)
 	CLAVIER_MAJ,      // majuscule : suivante, verrouillée, retirée
+	CHOISIR_SIGNE,    // arg = rang du signe dans la touche ouverte, 0xFF ferme
 	OUVRIR_REGLAGES,  // bouton du menu sur l'accueil (23/12)
 	GLISSER,          // arg = direction LVGL d'un glissement lent pris pour un toucher
 	WIFI_CONNECTER,

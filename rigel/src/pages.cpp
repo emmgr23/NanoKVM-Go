@@ -1359,12 +1359,17 @@ void espace_dessiner(lv_obj_t *p, int32_t cx, int32_t cy, lv_color_t c)
 }
 } // namespace
 
-// Mot de passe (23/12) : pavé de téléphone de 4 x 4 touches, comme celui de
-// Sipeed (kvm_ui, wifi_config_page.cpp), avec trois ajouts : le chiffre sur
-// chaque touche de lettres (pas de page « Num »), la lettre en cours de
-// frappe en couleur dans le champ, et sous le champ la bande des lettres de
-// la touche, celle qui s'écrira allumée. Touches de 51 px de large en
-// portrait (62 en paysage) et d'au moins 32 px de haut.
+// Mot de passe (23/12, deuxième version). La première (pavé à frappe
+// multiple sous un en-tête) était trop petite : 51 x 40 px par touche, et
+// le journal du soir montre 77 appuis pour 3 lettres, dont 31 sur la bande
+// des lettres en attente, que le doigt essayait de toucher pour choisir.
+// Maintenant :
+//  - plus d'en-tête : retour rond en haut à gauche, le champ à côté, le nom
+//    du réseau en petit dessous ; le pavé prend tout le reste (touches de
+//    51 px de haut en portrait, 40 en paysage, au lieu de 40 et 33) ;
+//  - toucher une touche ouvre, à la place du pavé, ses lettres et son
+//    chiffre en très grandes cases (70 x 99 px en portrait) : on touche
+//    celle qu'on veut, chiffre compris, sans compter les appuis.
 lv_obj_t *page_wifi_mdp()
 {
 	lv_obj_t *s = ecran_vide();
@@ -1372,72 +1377,70 @@ lv_obj_t *page_wifi_mdp()
 	if (g_d.demo && a.ssid.empty()) {
 		a.ssid = "Maison-5G";
 		a.texte = "maison202";
-		if (a.connexion == 0 && a.attente.empty()) {
-			a.attente = "abc2";
-			a.indice = 1;
-		}
 	}
-	en_tete(s, a.ssid.c_str());
-	const int32_t w = W - 2 * MARGE;
+	// Retour : le même rond de 30 px que les en-têtes, zone de 40 x 40.
+	zone(s, 0, 0, 40, 40, RAYON_PETIT, Action::RETOUR);
+	lv_obj_t *rond = boite(s, X_RETOUR, 5, 30, 30, surface2(), LV_RADIUS_CIRCLE);
+	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	icone(rond, &ic_back, texte(), 6, 6);
 
-	// Champ : 28 px, texte validé en blanc, lettre en cours en couleur
-	// d'accent soulignée ; si tout ne tient pas, la fin.
-	lv_obj_t *champ = boite(s, MARGE, 38, w, 28, surface(), RAYON_PETIT);
-	const lv_font_t *f = F_600_13();
-	const std::string courante = a.attente.empty() ? std::string() : a.attente.substr(static_cast<size_t>(a.indice), 1);
+	// Champ : de 44 px au bord droit moins la marge, 34 px de haut.
+	const int32_t xc = 44, wc = W - MARGE - xc;
+	lv_obj_t *champ = boite(s, xc, 3, wc, 34, surface(), RAYON_PETIT);
+	const lv_font_t *f = F_600_15();
+	const int32_t hf = lv_font_get_line_height(f), yt = (34 - hf) / 2;
 	std::string vu = a.texte;
-	const int32_t lc = courante.empty() ? 0 : lv_text_get_width(courante.c_str(), 1, f, 0) + 2;
-	const int32_t place = w - 28 - 4 - lc;
-	while (!vu.empty() && lv_text_get_width(vu.c_str(), vu.size(), f, 0) > place)
+	while (!vu.empty() && lv_text_get_width(vu.c_str(), vu.size(), f, 0) > wc - 24 - 4)
 		vu.erase(0, 1);
-	int32_t x = 14;
-	if (vu.empty() && courante.empty()) {
-		texte_(champ, tr(T::WIFI_MDP), f, texte3(), 14, 6);
+	if (vu.empty()) {
+		texte_(champ, tr(T::WIFI_MDP), f, texte3(), 12, yt);
 	} else {
-		if (!vu.empty()) {
-			lv_obj_t *t = texte_(champ, vu.c_str(), f, texte(), 14, 6);
-			lv_obj_update_layout(t);
-			x += lv_obj_get_width(t);
-		}
-		if (!courante.empty()) {
-			// Une espace en attente se voit par son soulignement seul.
-			if (courante != " ")
-				texte_(champ, courante.c_str(), f, accent(), x + 1, 6);
-			boite(champ, x + 1, 6 + lv_font_get_line_height(f), LV_MAX(lc - 2, 6), 2, accent(), 0);
-			x += lc;
-		} else {
-			boite(champ, x + 1, 6, 2, lv_font_get_line_height(f), accent(), 0);
-		}
+		lv_obj_t *t = texte_(champ, vu.c_str(), f, texte(), 12, yt);
+		lv_obj_update_layout(t);
+		boite(champ, 12 + lv_obj_get_width(t) + 1, yt, 2, hf, accent(), 0);
 	}
-
-	// Bande sous le champ : lettres de la touche en cours, ou état de la
-	// connexion, ou rien.
-	const int32_t yb = 68;
-	if (!a.attente.empty()) {
-		const int n = static_cast<int>(a.attente.size());
-		const int32_t lb = 22, eb = 4, larg = n * lb + (n - 1) * eb;
-		for (int i = 0; i < n; ++i) {
-			const bool la = i == a.indice;
-			lv_obj_t *b = boite(s, (W - larg) / 2 + i * (lb + eb), yb, lb, 20, la ? accent() : surface(), 6);
-			const char c[2] = { a.attente[static_cast<size_t>(i)], 0 };
-			if (c[0] == ' ') {
-				espace_dessiner(b, lb / 2, 10, la ? sur_accent() : texte2());
-			} else {
-				lv_obj_t *t = texte_(b, c, F_600_13(), la ? sur_accent() : texte2(), 0, 0);
-				lv_obj_center(t);
-			}
-		}
-	} else if (a.connexion) {
+	// Sous le champ : connexion, refus, ou le nom du réseau.
+	if (a.connexion) {
 		const T m = a.connexion == 1 ? T::WIFI_CONNEXION : a.connexion == 3 ? T::WIFI_COURT : T::WIFI_ECHEC;
-		borner(texte_(s, tr(m), F_500_12(), a.connexion == 1 ? texte2() : rouge(), MARGE, yb + 2), w);
+		borner(texte_(s, tr(m), F_500_12(), a.connexion == 1 ? texte2() : rouge(), xc + 2, 41), wc - 2);
+	} else {
+		borner(texte_(s, a.ssid.c_str(), F_500_12(), texte3(), xc + 2, 41), wc - 2);
 	}
 
-	// Pavé : 4 rangées sous la bande, 6 px du bas.
-	const int32_t km = 8, g = 6, gv = 4;
+	// Pavé : de y 62 jusqu'à 6 px du bas, 4 rangées, 4 px entre elles.
+	const int32_t km = 8, g = 6, gv = 4, y0 = 62;
 	const int32_t kw = (W - 2 * km - 3 * g) / 4;
-	// Pavé dès 22 px sous la bande : 33 px de haut en paysage (240 px), 40 en portrait.
-	const int32_t kh = LV_MIN(40, (H - 6 - (yb + 22) - 3 * gv) / 4);
-	const int32_t y0 = H - 6 - (4 * kh + 3 * gv);
+	const int32_t kh = (H - 6 - y0 - 3 * gv) / 4;
+
+	if (!a.attente.empty()) {
+		// Choix : les signes de la touche en grandes cases, 3 par rangée, et
+		// une case pour fermer sans rien écrire.
+		const int n = static_cast<int>(a.attente.size()) + 1;
+		const int rangs = (n + 2) / 3;
+		const int32_t cw = (W - 2 * km - 2 * g) / 3;
+		const int32_t ch = (H - 6 - y0 - (rangs - 1) * g) / rangs;
+		for (int i = 0; i < n; ++i) {
+			const int32_t x = km + (i % 3) * (cw + g), y = y0 + (i / 3) * (ch + g);
+			const bool fermer = i == n - 1;
+			lv_obj_t *b = boite(s, x, y, cw, ch, fermer ? surface2() : surface(), 10);
+			cible(b, Action::CHOISIR_SIGNE, fermer ? 0xFF : i, fermer ? surface() : surface2());
+			if (fermer) {
+				icone(b, &ic_x, texte2(), (cw - 24) / 2, (ch - 24) / 2);
+				continue;
+			}
+			const char c = a.attente[static_cast<size_t>(i)];
+			if (c == ' ') {
+				espace_dessiner(b, cw / 2, ch / 2, texte());
+				continue;
+			}
+			const char lib[2] = { c, 0 };
+			// Le chiffre en couleur d'accent : on le repère d'un coup d'œil.
+			lv_obj_t *t = texte_(b, lib, F_700_22(), c >= '0' && c <= '9' ? accent() : texte(), 0, 0);
+			lv_obj_center(t);
+		}
+		return s;
+	}
+
 	for (int r = 0; r < 16; ++r) {
 		const int32_t xk = km + (r % 4) * (kw + g), yk = y0 + (r / 4) * (kh + gv);
 		if (r == PAVE_OK) {
@@ -1448,19 +1451,17 @@ lv_obj_t *page_wifi_mdp()
 		}
 		// La page des symboles n'a pas de majuscule : la touche y porte « :;~ ».
 		if (r == PAVE_EFFACER || r == PAVE_PAGE || (r == PAVE_MAJ && a.page == 0)) {
-			{
-				const bool allume = r == PAVE_MAJ && a.maj > 0;
-				lv_obj_t *b = boite(s, xk, yk, kw, kh, allume ? accent() : surface2(), 8);
-				const Action act = r == PAVE_EFFACER ? Action::TOUCHE_EFFACER : r == PAVE_MAJ ? Action::CLAVIER_MAJ : Action::CLAVIER_COUCHE;
-				cible(b, act, r == PAVE_PAGE ? (a.page == 0 ? 1 : 0) : 0, allume ? surface2() : surface());
-				if (r == PAVE_EFFACER) {
-					icone(b, &ic_effacer, texte(), (kw - 18) / 2, (kh - 18) / 2);
-				} else {
-					// Majuscule verrouillée : « AA » ; pour la lettre suivante : « Aa ».
-					const char *lib = r == PAVE_MAJ ? (a.maj == 2 ? "AA" : "Aa") : a.page == 0 ? "#+=" : "abc";
-					lv_obj_t *t = texte_(b, lib, F_600_15(), allume ? sur_accent() : texte(), 0, 0);
-					lv_obj_center(t);
-				}
+			const bool allume = r == PAVE_MAJ && a.maj > 0;
+			lv_obj_t *b = boite(s, xk, yk, kw, kh, allume ? accent() : surface2(), 8);
+			const Action act = r == PAVE_EFFACER ? Action::TOUCHE_EFFACER : r == PAVE_MAJ ? Action::CLAVIER_MAJ : Action::CLAVIER_COUCHE;
+			cible(b, act, r == PAVE_PAGE ? (a.page == 0 ? 1 : 0) : 0, allume ? surface2() : surface());
+			if (r == PAVE_EFFACER) {
+				icone(b, &ic_effacer, texte(), (kw - 18) / 2, (kh - 18) / 2);
+			} else {
+				// Majuscule verrouillée : « AA » ; pour la lettre suivante : « Aa ».
+				const char *lib = r == PAVE_MAJ ? (a.maj == 2 ? "AA" : "Aa") : a.page == 0 ? "#+=" : "abc";
+				lv_obj_t *t = texte_(b, lib, F_600_15(), allume ? sur_accent() : texte(), 0, 0);
+				lv_obj_center(t);
 			}
 			continue;
 		}
@@ -1470,8 +1471,8 @@ lv_obj_t *page_wifi_mdp()
 		lv_obj_t *b = boite(s, xk, yk, kw, kh, surface(), 8);
 		cible(b, Action::TOUCHE, r, surface2());
 		// Comme sur un vieux portable : le chiffre en grand, les lettres en
-		// petit dessous (« 2 » puis « abc ») ; l'espace est dessinée (crochet
-		// couché, la police n'a pas le signe « ␣ ») ; les symboles en entier.
+		// petit dessous ; l'espace est dessinée (crochet couché, la police
+		// n'a pas le signe « ␣ ») ; les symboles en entier.
 		std::string chiffre, lettres = l;
 		if (l.size() > 1 && l.back() >= '0' && l.back() <= '9') {
 			chiffre = l.substr(l.size() - 1);
@@ -1482,17 +1483,16 @@ lv_obj_t *page_wifi_mdp()
 			lv_obj_center(t);
 			continue;
 		}
-		// Chiffre de 15 px et lettres de 11 px : 18 + 13 px de lignes, centrés
-		// ensemble (31 px, dans une touche de 33 px en paysage).
-		const int32_t hc = lv_font_get_line_height(F_600_15()), hl = lv_font_get_line_height(F_500_11());
+		// Chiffre de 18 px et lettres de 12 px, centrés ensemble.
+		const int32_t hc = lv_font_get_line_height(F_600_18()), hl = lv_font_get_line_height(F_500_12());
 		const int32_t yc = (kh - hc - hl) / 2;
-		lv_obj_t *tc = texte_(b, chiffre.c_str(), F_600_15(), texte(), 0, yc);
+		lv_obj_t *tc = texte_(b, chiffre.c_str(), F_600_18(), texte(), 0, yc);
 		lv_obj_set_width(tc, kw);
 		lv_obj_set_style_text_align(tc, LV_TEXT_ALIGN_CENTER, 0);
 		if (lettres == " ") {
 			espace_dessiner(b, kw / 2, yc + hc + hl / 2 - 1, texte2());
 		} else {
-			lv_obj_t *tl = texte_(b, lettres.c_str(), F_500_11(), texte2(), 0, yc + hc);
+			lv_obj_t *tl = texte_(b, lettres.c_str(), F_500_12(), texte2(), 0, yc + hc);
 			lv_obj_set_width(tl, kw);
 			lv_obj_set_style_text_align(tl, LV_TEXT_ALIGN_CENTER, 0);
 		}
