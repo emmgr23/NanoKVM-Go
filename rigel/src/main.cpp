@@ -892,6 +892,23 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::ORDINATEUR, "carte de l'ordinateur : page Ordinateur");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::ACCUEIL, "Ordinateur : la flèche revient à l'accueil");
+	// 23/12 : un glissement lent depuis la carte Ordinateur (90 px en 900 ms,
+	// trop lent pour un geste LVGL) l'ouvrait. Il doit changer de page.
+	g_doigt = { 200, 80, true };
+	attendre(70);
+	for (int i = 1; i <= 9; ++i) {
+		g_doigt.x = 200 - 10 * i;
+		attendre(100);
+	}
+	g_doigt.pose = false;
+	attendre(400);
+	verifier(app_ecran() == Ecran::REGLAGES, "glissement lent sur la carte Ordinateur : Réglages, pas Ordinateur");
+	glisser(60, 120, 220, 120);
+	verifier(app_ecran() == Ecran::ACCUEIL, "retour à l'accueil");
+	// Bouton du menu dans la barre d'état : Réglages sans glisser.
+	toucher(theme::W - theme::MARGE_ETAT - 14 - 44 - 8 - 14, 17);
+	verifier(app_ecran() == Ecran::REGLAGES, "bouton du menu : Réglages");
+	glisser(60, 120, 220, 120);
 	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
 	glisser(220, 120, 60, 120);

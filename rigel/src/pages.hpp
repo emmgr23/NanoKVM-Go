@@ -305,6 +305,8 @@ enum class Action : int {
 	TOUCHE_EFFACER,
 	CLAVIER_COUCHE,   // arg = page (0 lettres, 1 symboles)
 	CLAVIER_MAJ,      // majuscule : suivante, verrouillée, retirée
+	OUVRIR_REGLAGES,  // bouton du menu sur l'accueil (23/12)
+	GLISSER,          // arg = direction LVGL d'un glissement lent pris pour un toucher
 	WIFI_CONNECTER,
 };
 using Actionneur = void (*)(Action, int argument);

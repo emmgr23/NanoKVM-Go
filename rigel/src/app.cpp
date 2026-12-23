@@ -88,6 +88,7 @@ lv_obj_t *fabriquer(Ecran e)
 }
 
 void sur_geste(lv_event_t *e);
+void geste_differe(void *p);
 void sur_appui_calib(lv_event_t *e);
 
 // Affiche l'écran `e`. `sens` : +1 la nouvelle page arrive par la droite
@@ -498,6 +499,8 @@ void executer(void *p)
 		break;
 	case Action::REVEIL: reveil(); break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
+	case Action::OUVRIR_REGLAGES: afficher(Ecran::REGLAGES, +1); break;
+	case Action::GLISSER: geste_differe(reinterpret_cast<void *>(static_cast<intptr_t>(d.arg))); break;
 	case Action::OUVRIR_WIFI_RESEAUX:
 		wifi_rechercher();
 		ouvrir(Ecran::WIFI_RESEAUX);

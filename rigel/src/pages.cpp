@@ -307,9 +307,35 @@ lv_obj_t *boite(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, lv_colo
 
 // Rend un objet touchable : action à l'appui relâché, fond éclairci pendant
 // l'appui (retour immédiat sous le doigt, comme une cellule d'iOS).
+// Point où le doigt s'est posé, pour reconnaître au lâcher un glissement.
+lv_point_t g_pose = { 0, 0 };
+void sur_pose(lv_event_t *)
+{
+	if (lv_indev_t *in = lv_indev_active())
+		lv_indev_get_point(in, &g_pose);
+}
+
+// Toucher contre glissement (23/12) : glisser lentement depuis la carte
+// Ordinateur de l'accueil l'ouvrait (LVGL ne reconnaît un geste qu'au delà
+// de 50 px parcourus assez vite, sinon c'est un clic). Au lâcher : plus de
+// 40 px surtout en largeur, c'est un glissement vers la page voisine ; plus
+// de 24 px dans un autre sens, rien ; sinon le clic. 24 px : 3 fois le
+// tremblement du doigt et le décalage du toucher mesurés le 02/12 (4 à 9 px).
+constexpr int32_t GLISSE_PX = 40, BOUGE_PX = 24;
 void sur_clic(lv_event_t *e)
 {
 	if (!g_act)
+		return;
+	lv_point_t p = g_pose;
+	if (lv_indev_t *in = lv_indev_active())
+		lv_indev_get_point(in, &p);
+	const int32_t dx = p.x - g_pose.x, dy = p.y - g_pose.y;
+	const int32_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+	if (ax > GLISSE_PX && ax > 2 * ay) {
+		g_act(Action::GLISSER, dx < 0 ? LV_DIR_LEFT : LV_DIR_RIGHT);
+		return;
+	}
+	if (ax > BOUGE_PX || ay > BOUGE_PX)
 		return;
 	const intptr_t code = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
 	g_act(static_cast<Action>(code >> 16), static_cast<int>(code & 0xFFFF));
@@ -322,6 +348,7 @@ lv_obj_t *cible(lv_obj_t *o, Action a, int argument = 0, lv_color_t appui = surf
 	lv_obj_set_style_bg_color(o, appui, LV_STATE_PRESSED);
 	lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_STATE_PRESSED);
 	const intptr_t code = (static_cast<intptr_t>(a) << 16) | (argument & 0xFFFF);
+	lv_obj_add_event_cb(o, sur_pose, LV_EVENT_PRESSED, nullptr);
 	lv_obj_add_event_cb(o, sur_clic, LV_EVENT_CLICKED, reinterpret_cast<void *>(code));
 	return o;
 }
@@ -433,7 +460,7 @@ lv_obj_t *ecran_vide()
 
 // Barre d'état : heure à gauche, état des liens à droite (Wi-Fi, câble vers
 // la cible, appareil connecté). 14 px d'icône, 8 px d'écart.
-void barre_etat(lv_obj_t *s, bool app_connectee)
+void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
 {
 	texte_(s, heure_texte(), F_600_13(), texte(), MARGE_ETAT, 8 + Y_ETAT);
 	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE_ETAT - 14 - 22 - 22, 9 + Y_ETAT);
@@ -443,8 +470,19 @@ void barre_etat(lv_obj_t *s, bool app_connectee)
 	// icônes, qui ouvre la page Mises à jour. Elle a de la place de x 70
 	// (après « 10:42 », décalé avec l'heure) jusqu'à 8 px avant l'icône Wi-Fi ; si le libellé n'y
 	// tient pas, la flèche seule.
+	// Bouton du menu (23/12, demande d'Emm) : rond de 28 px à gauche des
+	// icônes, il ouvre les Réglages sans glisser. En glissant depuis la carte
+	// Ordinateur, le doigt l'ouvrait au lieu de changer de page.
+	const int32_t x_menu = W - MARGE_ETAT - 14 - 44 - 8 - 28;
+	if (bouton_menu) {
+		lv_obj_t *r = boite(s, x_menu, 2 + Y_ETAT, 28, 28, surface2(), LV_RADIUS_CIRCLE);
+		lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
+		icone(r, &ic_grid_s, texte(), 7, 7);
+		// Cible de 36 x 32 autour du rond, sans toucher la première carte (y 34).
+		zone(s, x_menu - 4, 0, 36, 32, RAYON_PETIT, Action::OUVRIR_REGLAGES);
+	}
 	if (!g_maj.empty()) {
-		const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = W - MARGE_ETAT - 14 - 44 - 8;
+		const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = (bouton_menu ? x_menu : W - MARGE_ETAT - 14 - 44) - 8;
 		const char *mot = tr(T::MAJ_COURT);
 		const int32_t lt = lv_text_get_width(mot, lv_strlen(mot), F_600_13(), 0);
 		const bool avec_mot = 8 + 12 + 5 + lt + 10 <= x1 - x0;
@@ -768,7 +806,7 @@ void accueil_tableau(lv_obj_t *s)
 	bool un_en_ligne = false;
 	for (const Appareil &ap : g_appareils)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
-	barre_etat(s, un_en_ligne);
+	barre_etat(s, un_en_ligne, true);
 	const int32_t w = W - 2 * MARGE, tw = (w - 8) / 2, th = 68;
 	char t[4][40];
 	if (g_sys.temperature >= 0)
@@ -826,7 +864,7 @@ void accueil_complet(lv_obj_t *s)
 	bool un_en_ligne = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
 	for (const Appareil &ap : g_appareils)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
-	barre_etat(s, un_en_ligne);
+	barre_etat(s, un_en_ligne, true);
 
 	// Toute la carte ouvre la page Ordinateur (entrée HDMI et liaison USB).
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
