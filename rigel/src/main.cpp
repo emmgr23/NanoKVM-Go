@@ -1,3 +1,4 @@
+#include <algorithm>
 // main.cpp
 // Rendu sans écran des pages : un affichage LVGL en mémoire de 284 x 240 en
 // RGB565 (le format du ST7789P3, lv_conf.h LV_COLOR_DEPTH 16), puis un PNG
@@ -755,7 +756,7 @@ int scan_lire_test(std::vector<ReseauWifi> &l)
 {
 	if (++g_scan_lu < 2)
 		return -1; // première lecture : encore en cours
-	l = { { "Maison", -50, 5, false }, { "Cafe", -70, 2, true } };
+	l = { { "Maison", -50, 5, false }, { "Cafe", -70, 2, true }, { "Bureau", -72, 2, false, true } };
 	return 0;
 }
 void connecter_test(const std::string &ssid, const std::string &mdp)
@@ -766,6 +767,23 @@ void connecter_test(const std::string &ssid, const std::string &mdp)
 	g_mdp_envoye = mdp;
 }
 int connexion_lire_test() { return ++g_connexion_lu < 2 ? -1 : g_connexion_rc; }
+std::vector<std::string> g_enreg = { "Maison", "Bureau" };
+std::string g_oublie;
+int g_enreg_lu = 0;
+void enreg_lancer_test() { g_enreg_lu = 0; }
+int enreg_lire_test(std::vector<std::string> &l)
+{
+	if (++g_enreg_lu < 2)
+		return -1;
+	l = g_enreg;
+	return 0;
+}
+void oublier_test(const std::string &n)
+{
+	g_oublie = n;
+	g_enreg.erase(std::remove(g_enreg.begin(), g_enreg.end(), n), g_enreg.end());
+	g_enreg_lu = 0;
+}
 int g_luminosite_appliquee = -1;
 void enregistrer_test(Langue, const Reglages &) { ++g_enregistrements; }
 void luminosite_test(int v) { g_luminosite_appliquee = v; }
@@ -868,6 +886,9 @@ void test_navigation(const std::string &dossier)
 	h.wifi_scan_lire = scan_lire_test;
 	h.wifi_connecter = connecter_test;
 	h.wifi_connexion_lire = connexion_lire_test;
+	h.wifi_enregistres_lancer = enreg_lancer_test;
+	h.wifi_enregistres_lire = enreg_lire_test;
+	h.wifi_oublier = oublier_test;
 	h.orientation = orientation_test;
 	h.toucher_brut = toucher_brut_test;
 	h.correction = correction_test;
@@ -1099,7 +1120,7 @@ void test_navigation(const std::string &dossier)
 	app_tic();
 	attendre(400);
 	app_tic();
-	verifier(wifi_reseaux().size() == 2, "recherche finie : 2 réseaux");
+	verifier(wifi_reseaux().size() == 3, "recherche finie : 3 réseaux");
 	toucher(theme::W / 2, 38 + 20);
 	verifier(app_ecran() == Ecran::WIFI_MDP, "premier réseau : page du mot de passe");
 	{
@@ -1168,6 +1189,41 @@ void test_navigation(const std::string &dossier)
 		app_tic();
 		verifier(app_ecran() == Ecran::WIFI && g_connexions == 2, "connecté : retour à la page Wi-Fi");
 	}
+	// Réseau enregistré dans la liste : connexion sans mot de passe.
+	toucher(theme::W / 2, 136 + 22);
+	attendre(400);
+	app_tic();
+	attendre(400);
+	app_tic();
+	toucher(theme::W / 2, 38 + 2 * 40 + 20);
+	verifier(g_connexions == 3 && g_ssid_envoye == "Bureau" && g_mdp_envoye.empty(),
+		 "réseau enregistré : connexion directe, sans mot de passe");
+	attendre(400);
+	app_tic();
+	attendre(400);
+	app_tic();
+	verifier(app_ecran() == Ecran::WIFI, "connecté au réseau enregistré : retour à la page Wi-Fi");
+	// Réseaux enregistrés : corbeille, confirmation, oubli.
+	toucher(theme::W / 2, 188 + 22);
+	attendre(400);
+	app_tic();
+	attendre(400);
+	app_tic();
+	verifier(app_ecran() == Ecran::WIFI_ENREGISTRES && wifi_enregistres().size() == 2, "réseaux enregistrés : 2 lus");
+	{
+		const int32_t w = theme::W - 2 * theme::MARGE;
+		toucher(theme::MARGE + w - 24, 38 + 44 + 22); // corbeille de « Bureau »
+		verifier(g_oublie.empty(), "corbeille : rien oublié avant confirmation");
+		toucher(theme::MARGE + 40, 38 + 44 + 22); // ailleurs sur la ligne : annule
+		toucher(theme::MARGE + w - 24, 38 + 44 + 22);
+		toucher(theme::MARGE + w - 8 - 38, 38 + 44 + 22); // bouton Oublier
+		attendre(400);
+		app_tic();
+		attendre(400);
+		app_tic();
+		verifier(g_oublie == "Bureau" && wifi_enregistres().size() == 1, "Oublier : « Bureau » retiré, liste relue");
+	}
+	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
@@ -1384,6 +1440,7 @@ int main(int argc, char **argv)
 			rendre(page_wifi_ap, d, "5_wifi_ap");
 			rendre(page_wifi_ap_etape2, d, "5_wifi_ap_etape2");
 			rendre(page_wifi_reseaux, d, "5_wifi_reseaux");
+			rendre(page_wifi_enregistres, d, "5_wifi_enregistres");
 			rendre(page_wifi_mdp_c0, d, "5_wifi_mdp");
 			rendre(page_wifi_mdp_c1, d, "5_wifi_mdp_maj");
 			rendre(page_wifi_mdp_c2, d, "5_wifi_mdp_chiffres");

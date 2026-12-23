@@ -47,6 +47,7 @@ lv_obj_t *borner(lv_obj_t *l, int32_t w)
 } // namespace
 
 void donnees_choisir(const Donnees &d) { g_d = d; }
+const Donnees &donnees_actuelles() { return g_d; }
 namespace {
 Accord g_accord;
 }
@@ -253,7 +254,16 @@ namespace {
 std::vector<ReseauWifi> g_reseaux;
 int g_reseaux_etat = 0;
 SaisieAffichee g_saisie;
+std::vector<std::string> g_enregistres;
+int g_enregistres_etat = 0, g_enregistres_confirmer = -1;
 } // namespace
+void wifi_enregistres_choisir(const std::vector<std::string> &l, int etat, int confirmer)
+{
+	g_enregistres = l;
+	g_enregistres_etat = etat;
+	g_enregistres_confirmer = confirmer;
+}
+const std::vector<std::string> &wifi_enregistres() { return g_enregistres; }
 void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat)
 {
 	g_reseaux = l;
@@ -1285,6 +1295,76 @@ lv_obj_t *page_wifi()
 	zone(l, 0, 0, W - 2 * MARGE, 44, RAYON, Action::OUVRIR_WIFI_RESEAUX);
 	borner(texte_(l, tr(T::WIFI_CHOISIR), F_600_13(), texte(), 14, 13), W - 2 * MARGE - 50);
 	icone(l, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+	// Réseaux enregistrés (23/12, demande d'Emm) : les voir et les oublier.
+	lv_obj_t *e = boite(s, MARGE, 188, W - 2 * MARGE, 44, surface(), RAYON);
+	zone(e, 0, 0, W - 2 * MARGE, 44, RAYON, Action::OUVRIR_WIFI_ENREGISTRES);
+	borner(texte_(e, tr(T::WIFI_ENREGISTRES), F_600_13(), texte(), 14, 13), W - 2 * MARGE - 50);
+	icone(e, &ic_next, texte3(), W - 2 * MARGE - 28, 14);
+	return s;
+}
+
+// Réseaux enregistrés (23/12) : une ligne de 44 px par réseau. Celui en
+// cours porte « Connecté » et ne s'oublie pas d'ici (le boîtier perdrait le
+// réseau qui sert à le joindre). Les autres ont une corbeille ; la toucher
+// demande « Oublier ce réseau ? » sur la ligne, un second toucher sur le
+// bouton rouge oublie, un toucher ailleurs sur la ligne annule.
+lv_obj_t *page_wifi_enregistres()
+{
+	lv_obj_t *s = ecran_vide();
+	// Titre court : « Réseaux enregistrés » ne tenait pas en portrait.
+	en_tete(s, "Wi-Fi");
+	const int32_t w = W - 2 * MARGE, h = 44;
+	const std::vector<std::string> demo = { "Maison-5G", "Maison-2G", "Bureau" };
+	const std::vector<std::string> &l = g_d.demo ? demo : g_enregistres;
+	const int etat = g_d.demo ? 1 : g_enregistres_etat;
+	if (etat != 1 || l.empty()) {
+		lv_obj_t *c = boite(s, MARGE, 38, w, 44, surface(), RAYON);
+		const T m = etat == 0 ? T::WIFI_RECHERCHE : etat == 2 ? T::WIFI_ECHEC : T::WIFI_AUCUN_ENREGISTRE;
+		borner(texte_(c, etat == 0 ? "\xE2\x80\xA6" : tr(m), F_600_13(), etat == 2 ? rouge() : texte2(), 14, 13), w - 28);
+		return s;
+	}
+	const int32_t lignes = (H - 38 - 8) / h;
+	const int n = static_cast<int>(l.size());
+	lv_obj_t *c = boite(s, MARGE, 38, w, LV_MIN(n, lignes) * h, surface(), RAYON);
+	lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+	lv_obj_set_scroll_dir(c, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(c, LV_SCROLLBAR_MODE_ACTIVE);
+	lv_obj_set_style_clip_corner(c, true, 0);
+	lv_obj_set_scroll_snap_y(c, LV_SCROLL_SNAP_START);
+	const int confirmer = g_enregistres_confirmer;
+	for (int i = 0; i < n; ++i) {
+		const int32_t y = i * h;
+		const std::string &nom = l[static_cast<size_t>(i)];
+		const bool actuel = !vide(g_d.ssid) && nom == g_d.ssid;
+		if (i + 1 < n)
+			boite(c, 14, y + h - 1, w - 28, 1, filet(), 0);
+		if (actuel) {
+			icone(c, &ic_wifi_s, accent(), 14, y + 15);
+			lv_obj_t *t = texte_(c, tr(T::WIFI_CONNECTE), F_500_11(), accent(), 0, y + 16);
+			lv_obj_update_layout(t);
+			const int32_t lt = lv_obj_get_width(t);
+			lv_obj_set_x(t, w - 14 - lt);
+			borner(texte_(c, nom.c_str(), F_600_13(), texte(), 40, y + 13), w - 40 - lt - 24);
+			continue;
+		}
+		if (i == confirmer) {
+			// Toute la ligne annule ; le bouton rouge de 76 x 32 oublie.
+			lv_obj_t *z = zone(c, 0, y, w, h, 0, Action::WIFI_OUBLIER_DEMANDE, 0xFF);
+			lv_obj_add_flag(z, LV_OBJ_FLAG_SNAPPABLE);
+			borner(texte_(c, tr(T::WIFI_OUBLIER_Q), F_600_13(), rouge(), 14, y + 13), w - 14 - 76 - 16);
+			lv_obj_t *b = boite(c, w - 8 - 76, y + 6, 76, 32, rouge(), RAYON_PETIT);
+			cible(b, Action::WIFI_OUBLIER, i, surface2());
+			lv_obj_t *t = texte_(b, tr(T::WIFI_OUBLIER), F_600_13(), sur_accent(), 0, 0);
+			lv_obj_center(t);
+			borner(t, 70);
+			continue;
+		}
+		lv_obj_t *z = zone(c, w - 48, y, 48, h, 0, Action::WIFI_OUBLIER_DEMANDE, i);
+		lv_obj_add_flag(z, LV_OBJ_FLAG_SNAPPABLE);
+		icone(c, &ic_wifi_s, texte3(), 14, y + 15);
+		borner(texte_(c, nom.c_str(), F_600_13(), texte(), 40, y + 13), w - 40 - 56);
+		icone(c, &ic_trash_s, texte2(), w - 14 - 14, y + 15);
+	}
 	return s;
 }
 
@@ -1296,8 +1376,8 @@ lv_obj_t *page_wifi_reseaux()
 	lv_obj_t *s = ecran_vide();
 	en_tete(s, "Wi-Fi");
 	const int32_t w = W - 2 * MARGE, h = 40;
-	const std::vector<ReseauWifi> demo = { { "Maison-5G", -48, 5, false },
-					       { "Maison-2G", -61, 2, false },
+	const std::vector<ReseauWifi> demo = { { "Maison-5G", -48, 5, false, false },
+					       { "Maison-2G", -61, 2, false, true },
 					       { "Livebox-7A21", -70, 2, false },
 					       { "Cafe libre", -78, 2, true },
 					       { "Voisin", -84, 5, false } };
@@ -1339,7 +1419,14 @@ lv_obj_t *page_wifi_reseaux()
 		// en vert, -75 en ambre, en dessous en rouge.
 		icone(c, &ic_signal_s, r.signal >= -67 ? vert() : r.signal >= -75 ? ambre() : rouge(), 14, y + 13);
 		const bool actuel = !vide(g_d.ssid) && r.ssid == g_d.ssid;
-		borner(texte_(c, r.ssid.c_str(), F_600_13(), texte(), 40, y + 11), w - 40 - 52);
+		// Réseau enregistré : « Enregistré » en petit sous le nom ; le
+		// toucher s'y connecte sans redemander le mot de passe.
+		if (r.enregistre && !actuel) {
+			borner(texte_(c, r.ssid.c_str(), F_600_13(), texte(), 40, y + 4), w - 40 - 52);
+			texte_(c, tr(T::WIFI_ENREGISTRE), F_500_11(), accent(), 40, y + 22);
+		} else {
+			borner(texte_(c, r.ssid.c_str(), F_600_13(), texte(), 40, y + 11), w - 40 - 52);
+		}
 		if (!r.ouvert)
 			icone(c, &ic_lock_s, texte3(), w - 46, y + 13);
 		icone(c, actuel ? &ic_check : &ic_next, actuel ? accent() : texte3(), w - 28, y + 11);

@@ -936,7 +936,10 @@ void wifi_scan_lancer()
 {
 	mkdir("/run/rigel", 0755);
 	unlink(SCAN_RC);
+	// Les réseaux enregistrés sont lus à la suite (0,4 s mesurées le 23/12)
+	// pour marquer « Enregistré » dans la liste.
 	lancer_detache("\"$0\" scan > /run/rigel/wifi_scan.tmp 2>/dev/null; r=$?; "
+		       "\"$0\" saved > /run/rigel/wifi_saved.tmp 2>/dev/null && mv -f /run/rigel/wifi_saved.tmp /run/rigel/wifi_saved.json; "
 		       "mv -f /run/rigel/wifi_scan.tmp /run/rigel/wifi_scan.json; echo $r > /run/rigel/wifi_scan.rc");
 }
 
@@ -952,17 +955,11 @@ int lire_entier(const char *chemin, int defaut)
 	return v;
 }
 
-// Sortie de « wifi.sh scan » : un tableau d'objets {"ssid", "bssid",
-// "signal", "frequency", "security"}, trié par signal. On découpe les objets
-// en respectant les chaînes (un nom de réseau peut contenir « } »).
-int wifi_scan_lire(std::vector<ReseauWifi> &liste)
+// Objets JSON d'un tableau, découpés en respectant les chaînes (un nom de
+// réseau peut contenir « } »).
+std::vector<std::string> objets_json(const std::string &j)
 {
-	const int rc = lire_entier(SCAN_RC, -1);
-	if (rc < 0)
-		return -1;
-	liste.clear();
-	std::ifstream f(SCAN_JSON, std::ios::binary);
-	std::string j((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+	std::vector<std::string> o;
 	size_t debut = std::string::npos;
 	bool chaine = false, echap = false;
 	for (size_t i = 0; i < j.size(); ++i) {
@@ -981,27 +978,61 @@ int wifi_scan_lire(std::vector<ReseauWifi> &liste)
 		else if (c == '{')
 			debut = i;
 		else if (c == '}' && debut != std::string::npos) {
-			const std::string o = j.substr(debut, i - debut + 1);
+			o.push_back(j.substr(debut, i - debut + 1));
 			debut = std::string::npos;
-			ReseauWifi r;
-			r.ssid = json_texte_racine(o, "ssid");
-			if (r.ssid.empty())
-				continue; // réseau caché
-			const std::string secu = json_texte_racine(o, "security");
-			r.ouvert = secu.empty() || secu == "open" || secu == "none" || secu == "OPEN" || secu == "NONE";
-			for (const auto &[k, v] : json_entrees(o)) {
-				if (k == "signal")
-					r.signal = std::atoi(v.c_str());
-				else if (k == "frequency") {
-					const int mhz = std::atoi(v.c_str());
-					r.ghz = mhz >= 5925 ? 6 : mhz >= 5000 ? 5 : mhz >= 2400 ? 2 : 0;
-				}
-			}
-			liste.push_back(r);
-			// 30 réseaux au plus : la liste défile, au delà on ne lit plus.
-			if (liste.size() >= 30)
-				break;
 		}
+	}
+	return o;
+}
+
+std::string lire_fichier(const char *chemin)
+{
+	std::ifstream f(chemin, std::ios::binary);
+	return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+
+// Sortie de « wifi.sh saved » : [{"ssid":"…"}, …].
+std::vector<std::string> noms_enregistres(const char *chemin)
+{
+	std::vector<std::string> l;
+	for (const std::string &o : objets_json(lire_fichier(chemin))) {
+		std::string n = json_texte_racine(o, "ssid");
+		if (!n.empty())
+			l.push_back(n);
+	}
+	return l;
+}
+
+// Sortie de « wifi.sh scan » : un tableau d'objets {"ssid", "bssid",
+// "signal", "frequency", "security"}, trié par signal. On découpe les objets
+// en respectant les chaînes (un nom de réseau peut contenir « } »).
+int wifi_scan_lire(std::vector<ReseauWifi> &liste)
+{
+	const int rc = lire_entier(SCAN_RC, -1);
+	if (rc < 0)
+		return -1;
+	liste.clear();
+	const std::vector<std::string> enregistres = noms_enregistres("/run/rigel/wifi_saved.json");
+	for (const std::string &o : objets_json(lire_fichier(SCAN_JSON))) {
+		ReseauWifi r;
+		r.ssid = json_texte_racine(o, "ssid");
+		if (r.ssid.empty())
+			continue; // réseau caché
+		const std::string secu = json_texte_racine(o, "security");
+		r.ouvert = secu.empty() || secu == "open" || secu == "none" || secu == "OPEN" || secu == "NONE";
+		r.enregistre = std::find(enregistres.begin(), enregistres.end(), r.ssid) != enregistres.end();
+		for (const auto &[k, v] : json_entrees(o)) {
+			if (k == "signal")
+				r.signal = std::atoi(v.c_str());
+			else if (k == "frequency") {
+				const int mhz = std::atoi(v.c_str());
+				r.ghz = mhz >= 5925 ? 6 : mhz >= 5000 ? 5 : mhz >= 2400 ? 2 : 0;
+			}
+		}
+		liste.push_back(r);
+		// 30 réseaux au plus : la liste défile, au delà on ne lit plus.
+		if (liste.size() >= 30)
+			break;
 	}
 	journal(Niveau::INFO, "wifi", "scan rc %d, %zu networks", rc, liste.size());
 	return rc == 0 ? 0 : 1;
@@ -1019,13 +1050,40 @@ void wifi_connecter(const std::string &ssid, const std::string &mdp)
 	lancer_detache("B=/var/lib/rigel/wifi_avant; mkdir -p \"$B\"; "
 		       "cp -p /etc/wpa_supplicant.conf \"$B/wpa\" 2>/dev/null; "
 		       "cp -p /etc/kvm/wifi_state.conf \"$B/etat\" 2>/dev/null; sync; "
-		       "\"$0\" connect \"$1\" \"$2\" > /run/rigel/wifi_connexion.log 2>&1; r=$?; "
+		       "if [ -n \"$2\" ]; then \"$0\" connect \"$1\" \"$2\"; else \"$0\" connect \"$1\"; fi > /run/rigel/wifi_connexion.log 2>&1; r=$?; "
 		       "if [ $r -ne 0 ]; then "
 		       "[ -f \"$B/wpa\" ] && cp -p \"$B/wpa\" /etc/wpa_supplicant.conf; "
 		       "[ -f \"$B/etat\" ] && cp -p \"$B/etat\" /etc/kvm/wifi_state.conf; sync; "
 		       "wpa_cli -i wlan0 reconfigure >/dev/null 2>&1; \"$0\" on >/dev/null 2>&1; fi; "
 		       "echo $r > /run/rigel/wifi_connexion.rc",
 		       ssid, mdp);
+}
+
+// Réseaux enregistrés : « wifi.sh saved », détaché ; oublier passe par
+// « wifi.sh remove » puis relit la liste.
+constexpr const char *ENREG_JSON = "/run/rigel/wifi_enregistres.json";
+constexpr const char *ENREG_RC = "/run/rigel/wifi_enregistres.rc";
+void wifi_enregistres_lancer()
+{
+	mkdir("/run/rigel", 0755);
+	unlink(ENREG_RC);
+	lancer_detache("\"$0\" saved > /run/rigel/wifi_enregistres.json 2>/dev/null; echo $? > /run/rigel/wifi_enregistres.rc");
+}
+int wifi_enregistres_lire(std::vector<std::string> &liste)
+{
+	const int rc = lire_entier(ENREG_RC, -1);
+	if (rc < 0)
+		return -1;
+	liste = noms_enregistres(ENREG_JSON);
+	return rc == 0 ? 0 : 1;
+}
+void wifi_oublier(const std::string &ssid)
+{
+	mkdir("/run/rigel", 0755);
+	unlink(ENREG_RC);
+	lancer_detache("\"$0\" remove \"$1\" >/dev/null 2>&1; r=$?; "
+		       "\"$0\" saved > /run/rigel/wifi_enregistres.json 2>/dev/null; echo $r > /run/rigel/wifi_enregistres.rc",
+		       ssid);
 }
 
 int wifi_connexion_lire()
@@ -1399,6 +1457,9 @@ int main(int argc, char **argv)
 	h.wifi_scan_lire = demo ? nullptr : wifi_scan_lire;
 	h.wifi_connecter = demo ? nullptr : wifi_connecter;
 	h.wifi_connexion_lire = demo ? nullptr : wifi_connexion_lire;
+	h.wifi_enregistres_lancer = demo ? nullptr : wifi_enregistres_lancer;
+	h.wifi_enregistres_lire = demo ? nullptr : wifi_enregistres_lire;
+	h.wifi_oublier = demo ? nullptr : wifi_oublier;
 	h.toucher_brut = toucher_brut;
 	h.correction = correction;
 	h.applis_racine = demo ? nullptr : RACINE_APPLIS;

@@ -83,6 +83,7 @@ lv_obj_t *fabriquer(Ecran e)
 	case Ecran::WIFI_AP: return page_wifi_ap();
 	case Ecran::WIFI_RESEAUX: return page_wifi_reseaux();
 	case Ecran::WIFI_MDP: return page_wifi_mdp();
+	case Ecran::WIFI_ENREGISTRES: return page_wifi_enregistres();
 	}
 	return page_accueil();
 }
@@ -160,6 +161,8 @@ struct SaisieWifi {
 	int touche = -1;           // touche dont les signes sont ouverts en grand, -1 aucune
 	bool ouvert = false;
 	bool recherche = false; // recherche des réseaux en cours chez l'hôte
+	bool lecture = false;   // lecture des réseaux enregistrés en cours
+	int confirmer = -1;     // ligne des enregistrés qui demande « Oublier ? »
 	uint32_t lu = 0;        // dernier coup d'œil à l'hôte
 };
 SaisieWifi g_wifi;
@@ -495,6 +498,35 @@ void executer(void *p)
 		wifi_rechercher();
 		afficher(Ecran::WIFI_RESEAUX, 0);
 		break;
+	case Action::OUVRIR_WIFI_ENREGISTRES:
+	case Action::WIFI_OUBLIER_DEMANDE:
+	case Action::WIFI_OUBLIER: {
+		if (d.a == Action::WIFI_OUBLIER_DEMANDE) {
+			g_wifi.confirmer = d.arg == 0xFF ? -1 : d.arg;
+		} else if (d.a == Action::WIFI_OUBLIER) {
+			const auto &l = wifi_enregistres();
+			if (d.arg < 0 || d.arg >= static_cast<int>(l.size()) || !g_hote.wifi_oublier)
+				break;
+			journal(Niveau::INFO, "wifi", "saved network %s forgotten on the screen", l[static_cast<size_t>(d.arg)].c_str());
+			g_hote.wifi_oublier(l[static_cast<size_t>(d.arg)]);
+			g_wifi.confirmer = -1;
+			g_wifi.lecture = true;
+			g_wifi.lu = lv_tick_get();
+			wifi_enregistres_choisir({}, 0, -1);
+		} else {
+			g_wifi.confirmer = -1;
+			g_wifi.lecture = g_hote.wifi_enregistres_lancer != nullptr;
+			if (g_hote.wifi_enregistres_lancer)
+				g_hote.wifi_enregistres_lancer();
+			wifi_enregistres_choisir({}, g_wifi.lecture ? 0 : 2, -1);
+			g_wifi.lu = lv_tick_get();
+			ouvrir(Ecran::WIFI_ENREGISTRES);
+			break;
+		}
+		wifi_enregistres_choisir(wifi_enregistres(), g_wifi.lecture ? 0 : 1, g_wifi.confirmer);
+		afficher(Ecran::WIFI_ENREGISTRES, 0);
+		break;
+	}
 	case Action::CHOISIR_RESEAU: {
 		const auto &l = wifi_reseaux();
 		if (d.arg < 0 || d.arg >= static_cast<int>(l.size()))
@@ -507,8 +539,15 @@ void executer(void *p)
 		g_wifi.touche = -1;
 		g_wifi.connexion = 0;
 		journal(Niveau::INFO, "wifi", "network %s chosen on the screen", g_wifi.ssid.c_str());
-		// Réseau sans mot de passe : connexion tout de suite.
-		if (g_wifi.ouvert && g_hote.wifi_connecter) {
+		const ReseauWifi &choisi = l[static_cast<size_t>(d.arg)];
+		// Réseau en cours : rien à faire.
+		const char *ssid_actuel = donnees_actuelles().ssid;
+		if (ssid_actuel && *ssid_actuel && choisi.ssid == ssid_actuel)
+			break;
+		// Réseau sans mot de passe, ou déjà enregistré (23/12) : connexion
+		// tout de suite, avec le mot de passe gardé par le boîtier. S'il ne
+		// marche plus, la page montre l'échec et le pavé pour le retaper.
+		if ((g_wifi.ouvert || choisi.enregistre) && g_hote.wifi_connecter) {
 			g_wifi.connexion = 1;
 			g_hote.wifi_connecter(g_wifi.ssid, "");
 			g_wifi.lu = lv_tick_get();
@@ -873,6 +912,7 @@ const char *nom_ecran(Ecran e)
 	case Ecran::WIFI_AP: return "wifi_ap";
 	case Ecran::WIFI_RESEAUX: return "wifi_reseaux";
 	case Ecran::WIFI_MDP: return "wifi_mdp";
+	case Ecran::WIFI_ENREGISTRES: return "wifi_enregistres";
 	case Ecran::APPLIS: return "applis";
 	case Ecran::APPAREILS: return "appareils";
 	case Ecran::APPAREIL: return "appareil";
@@ -973,6 +1013,17 @@ void app_tic()
 				afficher(Ecran::WIFI_RESEAUX, 0);
 		}
 	}
+	if (g_wifi.lecture && g_hote.wifi_enregistres_lire && lv_tick_elaps(g_wifi.lu) > 300) {
+		g_wifi.lu = lv_tick_get();
+		std::vector<std::string> l;
+		const int r = g_hote.wifi_enregistres_lire(l);
+		if (r >= 0) {
+			g_wifi.lecture = false;
+			wifi_enregistres_choisir(l, r == 0 ? 1 : 2, -1);
+			if (g_ecran == Ecran::WIFI_ENREGISTRES)
+				afficher(Ecran::WIFI_ENREGISTRES, 0);
+		}
+	}
 	if (g_wifi.connexion == 1 && g_hote.wifi_connexion_lire && lv_tick_elaps(g_wifi.lu) > 300) {
 		g_wifi.lu = lv_tick_get();
 		const int r = g_hote.wifi_connexion_lire();
@@ -1035,7 +1086,7 @@ void app_donnees(const Donnees &d)
 	// Liste des réseaux (elle défile) et clavier (frappe en cours) : pas de
 	// reconstruction non plus.
 	if (g_ecran == Ecran::LANGUE || g_ecran == Ecran::ECRAN || g_ecran == Ecran::WIFI_AP ||
-	    g_ecran == Ecran::WIFI_RESEAUX || g_ecran == Ecran::WIFI_MDP)
+	    g_ecran == Ecran::WIFI_RESEAUX || g_ecran == Ecran::WIFI_MDP || g_ecran == Ecran::WIFI_ENREGISTRES)
 		return;
 	if (lv_display_get_inactive_time(nullptr) > 1000)
 		afficher(g_ecran, 0);

@@ -419,6 +419,72 @@
    "uk": "Щонайменше 8 символів",
    "ja": "8 文字以上"
   },
+  "WIFI_ENREGISTRES": {
+   "en": "Saved networks",
+   "fr": "Réseaux enregistrés",
+   "es": "Redes guardadas",
+   "zh": "已保存的网络",
+   "pt": "Redes guardadas",
+   "de": "Gespeicherte Netze",
+   "ru": "Сохранённые сети",
+   "uk": "Збережені мережі",
+   "ja": "保存済みネットワーク"
+  },
+  "WIFI_ENREGISTRE": {
+   "en": "Saved",
+   "fr": "Enregistré",
+   "es": "Guardada",
+   "zh": "已保存",
+   "pt": "Guardada",
+   "de": "Gespeichert",
+   "ru": "Сохранена",
+   "uk": "Збережена",
+   "ja": "保存済み"
+  },
+  "WIFI_OUBLIER": {
+   "en": "Forget",
+   "fr": "Oublier",
+   "es": "Olvidar",
+   "zh": "忘记",
+   "pt": "Esquecer",
+   "de": "Entfernen",
+   "ru": "Забыть",
+   "uk": "Забути",
+   "ja": "削除"
+  },
+  "WIFI_OUBLIER_Q": {
+   "en": "Forget this network?",
+   "fr": "Oublier ce réseau ?",
+   "es": "¿Olvidar esta red?",
+   "zh": "忘记此网络？",
+   "pt": "Esquecer esta rede?",
+   "de": "Netz entfernen?",
+   "ru": "Забыть эту сеть?",
+   "uk": "Забути цю мережу?",
+   "ja": "このネットワークを削除？"
+  },
+  "WIFI_CONNECTE": {
+   "en": "Connected",
+   "fr": "Connecté",
+   "es": "Conectada",
+   "zh": "已连接",
+   "pt": "Ligada",
+   "de": "Verbunden",
+   "ru": "Подключена",
+   "uk": "Підключена",
+   "ja": "接続中"
+  },
+  "WIFI_AUCUN_ENREGISTRE": {
+   "en": "No saved network",
+   "fr": "Aucun réseau enregistré",
+   "es": "Ninguna red guardada",
+   "zh": "没有已保存的网络",
+   "pt": "Nenhuma rede guardada",
+   "de": "Kein gespeichertes Netz",
+   "ru": "Нет сохранённых сетей",
+   "uk": "Немає збережених мереж",
+   "ja": "保存済みネットワークなし"
+  },
   "MAC_VERROUILLE": {
    "en": "Mac locked",
    "fr": "Mac verrouillé",

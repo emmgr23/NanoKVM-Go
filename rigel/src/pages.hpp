@@ -17,6 +17,7 @@ lv_obj_t *page_wifi();
 lv_obj_t *page_wifi_ap();
 lv_obj_t *page_wifi_reseaux();
 lv_obj_t *page_wifi_mdp();
+lv_obj_t *page_wifi_enregistres();
 lv_obj_t *page_plus();
 lv_obj_t *page_applis();
 lv_obj_t *page_appareils();
@@ -70,6 +71,7 @@ struct Donnees {
 	bool demo = true;
 };
 void donnees_choisir(const Donnees &d);
+const Donnees &donnees_actuelles();
 // Demande d'accord d'une application (service/rigel/accord.go) : affichée par
 // l'écran Agent, réponse Autoriser ou Refuser. actif faux : aucune demande.
 struct Accord {
@@ -228,10 +230,15 @@ struct ReseauWifi {
 	int signal = 0;     // dBm
 	int ghz = 0;        // 2, 5 ou 6 ; 0 inconnu
 	bool ouvert = false; // sans mot de passe
+	bool enregistre = false; // déjà enregistré sur le boîtier
 };
 // etat : 0 recherche en cours, 1 liste prête, 2 recherche échouée.
 void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat);
 const std::vector<ReseauWifi> &wifi_reseaux();
+// Réseaux enregistrés (23/12) : noms, état (0 lecture en cours, 1 liste,
+// 2 échec) et rang de la ligne qui demande « Oublier ? » (-1 aucune).
+void wifi_enregistres_choisir(const std::vector<std::string> &l, int etat, int confirmer);
+const std::vector<std::string> &wifi_enregistres();
 // Saisie au pavé de téléphone (23/12) : texte validé, signes de la touche
 // ouverte en grandes cases (vide si aucune ; indice ne sert plus), page (0 lettres, 1 symboles), majuscule (0 non, 1 pour
 // la lettre suivante, 2 verrouillée), connexion (0 rien, 1 en cours,
@@ -305,6 +312,9 @@ enum class Action : int {
 	CLAVIER_COUCHE,   // arg = page (0 lettres, 1 symboles)
 	CLAVIER_MAJ,      // majuscule : suivante, verrouillée, retirée
 	CHOISIR_SIGNE,    // arg = rang du signe dans la touche ouverte, 0xFF ferme
+	OUVRIR_WIFI_ENREGISTRES,
+	WIFI_OUBLIER_DEMANDE, // arg = rang de la ligne, 0xFF annule
+	WIFI_OUBLIER,     // arg = rang de la ligne confirmée
 	OUVRIR_REGLAGES,  // bouton du menu sur l'accueil (23/12)
 	GLISSER,          // arg = direction LVGL d'un glissement lent pris pour un toucher
 	WIFI_CONNECTER,
