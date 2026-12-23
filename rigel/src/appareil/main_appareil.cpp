@@ -844,6 +844,23 @@ bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
 	// confusion à la lecture (ni 0/o, 1/l/i) : 31^10, environ 8 x 10^14
 	// essais, et WPA en exige au moins 8.
 	static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";
+	// Mot de passe gardé d'une fois sur l'autre (23/12) : tiré à chaque
+	// ouverture, l'iPhone rejoignait « Rigel-8fbf » avec celui de la fois
+	// d'avant qu'il avait enregistré, et iOS répondait « Unable to join ».
+	constexpr const char *AP_CLE_GARDEE = "/var/lib/rigel/wifi_ap.cle";
+	if (FILE *f = std::fopen(AP_CLE_GARDEE, "re")) {
+		char lu[32] = {};
+		const bool ok = std::fgets(lu, sizeof lu, f) != nullptr;
+		std::fclose(f);
+		std::string c = ok ? lu : "";
+		while (!c.empty() && (c.back() == '\n' || c.back() == '\r'))
+			c.pop_back();
+		bool valide = c.size() == 10;
+		for (char ch : c)
+			valide = valide && std::strchr(ALPHABET, ch) != nullptr;
+		if (valide)
+			mdp = c;
+	}
 	unsigned char hasard[10];
 	const int fa = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
 	if (fa < 0 || read(fa, hasard, sizeof hasard) != static_cast<ssize_t>(sizeof hasard)) {
@@ -853,9 +870,18 @@ bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
 		return false;
 	}
 	close(fa);
-	mdp.clear();
-	for (unsigned char h : hasard)
-		mdp += ALPHABET[h % (sizeof ALPHABET - 1)];
+	if (mdp.empty()) {
+		for (unsigned char h : hasard)
+			mdp += ALPHABET[h % (sizeof ALPHABET - 1)];
+		const int fg = open(AP_CLE_GARDEE, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+		if (fg >= 0) {
+			const std::string l = mdp + "\n";
+			if (write(fg, l.data(), l.size()) != static_cast<ssize_t>(l.size()))
+				journal(Niveau::AVERT, "wifi", "hotspot password not kept: %s", std::strerror(errno));
+			fsync(fg);
+			close(fg);
+		}
+	}
 	// Clé lisible par root seul, jamais par un lien posé à sa place.
 	unlink(AP_CLE);
 	const int fc = open(AP_CLE, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
