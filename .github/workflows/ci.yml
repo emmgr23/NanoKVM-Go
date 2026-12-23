@@ -290,6 +290,27 @@ jobs:
         with:
           name: web
           path: build/web
+      # Rigel (23/12) : nano_ocr télécharge les sources d'OpenCV 4.6.0 sur
+      # codeload.github.com à chaque build, et GitHub a répondu 429 (trop de
+      # demandes) au build 57 : échec de « Build ARMv7 packages » sans lien
+      # avec le code (le build 54 avait échoué au même endroit). L'archive
+      # est gardée en cache entre les builds et, si elle manque, téléchargée
+      # ici avec 3 essais espacés ; CMake (DOWNLOAD_DIR, URL_HASH) la reprend
+      # sans rien télécharger quand l'empreinte correspond.
+      - uses: actions/cache@v6
+        with:
+          path: nano_ocr/.cache/opencv/4.6.0.tar.gz
+          key: opencv-4.6.0-src-1ec1cba65f9f20fe
+      - name: OpenCV sources
+        run: |
+          f=nano_ocr/.cache/opencv/4.6.0.tar.gz
+          sum=1ec1cba65f9f20fe5a41fda1586e01c70ea0c9a6d7b67c9e13edf0cfe2239277
+          mkdir -p "$(dirname "$f")"
+          if ! echo "$sum  $f" | sha256sum -c --status 2>/dev/null; then
+            ci/scripts/run_with_retry.sh --label opencv-src --backoff-seconds 20 -- \
+              curl -fsSL -o "$f" https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.6.0
+            echo "$sum  $f" | sha256sum -c
+          fi
       # Rigel (02/12) : numéro du build et commit, lus par la page À propos de
       # l'interface web (/rigel-build.json) et par l'écran du boîtier
       # (/kvmapp/server/web/rigel-build.json).
