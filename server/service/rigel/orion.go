@@ -217,7 +217,43 @@ func (o *Orion) Poser() error {
 		o.poserNoyau()
 	}
 	o.poserMasques()
+	o.poserHorloge()
 	return nil
+}
+
+// L'horloge (23/12) : le boîtier n'a pas de pile, il démarre chaque fois au
+// 13 avril et c'est chrony qui le remet à l'heure par le réseau. Ce matin
+// chronyd est mort à son lancement (« status=11/SEGV », journal du boot) et
+// systemd ne le relance pas : le boîtier est resté au 13 avril (journal
+// écrit dans 2026-04-13.jsonl, dates fausses partout). Relancé à la main,
+// chrony a repris l'heure en moins de 40 s. On lui donne donc une relance
+// automatique toutes les 10 s, sans limite de tentatives, et Rigel le
+// relance lui même s'il le trouve arrêté 2 min après le démarrage.
+var (
+	FichierChronyOrion = "/etc/systemd/system/chrony.service.d/orion.conf"
+	confChrony         = []byte("[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=on-failure\nRestartSec=10\n")
+	serviceActif       = func(nom string) bool { return exec.Command("systemctl", "is-active", "--quiet", nom).Run() == nil }
+	relancerService    = func(nom string) error { return exec.Command("systemctl", "restart", nom).Run() }
+)
+
+func (o *Orion) poserHorloge() {
+	if b, err := os.ReadFile(FichierChronyOrion); err != nil || !bytes.Equal(b, confChrony) {
+		_ = os.MkdirAll(filepath.Dir(FichierChronyOrion), 0o755) // chrony.service.d n'existe pas sur le boîtier
+		if err := ecrireVerifie(FichierChronyOrion, confChrony, 0o644); err != nil {
+			o.noter("warn", "orion: chrony restart setting not installed: "+err.Error())
+		} else {
+			_ = rechargerSystemd()
+			o.noter("info", "orion: chrony restarted by systemd if it stops")
+		}
+	}
+	if serviceActif("chrony") {
+		return
+	}
+	if err := relancerService("chrony"); err != nil {
+		o.noter("warn", "orion: chrony stopped, the clock is not set by the network, restart failed: "+err.Error())
+		return
+	}
+	o.noter("warn", "orion: chrony was stopped (the clock was not set by the network), restarted")
 }
 
 // Ce que la base de Sipeed lance pour rien (audit du 19/12 sur le Go+
@@ -303,6 +339,9 @@ func (o *Orion) Retirer() error {
 	}
 	o.retirerNiveauNoyau()
 	o.retirerMasques()
+	if os.Remove(FichierChronyOrion) == nil {
+		_ = rechargerSystemd()
+	}
 	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)
 	_ = ecrireAtomique(FichierOrionRetire, []byte(time.Now().Format(time.RFC3339)+"\n"))
 	o.noter("info", "orion: removed, Sipeed's device tree is back from the next start")

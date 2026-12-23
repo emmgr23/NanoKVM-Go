@@ -16,6 +16,10 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 		FichierNoyau, FichierNoyauSipeed, FichierVersionNoyau}
 	ancRelance := relancerSystemd
 	ancMasques, ancRecharger := masquesOrion, rechargerSystemd
+	ancChrony, ancActif, ancRelanceSvc := FichierChronyOrion, serviceActif, relancerService
+	FichierChronyOrion = filepath.Join(d, "etc/systemd/chrony.service.d/orion.conf")
+	serviceActif = func(string) bool { return true }
+	relancerService = func(string) error { return nil }
 	masquesOrion = []string{filepath.Join(d, "etc/systemd/e2scrub_all.timer"), filepath.Join(d, "etc/modules-load.d/20-zram-generator.conf")}
 	rechargerSystemd = func() error { return nil }
 	FichierDtb = filepath.Join(d, "boot/dtb.img")
@@ -41,6 +45,7 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 		FichierNoyau, FichierNoyauSipeed, FichierVersionNoyau = anc[6], anc[7], anc[8]
 		relancerSystemd = ancRelance
 		masquesOrion, rechargerSystemd = ancMasques, ancRecharger
+		FichierChronyOrion, serviceActif, relancerService = ancChrony, ancActif, ancRelanceSvc
 	}, &relances
 }
 
@@ -473,5 +478,28 @@ func TestOrionVerifierReseau(t *testing.T) {
 	o.verifierReseau()
 	if l := al.Lister(); len(l) != 1 || l[0].Type != "reseau" {
 		t.Fatalf("alerts %+v", l)
+	}
+}
+
+// chrony mort au lancement (23/12, SEGV) : réglage de relance posé, service
+// relancé s'il est arrêté, rien relancé s'il tourne.
+func TestOrionHorloge(t *testing.T) {
+	fin, _ := preparerOrion(t, nil)
+	defer fin()
+	o := &Orion{}
+	actif, relances := false, []string{}
+	serviceActif = func(string) bool { return actif }
+	relancerService = func(n string) error { relances = append(relances, n); return nil }
+	o.poserHorloge()
+	if b, _ := os.ReadFile(FichierChronyOrion); !bytes.Equal(b, confChrony) {
+		t.Fatalf("drop-in %q", b)
+	}
+	if len(relances) != 1 || relances[0] != "chrony" {
+		t.Fatalf("restarts %v", relances)
+	}
+	actif = true
+	o.poserHorloge()
+	if len(relances) != 1 {
+		t.Fatalf("restarted while running: %v", relances)
 	}
 }
