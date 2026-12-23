@@ -665,7 +665,18 @@ bool accord_depuis(const std::string &contenu, Accord &a)
 
 Donnees donnees(const Etat &e)
 {
-	Donnees d { "", "", e.ip.c_str(), "", e.ssid.c_str(), "", false };
+	// Champ par champ (23/12) : l'initialisation en liste se terminait par
+	// « false » pour demo ; l'ajout de wifi_niveau et wifi_ghz avant demo
+	// (22/12) l'a fait tomber sur wifi_niveau, et le boîtier tournait depuis
+	// avec demo vrai : réseaux Wi-Fi d'exemple, qualité Wi-Fi d'exemple.
+	Donnees d {};
+	d.systeme = "";
+	d.machine = "";
+	d.ip = e.ip.c_str();
+	d.commande = "";
+	d.ssid = e.ssid.c_str();
+	d.appareil = "";
+	d.demo = false;
 	d.wifi_niveau = e.wifi_niveau;
 	d.wifi_ghz = e.wifi_ghz;
 	if (e.usb.hote && !e.machine.empty()) {
