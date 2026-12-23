@@ -275,19 +275,29 @@ lv_obj_t *page_wifi_ap_etape2()
 	return s;
 }
 
-lv_obj_t *page_wifi_mdp_variante(int couche, int connexion)
+lv_obj_t *page_wifi_mdp_variante(int page, int maj, int connexion, bool attente)
 {
-	wifi_saisie_choisir("", "", couche, connexion, false);
+	SaisieAffichee a;
+	a.ssid = "Maison-5G";
+	a.texte = "maison202";
+	a.page = page;
+	a.maj = maj;
+	a.connexion = connexion;
+	if (attente) {
+		a.attente = pave_lettres(page, page ? 1 : 1, maj > 0);
+		a.indice = 1;
+	}
+	wifi_saisie_choisir(a);
 	lv_obj_t *s = page_wifi_mdp();
-	wifi_saisie_choisir("", "", 0, 0, false);
+	wifi_saisie_choisir(SaisieAffichee {});
 	return s;
 }
-lv_obj_t *page_wifi_mdp_c0() { return page_wifi_mdp_variante(0, 0); }
-lv_obj_t *page_wifi_mdp_c1() { return page_wifi_mdp_variante(1, 0); }
-lv_obj_t *page_wifi_mdp_c2() { return page_wifi_mdp_variante(2, 0); }
-lv_obj_t *page_wifi_mdp_c3() { return page_wifi_mdp_variante(3, 0); }
-lv_obj_t *page_wifi_mdp_cnx() { return page_wifi_mdp_variante(0, 1); }
-lv_obj_t *page_wifi_mdp_echec() { return page_wifi_mdp_variante(0, 2); }
+lv_obj_t *page_wifi_mdp_c0() { return page_wifi_mdp_variante(0, 0, 0, true); }
+lv_obj_t *page_wifi_mdp_c1() { return page_wifi_mdp_variante(0, 2, 0, true); }
+lv_obj_t *page_wifi_mdp_c2() { return page_wifi_mdp_variante(1, 0, 0, false); }
+lv_obj_t *page_wifi_mdp_c3() { return page_wifi_mdp_variante(1, 0, 0, true); }
+lv_obj_t *page_wifi_mdp_cnx() { return page_wifi_mdp_variante(0, 0, 1, false); }
+lv_obj_t *page_wifi_mdp_echec() { return page_wifi_mdp_variante(0, 0, 2, false); }
 
 lv_obj_t *page_reinit_en_cours()
 {
@@ -1076,20 +1086,54 @@ void test_navigation(const std::string &dossier)
 	toucher(theme::W / 2, 38 + 20);
 	verifier(app_ecran() == Ecran::WIFI_MDP, "premier réseau : page du mot de passe");
 	{
-		// Clavier en paysage : touches de 24 px, 3 px d'écart, depuis x 8 ;
-		// rangées de 32 px à partir de y 94, 4 px entre elles.
-		const int32_t kw = (theme::W - 8 - 27) / 10, x0 = (theme::W - (10 * kw + 27)) / 2;
-		const int32_t y0 = theme::H - 6 - (4 * 32 + 3 * 4);
-		auto touche = [&](int c, int r) { toucher(x0 + c * (kw + 3) + kw / 2, y0 + r * 36 + 16); };
-		for (int c = 0; c < 4; ++c)
-			touche(c, 0);
-		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16); // OK, trop court
-		verifier(app_ecran() == Ecran::WIFI_MDP && g_connexions == 0, "4 caractères : pas de connexion");
-		for (int c = 4; c < 8; ++c)
-			touche(c, 0);
-		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16);
-		verifier(g_connexions == 1 && g_mdp_envoye == "qwertyui" && g_ssid_envoye == "Maison",
-			 "8 lettres puis OK : connexion demandée avec le texte tapé");
+		// Pavé en paysage : 4 colonnes de (284 - 16 - 18) / 4 = 62 px depuis
+		// x 8, 6 px d'écart ; 4 rangées de 33 px finissant 6 px au-dessus du bas.
+		const int32_t kw = (theme::W - 16 - 18) / 4;
+		const int32_t kh = std::min<int32_t>(40, (theme::H - 6 - 90 - 12) / 4);
+		const int32_t y0 = theme::H - 6 - (4 * kh + 12);
+		auto touche = [&](int rang) {
+			g_doigt = { 8 + (rang % 4) * (kw + 6) + kw / 2, y0 + (rang / 4) * (kh + 4) + kh / 2, true };
+			attendre(60);
+			g_doigt.pose = false;
+			attendre(60);
+		};
+		auto pause = [&]() { attendre(1000); app_tic(); };
+		// « b » : deux appuis rapides sur 2 ; « a » : un appui après la pause.
+		touche(1);
+		touche(1);
+		pause();
+		touche(1);
+		pause();
+		verifier(app_ecran() == Ecran::WIFI_MDP && g_connexions == 0, "frappe multiple : deux lettres écrites");
+		touche(PAVE_OK);
+		verifier(g_connexions == 0, "2 caractères puis OK : refusé, trop court");
+		// « 2 » : quatrième appui sur la touche abc2 ; « C » majuscule pour
+		// une lettre ; « 9 », puis « w » ; espace (touche 0).
+		for (int i = 0; i < 4; ++i)
+			touche(1);
+		pause();
+		touche(PAVE_MAJ);
+		touche(1);
+		touche(1);
+		touche(1);
+		pause();
+		for (int i = 0; i < 5; ++i)
+			touche(10);
+		pause();
+		touche(10);
+		touche(13);
+		pause();
+		// Page des symboles : « @ » (touche @#$), retour aux lettres.
+		touche(PAVE_PAGE);
+		touche(2);
+		pause();
+		touche(PAVE_PAGE);
+		// Effacer annule la lettre en cours, puis efface la dernière écrite.
+		touche(4);
+		touche(PAVE_EFFACER);
+		touche(PAVE_OK);
+		verifier(g_connexions == 1 && g_mdp_envoye == "ba2C9w @" && g_ssid_envoye == "Maison",
+			 "OK : connexion avec le texte tapé au pavé (« ba2C9w @ »)");
 		g_connexion_rc = 1;
 		attendre(400);
 		app_tic();
@@ -1097,7 +1141,7 @@ void test_navigation(const std::string &dossier)
 		app_tic();
 		verifier(app_ecran() == Ecran::WIFI_MDP, "échec : la page reste, message affiché");
 		g_connexion_rc = 0;
-		toucher(x0 + 10 * kw + 27 - 25, y0 + 3 * 36 + 16);
+		touche(PAVE_OK);
 		attendre(400);
 		app_tic();
 		attendre(400);

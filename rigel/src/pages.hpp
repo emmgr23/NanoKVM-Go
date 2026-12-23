@@ -232,13 +232,22 @@ struct ReseauWifi {
 // etat : 0 recherche en cours, 1 liste prête, 2 recherche échouée.
 void wifi_reseaux_choisir(const std::vector<ReseauWifi> &l, int etat);
 const std::vector<ReseauWifi> &wifi_reseaux();
-// Saisie : réseau, texte tapé, couche du clavier (0 minuscules, 1
-// majuscules, 2 chiffres, 3 symboles), connexion (0 rien, 1 en cours,
-// 2 échouée), disposition AZERTY ou QWERTY.
-void wifi_saisie_choisir(const std::string &ssid, const std::string &mdp, int couche, int connexion, bool azerty);
-// Caractère de la touche `rang` dans la couche (rang = rangée x 16 + colonne) ;
-// 0 si la touche n'existe pas.
-char clavier_touche(int couche, bool azerty, int rang);
+// Saisie au pavé de téléphone (23/12, comme le clavier de Sipeed) : texte
+// validé, lettres de la touche en cours de frappe (vide si aucune) et rang de
+// celle qui s'écrit, page (0 lettres, 1 symboles), majuscule (0 non, 1 pour
+// la lettre suivante, 2 verrouillée), connexion (0 rien, 1 en cours,
+// 2 échouée, 3 mot de passe trop court).
+struct SaisieAffichee {
+	std::string ssid, texte, attente;
+	int indice = 0, page = 0, maj = 0, connexion = 0;
+};
+void wifi_saisie_choisir(const SaisieAffichee &a);
+// Touches du pavé : 4 colonnes sur 4 rangées, rang = rangée x 4 + colonne.
+// Lettres de la touche dans la page (chaîne vide pour une touche de
+// fonction ou absente), en majuscules si demandé.
+std::string pave_lettres(int page, int rang, bool majuscules);
+// Rang des touches de fonction.
+constexpr int PAVE_EFFACER = 3, PAVE_MAJ = 7, PAVE_PAGE = 11, PAVE_OK = 15;
 const Reglages &reglages();
 
 // Ce que l'utilisateur peut déclencher en touchant l'écran. Les pages ne
@@ -292,9 +301,10 @@ enum class Action : int {
 	OUVRIR_WIFI_RESEAUX, // liste des réseaux trouvés (23/12)
 	WIFI_RESCANNER,   // relance la recherche
 	CHOISIR_RESEAU,   // arg = rang dans la liste
-	TOUCHE,           // arg = rangée x 16 + colonne dans la couche affichée
+	TOUCHE,           // arg = rang de la touche du pavé (0 à 15)
 	TOUCHE_EFFACER,
-	CLAVIER_COUCHE,   // arg = couche (0 à 3)
+	CLAVIER_COUCHE,   // arg = page (0 lettres, 1 symboles)
+	CLAVIER_MAJ,      // majuscule : suivante, verrouillée, retirée
 	WIFI_CONNECTER,
 };
 using Actionneur = void (*)(Action, int argument);

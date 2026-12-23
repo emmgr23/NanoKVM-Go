@@ -153,8 +153,11 @@ bool g_sans_anim = false;
 
 // ---- Wi-Fi choisi sur l'écran (23/12) ----
 struct SaisieWifi {
-	std::string ssid, mdp;
-	int couche = 0, connexion = 0; // connexion : 0 rien, 1 en cours, 2 échouée
+	std::string ssid, mdp;     // mdp : texte validé
+	int page = 0, maj = 0;     // page 0 lettres, 1 symboles ; maj 0, 1 suivante, 2 verrouillée
+	int connexion = 0;         // 0 rien, 1 en cours, 2 échouée, 3 trop court
+	int touche = -1, indice = 0; // touche en cours de frappe et lettre choisie
+	uint32_t frappe = 0;       // instant du dernier appui sur cette touche
 	bool ouvert = false;
 	bool recherche = false; // recherche des réseaux en cours chez l'hôte
 	uint32_t lu = 0;        // dernier coup d'œil à l'hôte
@@ -162,10 +165,46 @@ struct SaisieWifi {
 SaisieWifi g_wifi;
 // Mot de passe WPA2 : 8 à 63 caractères (norme IEEE 802.11i).
 constexpr size_t MDP_MIN = 8, MDP_MAX = 63;
-bool clavier_azerty() { return langue_actuelle() == Langue::FR; }
+// Frappe multiple : un nouvel appui sur la même touche dans les 900 ms passe
+// à la lettre suivante ; au delà, la lettre est validée. 900 ms : le délai du
+// pavé de Sipeed (CANDIDATE_COMMIT_TIMEOUT_MS).
+constexpr uint32_t FRAPPE_MS = 900;
+std::string lettres_touche(int t) { return pave_lettres(g_wifi.page, t, g_wifi.maj > 0); }
 void saisie_montrer()
 {
-	wifi_saisie_choisir(g_wifi.ssid, g_wifi.mdp, g_wifi.couche, g_wifi.connexion, clavier_azerty());
+	SaisieAffichee a;
+	a.ssid = g_wifi.ssid;
+	a.texte = g_wifi.mdp;
+	a.attente = g_wifi.touche >= 0 ? lettres_touche(g_wifi.touche) : std::string();
+	a.indice = g_wifi.indice;
+	a.page = g_wifi.page;
+	a.maj = g_wifi.maj;
+	a.connexion = g_wifi.connexion;
+	wifi_saisie_choisir(a);
+}
+// Valide la lettre en cours de frappe ; une majuscule « pour la suivante »
+// retombe après une lettre.
+void frappe_valider()
+{
+	if (g_wifi.touche < 0)
+		return;
+	const std::string l = lettres_touche(g_wifi.touche);
+	if (g_wifi.indice < static_cast<int>(l.size()) && g_wifi.mdp.size() < MDP_MAX) {
+		const char c = l[static_cast<size_t>(g_wifi.indice)];
+		g_wifi.mdp += c;
+		if (g_wifi.maj == 1 && c >= 'A' && c <= 'Z')
+			g_wifi.maj = 0;
+	}
+	g_wifi.touche = -1;
+	g_wifi.indice = 0;
+}
+void afficher(Ecran e, int sens);
+void saisie_redessiner()
+{
+	saisie_montrer();
+	g_sans_anim = true;
+	afficher(Ecran::WIFI_MDP, 0);
+	g_sans_anim = false;
 }
 void wifi_rechercher()
 {
@@ -474,7 +513,10 @@ void executer(void *p)
 		g_wifi.ssid = l[static_cast<size_t>(d.arg)].ssid;
 		g_wifi.ouvert = l[static_cast<size_t>(d.arg)].ouvert;
 		g_wifi.mdp.clear();
-		g_wifi.couche = 0;
+		g_wifi.page = 0;
+		g_wifi.maj = 0;
+		g_wifi.touche = -1;
+		g_wifi.indice = 0;
 		g_wifi.connexion = 0;
 		journal(Niveau::INFO, "wifi", "network %s chosen on the screen", g_wifi.ssid.c_str());
 		// Réseau sans mot de passe : connexion tout de suite.
@@ -489,32 +531,50 @@ void executer(void *p)
 	}
 	case Action::TOUCHE:
 	case Action::TOUCHE_EFFACER:
-	case Action::CLAVIER_COUCHE: {
+	case Action::CLAVIER_COUCHE:
+	case Action::CLAVIER_MAJ: {
 		if (g_wifi.connexion == 1)
 			break; // connexion en cours : le clavier attend
 		if (d.a == Action::TOUCHE) {
-			const char c = clavier_touche(g_wifi.couche, clavier_azerty(), d.arg);
-			if (c && g_wifi.mdp.size() < MDP_MAX)
-				g_wifi.mdp += c;
-			// Majuscule pour une seule lettre, comme sur un téléphone.
-			if (g_wifi.couche == 1)
-				g_wifi.couche = 0;
+			const std::string l = lettres_touche(d.arg);
+			if (l.empty())
+				break;
+			if (g_wifi.touche == d.arg && lv_tick_elaps(g_wifi.frappe) < FRAPPE_MS) {
+				g_wifi.indice = (g_wifi.indice + 1) % static_cast<int>(l.size());
+			} else {
+				frappe_valider();
+				g_wifi.touche = d.arg;
+				g_wifi.indice = 0;
+			}
+			g_wifi.frappe = lv_tick_get();
+			// Touche d'un seul signe : écrit tout de suite.
+			if (l.size() == 1)
+				frappe_valider();
 		} else if (d.a == Action::TOUCHE_EFFACER) {
-			if (!g_wifi.mdp.empty())
+			// Effacer annule d'abord la lettre en cours de frappe.
+			if (g_wifi.touche >= 0) {
+				g_wifi.touche = -1;
+				g_wifi.indice = 0;
+			} else if (!g_wifi.mdp.empty()) {
 				g_wifi.mdp.pop_back();
+			}
+		} else if (d.a == Action::CLAVIER_COUCHE) {
+			frappe_valider();
+			g_wifi.page = d.arg ? 1 : 0;
 		} else {
-			g_wifi.couche = d.arg & 3;
+			// Majuscule : suivante, puis verrouillée, puis retirée. La lettre en
+			// cours change de casse avec elle.
+			g_wifi.maj = (g_wifi.maj + 1) % 3;
 		}
-		g_wifi.connexion = 0;
-		saisie_montrer();
-		g_sans_anim = true;
-		afficher(Ecran::WIFI_MDP, 0);
-		g_sans_anim = false;
+		if (g_wifi.connexion != 1)
+			g_wifi.connexion = 0;
+		saisie_redessiner();
 		break;
 	}
 	case Action::WIFI_CONNECTER:
 		if (g_wifi.connexion == 1)
 			break;
+		frappe_valider();
 		if (!g_wifi.ouvert && g_wifi.mdp.size() < MDP_MIN) {
 			g_wifi.connexion = 3; // trop court : WPA2 en demande 8
 		} else if (g_hote.wifi_connecter) {
@@ -525,10 +585,7 @@ void executer(void *p)
 		} else {
 			g_wifi.connexion = 2;
 		}
-		saisie_montrer();
-		g_sans_anim = true;
-		afficher(Ecran::WIFI_MDP, 0);
-		g_sans_anim = false;
+		saisie_redessiner();
 		break;
 	case Action::OUVRIR_WIFI_AP: {
 		std::string ssid, mdp;
@@ -954,6 +1011,14 @@ void app_tic()
 				}
 			}
 		}
+	}
+	// Frappe multiple : 900 ms sans nouvel appui valident la lettre.
+	if (g_wifi.touche >= 0 && lv_tick_elaps(g_wifi.frappe) >= FRAPPE_MS) {
+		frappe_valider();
+		if (g_ecran == Ecran::WIFI_MDP)
+			saisie_redessiner();
+		else
+			saisie_montrer();
 	}
 	// Pas de veille pendant une connexion : la réponse doit rester visible.
 	const bool wifi_occupe = g_wifi.connexion == 1 && g_ecran == Ecran::WIFI_MDP;
