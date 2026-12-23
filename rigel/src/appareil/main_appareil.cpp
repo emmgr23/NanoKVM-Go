@@ -897,7 +897,17 @@ bool wifi_ap_ouvrir(std::string &ssid, std::string &mdp)
 		(void)write(fm, "1\n", 2);
 		close(fm);
 	}
-	lancer_detache("\"$0\" ap_off; exec \"$0\" ap \"$1\" \"$2\"", ssid, mdp);
+	// wifi.sh ap garde le point d'accès déjà lancé s'il porte le même nom,
+	// avec son ancien mot de passe (start_wifi_ap, « skipping
+	// reconfiguration »), et ses appels passent l'un après l'autre derrière
+	// un verrou de 90 s : deux ouvertures rapprochées donnaient un hostapd
+	// avec la clé de la première et un écran avec celle de la seconde, d'où
+	// « mot de passe incorrect » même au QR (23/12). On vérifie donc la clé
+	// réellement servie, et on relance une fois si ce n'est pas la nôtre.
+	lancer_detache("\"$0\" ap_off; \"$0\" ap \"$1\" \"$2\"; "
+		       "C=/dev/shm/tmp/wifi/hostapd.conf; "
+		       "grep -qxF \"wpa_passphrase=$2\" \"$C\" || { \"$0\" ap_off; exec \"$0\" ap \"$1\" \"$2\"; }",
+		       ssid, mdp);
 	return true;
 }
 
