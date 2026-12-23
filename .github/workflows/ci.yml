@@ -301,14 +301,19 @@ jobs:
         with:
           path: nano_ocr/.cache/opencv/4.6.0.tar.gz
           key: opencv-4.6.0-src-1ec1cba65f9f20fe
+      # Au build 59, codeload a répondu 429 aux 3 essais anonymes : la
+      # demande part donc avec le jeton éphémère du build (github.token),
+      # que GitHub compte à part des demandes anonymes du runner.
       - name: OpenCV sources
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           f=nano_ocr/.cache/opencv/4.6.0.tar.gz
           sum=1ec1cba65f9f20fe5a41fda1586e01c70ea0c9a6d7b67c9e13edf0cfe2239277
           mkdir -p "$(dirname "$f")"
           if ! echo "$sum  $f" | sha256sum -c --status 2>/dev/null; then
-            ci/scripts/run_with_retry.sh --label opencv-src --backoff-seconds 20 -- \
-              curl -fsSL -o "$f" https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.6.0
+            ci/scripts/run_with_retry.sh --label opencv-src --backoff-seconds 30 -- \
+              curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "$f" https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.6.0
             echo "$sum  $f" | sha256sum -c
           fi
       # Rigel (02/12) : numéro du build et commit, lus par la page À propos de
