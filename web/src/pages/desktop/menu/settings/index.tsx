@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Badge, Modal, Tooltip } from 'antd';
 import clsx from 'clsx';
 import { useAtom, useSetAtom, useStore } from 'jotai';
@@ -8,33 +8,36 @@ import {
   BluetoothIcon,
   BookOpenIcon,
   BotIcon,
-  CableIcon,
   CalendarClockIcon,
+  ChevronLeftIcon,
   CircleArrowUpIcon,
   ClipboardCheckIcon,
-  CpuIcon,
+  KeyboardIcon,
   LaptopIcon,
+  MonitorCogIcon,
   MonitorIcon,
   MonitorSmartphoneIcon,
   NetworkIcon,
   PackageIcon,
   PaletteIcon,
   ScrollTextIcon,
+  SearchIcon,
   ServerIcon,
+  Settings2Icon,
   SettingsIcon,
-  SlidersHorizontalIcon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
   UsbIcon,
   UserRoundIcon,
+  WifiIcon,
   WorkflowIcon,
-  WrenchIcon,
   XIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/application.ts';
 import * as rigelApi from '@/api/rigel.ts';
+import { motsClesReglages } from '@/i18n/settings-groups.ts';
 import * as ls from '@/lib/localstorage.ts';
 import { isMockedDevelopment } from '@/lib/runtime-mode.ts';
 import { isNewerVersion } from '@/lib/version.ts';
@@ -46,6 +49,8 @@ import {
   type SettingTab
 } from '@/jotai/settings.ts';
 import { useResponsiveDevice } from '@/hooks/useResponsiveDevice.ts';
+import { PageImbriquee } from '@/components/rigel/page-context.ts';
+import { PageHeader, Section } from '@/components/rigel/page.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
 import { About } from './about';
@@ -56,6 +61,16 @@ import { Apps } from './apps';
 import { Automations } from './automations';
 import { Bluetooth } from './bluetooth';
 import { Device } from './device';
+import { Advanced } from './device/advanced';
+import { Datetime } from './device/datetime';
+import { FingerRobot } from './device/finger-robot.tsx';
+import { HdmiCapture } from './device/hdmi-capture.tsx';
+import { Mdns } from './device/mdns.tsx';
+import { MouseJiggler } from './device/mouse-jiggler.tsx';
+import { Reboot } from './device/reboot.tsx';
+import { Ssh } from './device/ssh.tsx';
+import { VirtualDevices } from './device/virtual-devices';
+import { Wifi } from './device/wifi.tsx';
 import { Devices } from './devices';
 import { Fleet } from './fleet';
 import { Guide } from './guide';
@@ -69,7 +84,7 @@ import { Update } from './update';
 import { Usb } from './usb';
 import { Watch } from './watch';
 
-type Rubrique = 'general' | 'connection' | 'watch' | 'tools' | 'system';
+type Rubrique = 'thisKvm' | 'computer' | 'tools' | 'security' | 'system';
 
 const mobileIconButtonClass =
   'flex size-9 items-center justify-center rounded bg-transparent text-neutral-300 transition-colors enabled:hover:bg-neutral-700 enabled:hover:text-white enabled:active:bg-neutral-600/70';
@@ -108,9 +123,27 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     {
       id: 'appearance',
       icon: <PaletteIcon size={22} strokeWidth={1.6} />,
-      component: <Appearance />
+      component: (
+        <>
+          <Appearance />
+          <Section>
+            <Datetime />
+          </Section>
+        </>
+      )
     },
-    { id: 'screen', icon: <MonitorIcon size={22} strokeWidth={1.6} />, component: <Screen /> },
+    {
+      id: 'screen',
+      icon: <MonitorIcon size={22} strokeWidth={1.6} />,
+      component: (
+        <>
+          <Screen />
+          <Section>
+            <HdmiCapture />
+          </Section>
+        </>
+      )
+    },
     {
       id: 'kvmScreen',
       icon: <MonitorSmartphoneIcon size={22} strokeWidth={1.6} />,
@@ -147,7 +180,18 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       icon: <BluetoothIcon size={22} strokeWidth={1.6} />,
       component: <Bluetooth />
     },
-    { id: 'usb', icon: <UsbIcon size={22} strokeWidth={1.6} />, component: <Usb /> },
+    {
+      id: 'usb',
+      icon: <UsbIcon size={22} strokeWidth={1.6} />,
+      component: (
+        <>
+          <Usb />
+          <Section>
+            <VirtualDevices />
+          </Section>
+        </>
+      )
+    },
     { id: 'fleet', icon: <ServerIcon size={22} strokeWidth={1.6} />, component: <Fleet /> },
     {
       id: 'reports',
@@ -157,10 +201,74 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     {
       id: 'journal',
       icon: <ScrollTextIcon size={22} strokeWidth={1.6} />,
-      component: <Journal />
+      component: (
+        <>
+          <Journal />
+          <PageImbriquee.Provider value={true}>
+            <Reports />
+          </PageImbriquee.Provider>
+        </>
+      )
     },
-    { id: 'account', icon: <UserRoundIcon size={22} strokeWidth={1.6} />, component: <Account /> }
+    { id: 'account', icon: <UserRoundIcon size={22} strokeWidth={1.6} />, component: <Account /> },
+    // Pages nées de l'ancienne page « Appareil » (24/12), qui mêlait Wi-Fi,
+    // SSH, disques virtuels, robot doigt, heure et réglages avancés.
+    {
+      id: 'network',
+      icon: <WifiIcon size={22} strokeWidth={1.6} />,
+      component: (
+        <>
+          <PageHeader tab="network" />
+          <Section>
+            <Wifi />
+          </Section>
+          <Section>
+            <Ssh />
+            <Mdns />
+          </Section>
+        </>
+      )
+    },
+    {
+      id: 'input',
+      icon: <KeyboardIcon size={22} strokeWidth={1.6} />,
+      component: (
+        <>
+          <PageHeader tab="input" />
+          <Section>
+            <MouseJiggler />
+            <FingerRobot />
+          </Section>
+          <PageImbriquee.Provider value={true}>
+            <Bluetooth />
+          </PageImbriquee.Provider>
+        </>
+      )
+    },
+    {
+      id: 'advanced',
+      icon: <Settings2Icon size={22} strokeWidth={1.6} />,
+      component: (
+        <>
+          <PageHeader tab="advanced" />
+          <Section>
+            <Advanced />
+          </Section>
+          <Section>
+            <Reboot />
+          </Section>
+        </>
+      )
+    }
   ];
+  // Anciennes pages, éclatées le 24/12 : un lien vers elles ouvre la page qui
+  // a repris leur premier réglage.
+  const alias: Partial<Record<SettingTab, SettingTab>> = {
+    device: 'network',
+    bluetooth: 'input',
+    reports: 'journal'
+  };
+  const ongletVu: SettingTab = alias[settingTab] ?? settingTab;
 
   useEffect(() => {
     if (import.meta.env.DEV && isMockedDevelopment(import.meta.env.MODE, import.meta.env.DEV)) {
@@ -227,127 +335,194 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     setSubmenuOpenCount((count) => Math.max(0, count - 1));
   }
 
-  // Refonte du 18/12 (Emm : « qu'on n'ait pas juste un truc et qu'après on
-  // soit obligé de revenir en arrière ») : cinq rubriques dans une barre à
-  // gauche ; une rubrique montre toutes ses pages l'une sous l'autre. Sous la
-  // rubrique ouverte, ses pages sont listées : un clic descend jusqu'à elle.
-  // 20 tuiles sur 4 groupes avant, soit 2 clics et un retour par réglage ;
-  // maintenant 1 clic par rubrique, sans retour. Le guide reste à part, en
-  // bas de la barre : c'est une lecture, pas un réglage.
-  const rubriques: Array<{ id: Rubrique; label: string; icon: ReactNode; ids: SettingTab[] }> = [
+  // Refonte du 24/12 (Emm : « bordélique, des fois je m'y perds »). Avant :
+  // une rubrique empilait toutes ses pages dans un seul défilement (Connexion
+  // faisait 2 900 px), la barre surlignait une page pendant qu'on en lisait
+  // une autre, et la page « Appareil » mêlait Wi-Fi, SSH, disques virtuels,
+  // robot doigt, heure et réglages avancés. Maintenant : une entrée = une
+  // page, cinq groupes nommés par ce qu'on règle, une ligne qui dit ce que
+  // contient chaque page, et une recherche. Toutes les entrées restent
+  // visibles, sans rien à déplier (choix d'Emm du 18/12).
+  const rubriques: Array<{ id: Rubrique; label: string; ids: SettingTab[] }> = [
     {
-      id: 'general',
-      label: t('settings.groups.general'),
-      icon: <SlidersHorizontalIcon size={17} strokeWidth={1.7} />,
-      ids: ['appearance', 'screen', 'kvmScreen', 'device']
+      id: 'thisKvm',
+      label: t('settings.groups.thisKvm'),
+      ids: ['appearance', 'screen', 'kvmScreen', 'network', 'remoteNetwork']
     },
     {
-      id: 'connection',
-      label: t('settings.groups.connection'),
-      icon: <CableIcon size={17} strokeWidth={1.7} />,
-      ids: ['usb', 'bluetooth', 'devices', 'mac', 'remoteNetwork']
-    },
-    {
-      id: 'watch',
-      label: t('settings.watch.title'),
-      icon: <ActivityIcon size={17} strokeWidth={1.7} />,
-      ids: ['watch', 'fleet', 'reports', 'journal']
+      id: 'computer',
+      label: t('settings.groups.computer'),
+      ids: ['input', 'usb', 'mac', 'watch']
     },
     {
       id: 'tools',
       label: t('settings.groups.tools'),
-      icon: <WrenchIcon size={17} strokeWidth={1.7} />,
-      ids: ['ai', 'automations', 'apps']
+      ids: ['ai', 'automations', 'apps', 'fleet']
+    },
+    {
+      id: 'security',
+      label: t('settings.groups.security'),
+      ids: ['devices', 'account']
     },
     {
       id: 'system',
       label: t('settings.groups.system'),
-      icon: <CpuIcon size={17} strokeWidth={1.7} />,
-      ids: ['about', 'update', 'account']
+      ids: ['update', 'journal', 'advanced', 'about']
     }
   ];
-  // Un onglet oublié dans les rubriques tombe dans Système, pour ne jamais
-  // disparaître du menu (le guide a sa propre entrée).
-  const ranges = new Set<SettingTab>([...rubriques.flatMap((r) => r.ids), 'guide']);
-  rubriques[rubriques.length - 1].ids.push(
-    ...tabs.map((x) => x.id).filter((id) => !ranges.has(id))
-  );
-  const rubriqueDe = (tab: SettingTab): Rubrique | 'guide' =>
-    tab === 'guide' ? 'guide' : (rubriques.find((r) => r.ids.includes(tab))?.id ?? 'system');
-  const vue = rubriqueDe(settingTab);
-  const rubriqueOuverte = rubriques.find((r) => r.id === vue);
-  const pagesOuvertes = rubriqueOuverte
-    ? rubriqueOuverte.ids
-        .map((id) => tabs.find((x) => x.id === id))
-        .filter((x): x is (typeof tabs)[number] => x !== undefined)
-    : tabs.filter((x) => x.id === 'guide');
+  const iconeDe = (id: SettingTab, taille: number) => {
+    const I =
+      {
+        appearance: PaletteIcon,
+        screen: MonitorIcon,
+        kvmScreen: MonitorSmartphoneIcon,
+        network: WifiIcon,
+        remoteNetwork: NetworkIcon,
+        input: KeyboardIcon,
+        usb: UsbIcon,
+        mac: LaptopIcon,
+        watch: ActivityIcon,
+        ai: BotIcon,
+        automations: WorkflowIcon,
+        apps: PackageIcon,
+        fleet: ServerIcon,
+        devices: TabletSmartphoneIcon,
+        account: UserRoundIcon,
+        update: CircleArrowUpIcon,
+        journal: ScrollTextIcon,
+        advanced: Settings2Icon,
+        about: BadgeInfoIcon,
+        guide: BookOpenIcon
+      }[id as string] ?? MonitorCogIcon;
+    return <I size={taille} strokeWidth={1.7} />;
+  };
+  const page = tabs.find((x) => x.id === ongletVu) ?? tabs[0];
   const pointDe = (id: SettingTab): 'blue' | 'green' | undefined =>
     id === 'update' && isUpdateAvailable
       ? 'blue'
       : id === 'devices' && deviceOnline
         ? 'green'
         : undefined;
-  const pointRubrique = (r: (typeof rubriques)[number]) =>
-    r.ids.map(pointDe).find((x) => x !== undefined);
 
-  // Descendre jusqu'à une page de la rubrique ouverte (clic dans la barre,
-  // ou un autre écran qui choisit l'onglet). La première page : en haut.
+  // Recherche : le titre et la ligne de description de chaque page, dans la
+  // langue choisie, sans tenir compte des accents ni de la casse.
+  const [cherche, setCherche] = useState('');
+  // « wifi » doit trouver « Wi-Fi » : accents, casse, tirets et espaces
+  // ne comptent pas.
+  const plier = (x: string) =>
+    x
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0080-\uffff]+/g, '');
+  const trouvees = useMemo(() => {
+    const q = plier(cherche.trim());
+    if (!q) return null;
+    return rubriques
+      .flatMap((r) => r.ids)
+      .filter((id) =>
+        plier(
+          `${t(`settings.${id}.title`)} ${t(`settings.groups.desc.${id}`, { defaultValue: '' })} ${motsClesReglages[id] ?? ''}`
+        ).includes(q)
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cherche, t]);
+
+  // Changer de page : on repart du haut de la nouvelle page.
   const zone = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!isSettingsOpen) return;
-    const z = zone.current;
-    if (!z) return;
-    const premiere = pagesOuvertes[0]?.id === settingTab;
-    const cible = z.querySelector<HTMLElement>(`[data-page="${settingTab}"]`);
-    if (premiere || !cible) z.scrollTo({ top: 0 });
-    else z.scrollTo({ top: cible.offsetTop - 16, behavior: 'smooth' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingTab, isSettingsOpen]);
+    zone.current?.scrollTo({ top: 0 });
+  }, [ongletVu, isSettingsOpen]);
 
-  const ouvrirRubrique = (r: Rubrique | 'guide') => {
-    if (r === 'guide') return changeTab('guide');
-    const premiere = rubriques.find((x) => x.id === r)?.ids[0];
-    if (premiere) changeTab(premiere);
-  };
-
-  // Pages d'une rubrique, l'une sous l'autre, séparées d'un filet. Une seule
-  // colonne : les pages sont dessinées pour 680 px, et deux colonnes de
-  // 430 px (essai du 18/12, fenêtre de 1280 px) cassaient leurs lignes. Les
-  // pages longues (journal, applications…) prennent toute la largeur.
-  const larges: SettingTab[] = ['journal', 'apps', 'automations', 'guide', 'fleet', 'reports'];
-  const renderPages = (mobile: boolean) => (
+  // Pages longues (journal, applications…) : toute la largeur ; les autres
+  // sont dessinées pour 700 px.
+  const larges: SettingTab[] = ['journal', 'apps', 'automations', 'guide', 'fleet'];
+  const renderPage = (mobile: boolean) => (
     <div
       className={clsx(
         'mx-auto box-border w-full',
-        mobile ? 'max-w-[620px] px-4 pb-10 pt-4' : 'max-w-[1000px] px-8 pb-12 pt-6'
+        mobile ? 'max-w-[620px] px-4 pb-10 pt-4' : 'max-w-[1000px] px-10 pb-12 pt-8'
       )}
     >
-      {pagesOuvertes.map((page, i) => (
-        <section
-          key={page.id}
-          data-page={page.id}
-          className={clsx(
-            'mx-auto',
-            !mobile && !larges.includes(page.id) && 'max-w-[700px]',
-            i > 0 && 'mt-10 border-t border-neutral-800 pt-8'
-          )}
-        >
-          {page.component}
-        </section>
-      ))}
+      <section
+        key={page.id}
+        data-page={page.id}
+        className={clsx('mx-auto', !mobile && !larges.includes(page.id) && 'max-w-[700px]')}
+      >
+        {page.component}
+      </section>
     </div>
   );
 
-  const entreeClass = (active: boolean) =>
-    clsx(
-      'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
-      active
-        ? 'bg-neutral-800 text-neutral-50'
-        : 'text-neutral-400 enabled:hover:bg-neutral-800/60 enabled:hover:text-neutral-100'
+  // Téléphone : la liste des entrées d'abord, la page ensuite, avec un retour.
+  const [mobileListe, setMobileListe] = useState(true);
+  const entree = (id: SettingTab) => {
+    const active = id === ongletVu;
+    return (
+      <ButtonBase
+        key={id}
+        disabled={isLocked}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => {
+          changeTab(id);
+          setCherche('');
+          // Téléphone : la page remplace la liste (sans effet sur ordinateur).
+          setMobileListe(false);
+        }}
+        className={clsx(
+          'flex h-7 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
+          active
+            ? 'bg-neutral-800 text-neutral-50'
+            : 'text-neutral-400 enabled:hover:bg-neutral-800/50 enabled:hover:text-neutral-100'
+        )}
+      >
+        <span className={active ? 'text-primary' : 'text-neutral-500'}>{iconeDe(id, 16)}</span>
+        <span className="min-w-0 flex-1 truncate">{t(`settings.${id}.title`)}</span>
+        {pointDe(id) && <PointBarre couleur={pointDe(id)!} />}
+      </ButtonBase>
     );
+  };
+
+  const champRecherche = (
+    <label className="flex h-8 items-center gap-2 rounded-md border border-neutral-800 bg-neutral-900/80 px-2.5 text-neutral-500 focus-within:border-neutral-600">
+      <SearchIcon size={14} strokeWidth={1.8} aria-hidden="true" />
+      <input
+        value={cherche}
+        onChange={(e) => setCherche(e.target.value)}
+        placeholder={t('settings.groups.search')}
+        aria-label={t('settings.groups.search')}
+        className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 font-[inherit] text-[12.5px] text-neutral-100 shadow-none outline-none ring-0 placeholder:text-neutral-500 focus:outline-none focus:ring-0"
+        style={{ outline: 'none', boxShadow: 'none', border: 0 }}
+      />
+    </label>
+  );
+
+  // Sur téléphone, c'est la page entière qui défile : pas de second
+  // défilement dans la liste (il coupait les dernières entrées).
+  const listeEntrees = (mobile: boolean) => (
+    <div className={mobile ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
+      {trouvees ? (
+        trouvees.length ? (
+          <div className="space-y-px">{trouvees.map(entree)}</div>
+        ) : (
+          <div className="px-2.5 py-3 text-[12.5px] text-neutral-500">
+            {t('settings.groups.noResult')}
+          </div>
+        )
+      ) : (
+        rubriques.map((r, i) => (
+          <div key={r.id} className={i > 0 ? 'mt-2.5' : ''}>
+            <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-neutral-600">
+              {r.label}
+            </div>
+            <div className="space-y-px">{r.ids.map(entree)}</div>
+          </div>
+        ))
+      )}
+    </div>
+  );
 
   const isMobileSettingsLayout = responsiveDevice.isMobilePortrait;
-  const titrePage = (id: SettingTab) => t(`settings.${id}.title`);
 
   const renderDesktopModal = () => (
     <Modal
@@ -363,69 +538,16 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
       <div className="flex h-[92vh] overflow-hidden rounded-lg border border-neutral-700/60 bg-neutral-900">
         <nav
           aria-label={t('settings.title')}
-          className="flex w-[216px] shrink-0 flex-col border-r border-neutral-800 bg-neutral-950/40 px-3 pb-3 pt-5"
+          className="flex w-[232px] shrink-0 flex-col gap-3 border-r border-neutral-800 bg-neutral-950/40 px-3 pb-3 pt-4"
         >
-          <div className="mb-4 px-2.5 text-[15px] font-semibold tracking-tight text-neutral-50">
-            {t('settings.title')}
-          </div>
-          <div className="flex-1 space-y-0.5 overflow-y-auto">
-            {rubriques.map((r) => {
-              const ouverte = r.id === vue;
-              return (
-                <div key={r.id}>
-                  <ButtonBase
-                    className={entreeClass(ouverte)}
-                    aria-current={ouverte ? 'page' : undefined}
-                    disabled={isLocked}
-                    onClick={() => ouvrirRubrique(r.id)}
-                  >
-                    <span className={ouverte ? 'text-primary' : 'text-neutral-500'}>{r.icon}</span>
-                    <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                  </ButtonBase>
-                  {/* 18/12 (Emm) : toutes les rubriques restent dépliées, la
-                      place ne manque pas ; un clic sur une page y va
-                      directement, quelle que soit la rubrique ouverte. */}
-                  {
-                    <div className="mb-1.5 ml-[22px] space-y-px border-l border-neutral-800 pl-2.5">
-                      {r.ids.map((id) => (
-                        <ButtonBase
-                          key={id}
-                          disabled={isLocked}
-                          onClick={() => changeTab(id)}
-                          className={clsx(
-                            'flex h-[26px] w-full items-center gap-2 rounded px-2 text-left text-[12.5px] transition-colors',
-                            id === settingTab && ouverte
-                              ? 'text-neutral-100'
-                              : 'text-neutral-500 enabled:hover:text-neutral-200'
-                          )}
-                        >
-                          <span className="min-w-0 flex-1 truncate">
-                            {t(`settings.${id}.title`)}
-                          </span>
-                          {pointDe(id) && <PointBarre couleur={pointDe(id)!} />}
-                        </ButtonBase>
-                      ))}
-                    </div>
-                  }
-                </div>
-              );
-            })}
-          </div>
-          <div className="border-t border-neutral-800 pt-2">
-            <ButtonBase
-              className={entreeClass(vue === 'guide')}
-              disabled={isLocked}
-              onClick={() => ouvrirRubrique('guide')}
-            >
-              <span className={vue === 'guide' ? 'text-primary' : 'text-neutral-500'}>
-                <BookOpenIcon size={17} strokeWidth={1.7} />
-              </span>
-              <span className="min-w-0 flex-1 truncate">{titrePage('guide')}</span>
-            </ButtonBase>
-          </div>
+          {/* Pas de titre « Paramètres » ici (24/12) : la recherche le dit
+              déjà, et ses 42 px font tenir les 19 entrées dans 900 px. */}
+          {champRecherche}
+          {listeEntrees(false)}
+          <div className="border-t border-neutral-800 pt-2">{entree('guide')}</div>
         </nav>
         <div ref={zone} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
-          {renderPages(false)}
+          {renderPage(false)}
         </div>
       </div>
     </Modal>
@@ -448,8 +570,20 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
     >
       <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg bg-neutral-900 outline outline-1 outline-neutral-700">
         <div className="flex h-12 shrink-0 items-center justify-between bg-neutral-800 px-3">
-          <div className="size-9" />
+          {mobileListe ? (
+            <div className="size-9" />
+          ) : (
+            <ButtonBase
+              className={mobileIconButtonClass}
+              onClick={() => setMobileListe(true)}
+              disabled={isLocked}
+              aria-label={t('settings.title')}
+            >
+              <ChevronLeftIcon size={20} aria-hidden="true" />
+            </ButtonBase>
+          )}
           <div className="min-w-0 truncate px-2 text-base font-medium text-neutral-100">
+            {/* Le titre de la page est déjà dans son en-tête, juste dessous. */}
             {t('settings.title')}
           </div>
           <ButtonBase
@@ -461,41 +595,17 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
             <XIcon size={19} aria-hidden="true" />
           </ButtonBase>
         </div>
-        {/* Sur téléphone, la barre devient une rangée d'onglets en haut. */}
-        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-700/80 bg-neutral-800 px-2 pb-2">
-          {[
-            ...rubriques.map((r) => ({
-              id: r.id as Rubrique | 'guide',
-              label: r.label,
-              icon: r.icon,
-              point: pointRubrique(r)
-            })),
-            {
-              id: 'guide' as const,
-              label: titrePage('guide'),
-              icon: <BookOpenIcon size={17} strokeWidth={1.7} />,
-              point: undefined
-            }
-          ].map((r) => (
-            <ButtonBase
-              key={r.id}
-              disabled={isLocked}
-              onClick={() => ouvrirRubrique(r.id)}
-              aria-current={r.id === vue ? 'page' : undefined}
-              className={clsx(
-                'relative flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors',
-                r.id === vue ? 'bg-neutral-700 text-white' : 'text-neutral-400'
-              )}
-            >
-              {r.icon}
-              <span>{r.label}</span>
-              {r.point && r.id !== vue && <PointBarre couleur={r.point} />}
-            </ButtonBase>
-          ))}
-        </div>
-        <div ref={zone} className="min-h-0 flex-1 overflow-y-auto bg-neutral-900">
-          {renderPages(true)}
-        </div>
+        {mobileListe ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-6 pt-3">
+            {champRecherche}
+            {listeEntrees(true)}
+            <div className="border-t border-neutral-800 pt-2">{entree('guide')}</div>
+          </div>
+        ) : (
+          <div ref={zone} className="min-h-0 flex-1 overflow-y-auto bg-neutral-900">
+            {renderPage(true)}
+          </div>
+        )}
       </div>
     </Modal>
   );

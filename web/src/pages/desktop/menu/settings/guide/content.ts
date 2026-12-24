@@ -273,11 +273,13 @@ const en: GuideSection[] = [
     id: 'settings',
     title: 'Settings, page by page',
     items: [
-      { title: 'About', text: 'Versions, the device on the cable, hostname, diagnostic, links.' },
-      { title: 'Appearance', text: 'Theme, language, menu bar.' },
       {
-        title: 'Screen',
-        text: 'Video mode, quality, frame rate, bitrate, EDID of the picture sent to the browser (Sipeed).'
+        title: 'General',
+        text: 'Language, theme, page title, date and time, menu bar.'
+      },
+      {
+        title: 'Video',
+        text: 'Video mode, quality, frame rate, bitrate, EDID of the picture sent to the browser, HDMI capture (Sipeed).'
       },
       {
         title: 'KVM screen',
@@ -285,59 +287,25 @@ const en: GuideSection[] = [
         rigel: true
       },
       {
-        title: 'Device',
-        text: 'Wi-Fi, date and time, SSH, mDNS, mouse jiggler, Finger Robot, HDMI capture, virtual devices, restart (Sipeed).'
-      },
-      { title: 'AI', text: 'MCP server, Memory Fabric and Screen Timelapse (Sipeed).' },
-      {
-        title: 'Automations',
-        text: 'Macros, screen watchers (with an action: macro here or on another KVM, scenario) and scenarios (with the install autopilot steps tap, hold and drive).',
-        rigel: true
+        title: 'Network',
+        text: 'Wi-Fi and Wi-Fi preset, SSH, mDNS.'
       },
       {
-        title: 'Test reports',
-        text: 'Reports written by the AI when it tests an app through the KVM: steps, expected and observed, screenshots, verdict.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'USB drives and webcam',
-        text: 'Number of extra drives (0 to 3), the image of each, eject; USB webcam on or off and sending this browser’s camera.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Bluetooth',
-        text: 'Bluetooth keyboard and mouse on or off, pairing, where keyboard and mouse go (USB cable or Bluetooth), paired devices.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'KVM fleet',
-        text: 'Name of this KVM, fleet key (create, copy, paste), other KVMs with a thumbnail of their screen and text to type there.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Apps',
-        text: 'Rigel and Sipeed catalogues, search, install, update, background services.',
-        rigel: true
-      },
-      {
-        title: 'Remote network',
+        title: 'Remote access',
         text: 'Tailscale, ZeroTier, NetBird, frp, Cloudflare Tunnel (Sipeed).'
       },
       {
-        title: 'Update',
-        text: 'Rigel releases, offline update, signature check, settings backup, state of the update on trial.'
-      },
-      {
-        title: 'Devices',
-        text: 'iPhones and iPads paired with KVM Remote, certificate.',
+        title: 'Keyboard and mouse',
+        text: 'Mouse jiggler, Finger Robot (its engineering panel folded), Bluetooth keyboard and mouse: pairing, where keyboard and mouse go, paired devices.',
         rigel: true
       },
       {
-        title: 'Mac link',
+        title: 'USB',
+        text: 'Extra drives (0 to 3) and their image, USB webcam, virtual disk, virtual network card, virtual audio.',
+        rigel: true
+      },
+      {
+        title: 'Mac',
         text: 'SSH key for the Mac, test, clipboard, files, AI trust level, keyboard layout.',
         rigel: true
       },
@@ -347,11 +315,50 @@ const en: GuideSection[] = [
         rigel: true
       },
       {
-        title: 'Journal',
-        text: 'Live, Today and the previous days; Copy copies the Live and empties it.',
+        title: 'AI',
+        text: 'MCP server, Memory Fabric and Screen Timelapse (Sipeed).'
+      },
+      {
+        title: 'Automations',
+        text: 'Macros, screen watchers (with an action: macro here or on another KVM, scenario) and scenarios (with the install autopilot steps tap, hold and drive).',
         rigel: true
       },
-      { title: 'Account', text: 'Password, two-factor authentication, protected actions (Sipeed).' }
+      {
+        title: 'Apps',
+        text: 'Rigel and Sipeed catalogues, search, install, update, background services.',
+        rigel: true
+      },
+      {
+        title: 'KVM fleet',
+        text: 'Name of this KVM, fleet key (create, copy, paste), other KVMs with a thumbnail of their screen and text to type there.',
+        rigel: true
+      },
+      {
+        title: 'Paired devices',
+        text: 'iPhones, iPads and Macs paired with KVM Remote, certificate.',
+        rigel: true
+      },
+      {
+        title: 'Account',
+        text: 'Password, two-factor authentication, protected actions (Sipeed).'
+      },
+      {
+        title: 'Updates',
+        text: 'Rigel releases, offline update, signature check, settings backup, state of the update on trial.'
+      },
+      {
+        title: 'Log',
+        text: 'Live, Today and the previous days; Copy copies the Live and empties it. Below: test reports written by the AI when it tests an app through the KVM.',
+        rigel: true
+      },
+      {
+        title: 'Advanced',
+        text: 'Static IP, USB identity, swap, low power, boot string, restart (Sipeed).'
+      },
+      {
+        title: 'About',
+        text: 'Versions, the device on the cable, hostname, Orion base, storage check, diagnostic, links.'
+      }
     ]
   },
   {
@@ -656,87 +663,91 @@ const fr: GuideSection[] = [
     id: 'settings',
     title: 'Les réglages, page par page',
     items: [
-      { title: 'À propos', text: 'Versions, appareil branché, nom réseau, diagnostic, liens.' },
-      { title: 'Apparence', text: 'Thème, langue, barre de menu.' },
       {
-        title: 'Écran',
-        text: 'Mode vidéo, qualité, images par seconde, débit, EDID de l’image envoyée au navigateur (Sipeed).'
+        title: 'Général',
+        text: 'Langue, thème, titre de la page, date et heure, barre de menu.'
+      },
+      {
+        title: 'Vidéo',
+        text: 'Mode vidéo, qualité, images par seconde, débit, EDID de l’image envoyée au navigateur, capture HDMI (Sipeed).'
       },
       {
         title: 'Écran du KVM',
-        text: 'Luminosité, veille, orientation, thème, accueil, langue et code de l’écran tactile ; passage à l’interface de Sipeed.',
+        text: 'Luminosité, mise en veille, orientation, thème, accueil, langue et code de l’écran tactile ; retour à l’interface de Sipeed.',
         rigel: true
       },
       {
-        title: 'Appareil',
-        text: 'Wi-Fi, date et heure, SSH, mDNS, mouse jiggler, Finger Robot, capture HDMI, appareils virtuels, redémarrage (Sipeed).'
-      },
-      { title: 'IA', text: 'Serveur MCP, Memory Fabric et Screen Timelapse (Sipeed).' },
-      {
-        title: 'Automatisations',
-        text: 'Macros, guetteurs d’écran (avec une action : macro ici ou sur un autre KVM, scénario) et scénarios (avec les étapes du pilote d’installation tap, hold et drive).',
-        rigel: true
+        title: 'Réseau',
+        text: 'Wi-Fi et réseau Wi-Fi préréglé, SSH, mDNS.'
       },
       {
-        title: 'Rapports de test',
-        text: 'Rapports écrits par l’IA quand elle teste une app par le KVM : étapes, attendu et constaté, captures, verdict.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Lecteurs USB et webcam',
-        text: 'Nombre de lecteurs en plus (0 à 3), l’image de chacun, éjecter ; webcam USB activée ou non et envoi de la caméra de ce navigateur.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Bluetooth',
-        text: 'Clavier et souris Bluetooth activés ou non, appairage, destination du clavier et de la souris (câble USB ou Bluetooth), appareils appairés.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Flotte de KVM',
-        text: 'Nom de ce KVM, clé de flotte (créer, copier, coller), autres KVM avec une vignette de leur écran et un texte à taper chez eux.',
-        rigel: true,
-        beta: true
-      },
-      {
-        title: 'Apps',
-        text: 'Catalogues Rigel et Sipeed, recherche, installation, mise à jour, services en arrière-plan.',
-        rigel: true
-      },
-      {
-        title: 'Réseau à distance',
+        title: 'Accès à distance',
         text: 'Tailscale, ZeroTier, NetBird, frp, Cloudflare Tunnel (Sipeed).'
       },
       {
-        title: 'Mise à jour',
-        text: 'Versions de Rigel, mise à jour hors ligne, vérification de signature, sauvegarde des réglages, état de la mise à jour à l’essai.'
-      },
-      {
-        title: 'Appareils',
-        text: 'iPhone et iPad appairés avec KVM Remote, certificat.',
+        title: 'Clavier et souris',
+        text: 'Anti-veille de la souris, robot doigt (son panneau technique replié), clavier et souris Bluetooth : appairage, où vont le clavier et la souris, appareils appairés.',
         rigel: true
       },
       {
-        title: 'Lien Mac',
-        text: 'Clé SSH pour le Mac, test, presse-papiers, fichiers, confiance de l’IA, disposition clavier.',
+        title: 'USB',
+        text: 'Lecteurs en plus (0 à 3) et leur image, webcam USB, disque virtuel, carte réseau virtuelle, audio virtuel.',
+        rigel: true
+      },
+      {
+        title: 'Mac',
+        text: 'Clé SSH du Mac, test, presse-papiers, fichiers, confiance accordée à l’IA, disposition du clavier.',
         rigel: true
       },
       {
         title: 'Surveillance',
-        text: 'Mode Absence, alertes et captures, tâches planifiées, réveil du Mac.',
+        text: 'Mode absence, alertes et captures, tâches planifiées, réveil du Mac.',
         rigel: true
       },
       {
-        title: 'Journal',
-        text: 'Live, Aujourd’hui et les jours d’avant ; Copier copie le Live et le vide.',
+        title: 'IA',
+        text: 'Serveur MCP, Memory Fabric et Screen Timelapse (Sipeed).'
+      },
+      {
+        title: 'Automatisations',
+        text: 'Macros, guetteurs d’écran (avec une action : macro ici ou sur un autre KVM, scénario) et scénarios (avec les étapes toucher, maintenir et conduire de l’installation guidée).',
+        rigel: true
+      },
+      {
+        title: 'Applications',
+        text: 'Catalogues Rigel et Sipeed, recherche, installation, mise à jour, services en arrière-plan.',
+        rigel: true
+      },
+      {
+        title: 'Flotte de KVM',
+        text: 'Nom de ce KVM, clé de flotte (créer, copier, coller), autres KVM avec la vignette de leur écran et un texte à y taper.',
+        rigel: true
+      },
+      {
+        title: 'Appareils associés',
+        text: 'iPhone, iPad et Mac associés à KVM Remote, certificat.',
         rigel: true
       },
       {
         title: 'Compte',
         text: 'Mot de passe, double authentification, actions protégées (Sipeed).'
+      },
+      {
+        title: 'Mises à jour',
+        text: 'Versions de Rigel, mise à jour hors ligne, vérification de signature, sauvegarde des réglages, état de la mise à jour à l’essai.'
+      },
+      {
+        title: 'Journal',
+        text: 'Live, Aujourd’hui et les jours précédents ; Copier copie le Live et le vide. En dessous : les rapports écrits par l’IA quand elle teste une app à travers le KVM.',
+        rigel: true
+      },
+      {
+        title: 'Avancé',
+        text: 'IP fixe, identité USB, swap, basse consommation, chaîne de démarrage, redémarrage (Sipeed).'
+      },
+      {
+        title: 'À propos',
+        text: 'Versions, l’appareil au bout du câble, nom d’hôte, base Orion, contrôle du stockage, diagnostic, liens.'
       }
     ]
   },

@@ -120,19 +120,39 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         groups: settingsGroupMessages(language),
         aboutRigel: aboutRigelMessages(language),
         rigelApps: rigelAppsMessages(language),
-        mac: { title: rigelAppsMessages(language).macTitle },
+        mac: { title: settingsGroupMessages(language).titres.mac },
         rigelKvm: rigelKvmMessages(language),
         kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
         watch: { title: rigelKvmMessages(language).watchTitle },
         automations: { title: rigelKvmMessages(language).autoTitle },
         guide: { title: rigelKvmMessages(language).guideTitle },
         bluetooth: { title: rigelKvmMessages(language).btTitle },
-        usb: { title: rigelKvmMessages(language).usbTitle },
+        usb: { title: settingsGroupMessages(language).titres.usb },
         fleet: { title: rigelKvmMessages(language).fleetTitle },
         reports: { title: rigelKvmMessages(language).reportsTitle },
+        network: { title: settingsGroupMessages(language).networkTitle },
+        input: { title: settingsGroupMessages(language).inputTitle },
+        advanced: { title: settingsGroupMessages(language).advancedTitle },
         appearance: {
           ...asTranslationObject(settings.appearance),
-          theme: themeMessages(language)
+          theme: themeMessages(language),
+          title: settingsGroupMessages(language).titres.appearance
+        },
+        screen: {
+          ...asTranslationObject(settings.screen),
+          title: settingsGroupMessages(language).titres.screen
+        },
+        remoteNetwork: {
+          ...asTranslationObject(settings.remoteNetwork),
+          title: settingsGroupMessages(language).titres.remoteNetwork
+        },
+        update: {
+          ...asTranslationObject(settings.update),
+          title: settingsGroupMessages(language).titres.update
+        },
+        about: {
+          ...asTranslationObject(settings.about),
+          title: settingsGroupMessages(language).titres.about
         }
       }
     }

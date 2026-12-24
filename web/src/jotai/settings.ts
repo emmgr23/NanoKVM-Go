@@ -23,7 +23,10 @@ export const settingTabIDs = [
   'fleet',
   'reports',
   'journal',
-  'account'
+  'account',
+  'network',
+  'input',
+  'advanced'
 ] as const;
 
 export type SettingTab = (typeof settingTabIDs)[number];

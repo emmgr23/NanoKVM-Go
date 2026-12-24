@@ -38,6 +38,18 @@ const allowedSameAsEnglish = new Set([
   'settings.ai.apiKey',
   'settings.ai.mcpService',
   'settings.ai.mcp',
+  // Menu des Réglages du 24/12 : « USB », « Mac », « Video », « General »
+  // s'écrivent pareil dans plusieurs langues.
+  'settings.groups.titres.usb',
+  'settings.groups.titres.mac',
+  'settings.groups.titres.screen',
+  'settings.groups.titres.appearance',
+  'settings.usb.title',
+  'settings.mac.title',
+  'settings.screen.title',
+  'settings.appearance.title',
+  'settings.groups.titres.update',
+  'settings.update.title',
   'settings.ai.memoryFabricService',
   'settings.ai.memoryFabric',
   'settings.ai.screenTimelapsePlayerUnsupported',

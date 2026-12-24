@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, InputNumber } from 'antd';
 import {
+  ChevronDownIcon,
   CircleStopIcon,
   FlaskConicalIcon,
   LoaderCircleIcon,
@@ -52,6 +53,7 @@ export const FingerRobotDebug = () => {
 
   const [debugData, setDebugData] = useState<FingerRobotDebugData | null>(null);
   const [draft, setDraft] = useState<FingerRobotDebugDraft>({ ...fingerRobotDebugDefaults });
+  const [ouvert, setOuvert] = useState(false);
   const [operationError, setOperationError] = useState('');
   const [isStarting, setIsStarting] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
@@ -277,12 +279,24 @@ export const FingerRobotDebug = () => {
     <div className="mt-4 overflow-hidden rounded-xl border border-amber-500/40 bg-amber-950/10">
       {protectionModal}
 
-      <div className="flex items-center space-x-2 border-b border-amber-500/20 px-4 py-3 text-amber-300">
+      {/* Fermé par défaut (24/12) : réglages de moteur en microsecondes, pour
+          le dépannage seulement ; ouvert, il prenait toute la page. */}
+      <button
+        type="button"
+        onClick={() => setOuvert((x) => !x)}
+        aria-expanded={ouvert}
+        className={`flex w-full items-center space-x-2 border-0 bg-transparent px-4 py-3 text-left font-[inherit] text-amber-300 ${ouvert ? 'border-b border-amber-500/20' : ''}`}
+      >
         <FlaskConicalIcon size={18} aria-hidden="true" />
-        <span className="font-semibold">{text.title}</span>
-      </div>
+        <span className="flex-1 font-semibold">{text.title}</span>
+        <ChevronDownIcon
+          size={16}
+          aria-hidden="true"
+          className={`transition-transform ${ouvert ? 'rotate-180' : ''}`}
+        />
+      </button>
 
-      <div className="space-y-4 p-4">
+      <div className={`space-y-4 p-4 ${ouvert ? '' : 'hidden'}`}>
         <Alert type="warning" showIcon message={text.warning} />
         {!debugData.available && <Alert type="warning" showIcon message={text.unavailable} />}
 

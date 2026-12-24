@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import clsx from 'clsx';
 import {
   BadgeInfoIcon,
@@ -8,6 +8,7 @@ import {
   CalendarClockIcon,
   CircleArrowUpIcon,
   ClipboardCheckIcon,
+  KeyboardIcon,
   LaptopIcon,
   MonitorIcon,
   MonitorSmartphoneIcon,
@@ -16,14 +17,17 @@ import {
   PaletteIcon,
   ScrollTextIcon,
   ServerIcon,
+  Settings2Icon,
   SmartphoneIcon,
   TabletSmartphoneIcon,
   UsbIcon,
   UserRoundIcon,
+  WifiIcon,
   WorkflowIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { PageImbriquee } from '@/components/rigel/page-context.ts';
 import { Card } from '@/components/rigel/surfaces.tsx';
 
 // En-tête et sections des pages des Réglages (refonte du 02/12) : la même
@@ -50,19 +54,38 @@ const icons: Record<string, typeof MonitorIcon> = {
   devices: TabletSmartphoneIcon,
   mac: LaptopIcon,
   journal: ScrollTextIcon,
-  account: UserRoundIcon
+  account: UserRoundIcon,
+  network: WifiIcon,
+  input: KeyboardIcon,
+  advanced: Settings2Icon
 };
 
 export const PageHeader = ({ tab, extra }: { tab: string; extra?: ReactNode }) => {
   const { t } = useTranslation();
+  const imbriquee = useContext(PageImbriquee);
   const Icon = icons[tab] ?? BadgeInfoIcon;
+  if (imbriquee) {
+    return (
+      <div className="mb-2 mt-8 flex items-center gap-2 px-1">
+        <div className="min-w-0 flex-1 truncate text-[13px] font-semibold text-neutral-300">
+          {t(`settings.${tab}.title`)}
+        </div>
+        {extra}
+      </div>
+    );
+  }
+  // Une ligne sous le titre : ce que la page contient (absente : rien).
+  const desc = t(`settings.groups.desc.${tab}`, { defaultValue: '' });
   return (
-    <div className="rigel-page-header mb-5 flex items-center gap-3">
+    <div className="rigel-page-header mb-6 flex items-center gap-3.5">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-800/70 text-[var(--rigel-accent)]">
         <Icon size={22} strokeWidth={1.6} />
       </div>
-      <div className="min-w-0 flex-1 truncate text-[19px] font-semibold tracking-tight text-neutral-50">
-        {t(`settings.${tab}.title`)}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[19px] font-semibold tracking-tight text-neutral-50">
+          {t(`settings.${tab}.title`)}
+        </div>
+        {desc && <div className="mt-0.5 line-clamp-2 text-[12.5px] text-neutral-500">{desc}</div>}
       </div>
       {extra}
     </div>
