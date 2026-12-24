@@ -478,8 +478,18 @@ export function createRigelHandlers(origin: string) {
         updated: 0,
         added: 0,
         removed: 0,
-        problems: [],
+        // Comme chez Emm le 24/12 : un journal lu faux une fois, juste à la
+        // relecture du disque.
+        problems: [
+          {
+            path: 'opt/data/AXSyslog/syslog/2026-12-09-21-18-13.log',
+            kind: 'reread',
+            detail:
+              'read wrong once, right when read again from the disk: memory or transfer error, the file is intact'
+          }
+        ],
         problem_count: 0,
+        reread_count: 1,
         reference: '2026-12-17',
         orion: {
           dtb: 'orion',

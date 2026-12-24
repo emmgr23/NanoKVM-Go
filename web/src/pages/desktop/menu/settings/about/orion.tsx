@@ -193,13 +193,19 @@ export const Orion = () => {
                 <span
                   className={clsx(
                     'size-2 shrink-0 rounded-full',
-                    etat.problem_count === 0 ? 'bg-emerald-400' : 'bg-red-400'
+                    etat.problem_count > 0
+                      ? 'bg-red-400'
+                      : (etat.reread_count ?? 0) > 0
+                        ? 'bg-amber-400'
+                        : 'bg-emerald-400'
                   )}
                 />
                 <span className="text-neutral-200">
-                  {etat.problem_count === 0
-                    ? k('integOk')
-                    : k('integBad', { n: etat.problem_count })}
+                  {etat.problem_count > 0
+                    ? k('integBad', { n: etat.problem_count })
+                    : (etat.reread_count ?? 0) > 0
+                      ? k('integReread', { n: etat.reread_count })
+                      : k('integOk')}
                 </span>
               </div>
               <div className="mt-1 text-[11.5px] text-neutral-500">
@@ -216,7 +222,10 @@ export const Orion = () => {
                   {etat.problems.map((p) => (
                     <div
                       key={p.path}
-                      className="truncate font-mono text-[11.5px] text-red-300"
+                      className={clsx(
+                        'truncate font-mono text-[11.5px]',
+                        p.kind === 'reread' ? 'text-amber-300' : 'text-red-300'
+                      )}
                       title={p.detail}
                     >
                       {p.kind} · {p.path}

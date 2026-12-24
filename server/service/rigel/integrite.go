@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"golang.org/x/sys/unix"
 	"io"
 	"io/fs"
 	"os"
@@ -79,7 +80,7 @@ type EmpreinteFichier struct {
 
 type ProblemeIntegrite struct {
 	Chemin string `json:"path"`
-	Genre  string `json:"kind"` // « corrupt », « unreadable »
+	Genre  string `json:"kind"` // « corrupt », « unreadable », « reread »
 	Detail string `json:"detail,omitempty"`
 }
 
@@ -95,9 +96,13 @@ type EtatIntegrite struct {
 	Disparus  int                 `json:"removed"`
 	Problemes []ProblemeIntegrite `json:"problems"`
 	NbProblem int                 `json:"problem_count"`
-	Erreur    string              `json:"error,omitempty"`
-	Reference string              `json:"reference,omitempty"` // date de la référence
-	Orion     EtatOrion           `json:"orion"`
+	// Fichiers lus faux une fois puis justes à la relecture (24/12) : pas
+	// abîmés sur le disque, mais le signe d'une erreur de mémoire ou de
+	// transfert pendant la lecture.
+	NbRelu    int       `json:"reread_count"`
+	Erreur    string    `json:"error,omitempty"`
+	Reference string    `json:"reference,omitempty"` // date de la référence
+	Orion     EtatOrion `json:"orion"`
 }
 
 // EtatOrion : ce qui est posé d'Orion sur le boîtier (vu par Info).
@@ -285,6 +290,20 @@ func ecrireReference(chemin string, ref map[string]EmpreinteFichier) error {
 	return ecrireAtomique(chemin, []byte(b.String()))
 }
 
+// relireSansCache : vide le cache du fichier (posix_fadvise DONTNEED, après
+// sync des pages sales) puis refait l'empreinte, lue depuis le disque.
+var relireSansCacheFn = func(chemin string) {
+	if f, err := os.Open(chemin); err == nil {
+		_ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_DONTNEED)
+		f.Close()
+	}
+}
+
+func (g *Integrite) relireSansCache(ctx context.Context, chemin string) (string, int64, error) {
+	relireSansCacheFn(chemin)
+	return g.empreinte(ctx, chemin)
+}
+
 // empreinte : sha256 du fichier, avec une pause par Mo lu.
 func (g *Integrite) empreinte(ctx context.Context, chemin string) (string, int64, error) {
 	f, err := os.Open(chemin)
@@ -422,9 +441,21 @@ func (g *Integrite) passe(ctx context.Context, debut time.Time) EtatIntegrite {
 				case v.Sha256 == h:
 					nouvelle[rel] = cur
 				case v.Taille == cur.Taille && v.Date == cur.Date:
-					// Contenu changé sans écriture : la mémoire a rendu
-					// de mauvais bits. On garde l'empreinte d'origine.
-					probleme(ProblemeIntegrite{Chemin: rel, Genre: "corrupt"})
+					// Contenu changé sans écriture. Le 24/12, le journal
+					// AXSyslog du 09/12 avait 27 octets faux (bits isolés
+					// dans une page de 4 Ko) mais se relisait juste depuis
+					// le disque, cache vidé : la copie en mémoire était
+					// fausse, pas le fichier. On relit donc sans le cache
+					// avant de dire « abîmé ». On garde l'empreinte d'origine.
+					if h2, _, err2 := g.relireSansCache(ctx, chemin); err2 == nil && h2 == v.Sha256 {
+						e.NbRelu++
+						if len(e.Problemes) < integriteMaxListe {
+							e.Problemes = append(e.Problemes, ProblemeIntegrite{Chemin: rel, Genre: "reread",
+								Detail: "read wrong once, right when read again from the disk: memory or transfer error, the file is intact"})
+						}
+					} else {
+						probleme(ProblemeIntegrite{Chemin: rel, Genre: "corrupt"})
+					}
 					nouvelle[rel] = v
 				default:
 					e.MisAJour++
@@ -471,13 +502,20 @@ func (g *Integrite) passe(ctx context.Context, debut time.Time) EtatIntegrite {
 }
 
 func (g *Integrite) bilan(e EtatIntegrite, premiere bool) {
-	resume := fmt.Sprintf("storage check: %d files (%d MB) in %d s, %d updated, %d added, %d removed, %d problems",
-		e.Fichiers, e.Octets>>20, e.Duree, e.MisAJour, e.Nouveaux, e.Disparus, e.NbProblem)
+	resume := fmt.Sprintf("storage check: %d files (%d MB) in %d s, %d updated, %d added, %d removed, %d problems, %d read wrong once",
+		e.Fichiers, e.Octets>>20, e.Duree, e.MisAJour, e.Nouveaux, e.Disparus, e.NbProblem, e.NbRelu)
 	if premiere {
 		resume += " (first pass, reference created)"
 	}
 	if e.NbProblem == 0 {
-		g.noter("info", resume)
+		if e.NbRelu == 0 {
+			g.noter("info", resume)
+			return
+		}
+		g.noter("warn", resume)
+		for _, p := range e.Problemes {
+			g.noter("warn", "storage check: "+p.Chemin+" "+p.Detail)
+		}
 		return
 	}
 	g.noter("error", resume)
@@ -490,9 +528,20 @@ func (g *Integrite) bilan(e EtatIntegrite, premiere bool) {
 	}
 	if g.Alertes != nil {
 		g.Alertes.Lever("stockage", "error",
-			fmt.Sprintf("Storage check found %d damaged or unreadable files (first: %s)", e.NbProblem, e.Problemes[0].Chemin),
+			fmt.Sprintf("Storage check found %d damaged or unreadable files (first: %s)", e.NbProblem, premierAbime(e.Problemes)),
 			fmt.Sprintf("%d files", e.NbProblem), "integrite")
 	}
+}
+
+// premierAbime : le premier fichier vraiment abîmé ou illisible de la liste
+// (les fichiers relus justes n'en sont pas).
+func premierAbime(l []ProblemeIntegrite) string {
+	for _, p := range l {
+		if p.Genre != "reread" {
+			return p.Chemin
+		}
+	}
+	return ""
 }
 
 // Boucle : premier passage après integriteDelaiInitial, puis chaque jour.

@@ -269,7 +269,8 @@ export type RigelKvmMessages = Record<
   | 'orionWrittenTotal'
   | 'orionPowerCut'
   | 'orionCrashCause'
-  | 'orionBootSteps',
+  | 'orionBootSteps'
+  | 'integReread',
   string
 >;
 
@@ -569,7 +570,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '{{total}} GB written to the memory since the system was created',
     orionPowerCut: 'The stop before this start was not clean (power cut or unplugged).',
     orionCrashCause: 'Last kernel stop: {{cause}}',
-    orionBootSteps: 'Start-up steps'
+    orionBootSteps: 'Start-up steps',
+    integReread:
+      '{{n}} files read wrong once, intact when read again from the disk (memory or transfer error)'
   },
   fr: {
     kvmScreenTitle: 'Écran du KVM',
@@ -869,7 +872,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '{{total}} Go écrits sur la mémoire depuis la création du système',
     orionPowerCut: "L'arrêt avant ce démarrage n'était pas propre (coupure ou câble débranché).",
     orionCrashCause: 'Dernier arrêt du noyau : {{cause}}',
-    orionBootSteps: 'Étapes du démarrage'
+    orionBootSteps: 'Étapes du démarrage',
+    integReread:
+      '{{n}} fichiers lus faux une fois, intacts à la relecture du disque (erreur de mémoire ou de transfert)'
   },
   es: {
     kvmScreenTitle: 'Pantalla del KVM',
@@ -1171,7 +1176,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'La parada antes de este arranque no fue limpia (corte de corriente o cable desconectado).',
     orionCrashCause: 'Última parada del núcleo: {{cause}}',
-    orionBootSteps: 'Pasos del arranque'
+    orionBootSteps: 'Pasos del arranque',
+    integReread:
+      '{{n}} archivos leídos mal una vez, intactos al releerlos del disco (error de memoria o de transferencia)'
   },
   de: {
     kvmScreenTitle: 'KVM-Bildschirm',
@@ -1472,7 +1479,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Das Ausschalten vor diesem Start war nicht sauber (Stromausfall oder Kabel gezogen).',
     orionCrashCause: 'Letzter Kernel-Halt: {{cause}}',
-    orionBootSteps: 'Startschritte'
+    orionBootSteps: 'Startschritte',
+    integReread:
+      '{{n}} Dateien einmal falsch gelesen, beim erneuten Lesen von der Platte intakt (Speicher- oder Übertragungsfehler)'
   },
   it: {
     kvmScreenTitle: 'Schermo del KVM',
@@ -1775,7 +1784,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Lo spegnimento prima di questo avvio non è stato pulito (blackout o cavo scollegato).',
     orionCrashCause: 'Ultimo arresto del kernel: {{cause}}',
-    orionBootSteps: "Passi dell'avvio"
+    orionBootSteps: "Passi dell'avvio",
+    integReread:
+      '{{n}} file letti male una volta, integri alla rilettura dal disco (errore di memoria o di trasferimento)'
   },
   pt: {
     kvmScreenTitle: 'Ecrã do KVM',
@@ -2075,7 +2086,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'A paragem antes deste arranque não foi limpa (corte de energia ou cabo desligado).',
     orionCrashCause: 'Última paragem do kernel: {{cause}}',
-    orionBootSteps: 'Passos do arranque'
+    orionBootSteps: 'Passos do arranque',
+    integReread:
+      '{{n}} ficheiros lidos mal uma vez, intactos ao reler do disco (erro de memória ou de transferência)'
   },
   nl: {
     kvmScreenTitle: 'KVM-scherm',
@@ -2376,7 +2389,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Het uitschakelen vóór deze start was niet netjes (stroomonderbreking of kabel losgetrokken).',
     orionCrashCause: 'Laatste kernelstop: {{cause}}',
-    orionBootSteps: 'Opstartstappen'
+    orionBootSteps: 'Opstartstappen',
+    integReread:
+      '{{n}} bestanden één keer verkeerd gelezen, intact bij opnieuw lezen van de schijf (geheugen- of overdrachtsfout)'
   },
   pl: {
     kvmScreenTitle: 'Ekran KVM',
@@ -2673,7 +2688,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Zatrzymanie przed tym uruchomieniem nie było czyste (zanik zasilania lub odłączony kabel).',
     orionCrashCause: 'Ostatnie zatrzymanie jądra: {{cause}}',
-    orionBootSteps: 'Kroki uruchamiania'
+    orionBootSteps: 'Kroki uruchamiania',
+    integReread:
+      '{{n}} plików odczytanych raz błędnie, nienaruszonych przy ponownym odczycie z dysku (błąd pamięci lub transferu)'
   },
   cz: {
     kvmScreenTitle: 'Obrazovka KVM',
@@ -2967,7 +2984,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Vypnutí před tímto spuštěním nebylo čisté (výpadek proudu nebo odpojený kabel).',
     orionCrashCause: 'Poslední zastavení jádra: {{cause}}',
-    orionBootSteps: 'Kroky spuštění'
+    orionBootSteps: 'Kroky spuštění',
+    integReread:
+      '{{n}} souborů jednou přečteno chybně, při opětovném čtení z disku v pořádku (chyba paměti nebo přenosu)'
   },
   da: {
     kvmScreenTitle: 'KVM-skærm',
@@ -3266,7 +3285,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Stoppet før denne start var ikke rent (strømafbrydelse eller kabel trukket ud).',
     orionCrashCause: 'Seneste kernestop: {{cause}}',
-    orionBootSteps: 'Opstartstrin'
+    orionBootSteps: 'Opstartstrin',
+    integReread:
+      '{{n}} filer læst forkert én gang, intakte ved ny læsning fra disken (hukommelses- eller overførselsfejl)'
   },
   hu: {
     kvmScreenTitle: 'KVM-képernyő',
@@ -3563,7 +3584,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '{{total}} GB írás a memóriára a rendszer létrehozása óta',
     orionPowerCut: 'Az indítás előtti leállás nem volt tiszta (áramszünet vagy kihúzott kábel).',
     orionCrashCause: 'A kernel utolsó leállása: {{cause}}',
-    orionBootSteps: 'Indítási lépések'
+    orionBootSteps: 'Indítási lépések',
+    integReread:
+      '{{n}} fájl egyszer hibásan olvasva, a lemezről újraolvasva ép (memória- vagy átviteli hiba)'
   },
   id: {
     kvmScreenTitle: 'Layar KVM',
@@ -3859,7 +3882,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '{{total}} GB ditulis ke memori sejak sistem dibuat',
     orionPowerCut: 'Penghentian sebelum mulai ini tidak bersih (listrik padam atau kabel dicabut).',
     orionCrashCause: 'Penghentian kernel terakhir: {{cause}}',
-    orionBootSteps: 'Langkah memulai'
+    orionBootSteps: 'Langkah memulai',
+    integReread:
+      '{{n}} berkas sekali terbaca salah, utuh saat dibaca ulang dari disk (galat memori atau transfer)'
   },
   ko: {
     kvmScreenTitle: 'KVM 화면',
@@ -4148,7 +4173,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '시스템 생성 이후 메모리에 {{total}} GB 기록',
     orionPowerCut: '이번 시작 전의 종료가 정상적이지 않았습니다(정전 또는 케이블 분리).',
     orionCrashCause: '마지막 커널 중지: {{cause}}',
-    orionBootSteps: '시작 단계'
+    orionBootSteps: '시작 단계',
+    integReread:
+      '{{n}}개 파일을 한 번 잘못 읽었지만 디스크에서 다시 읽으면 정상입니다(메모리 또는 전송 오류)'
   },
   nb: {
     kvmScreenTitle: 'KVM-skjerm',
@@ -4446,7 +4473,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '{{total}} GB skrevet til minnet siden systemet ble opprettet',
     orionPowerCut: 'Stoppet før denne starten var ikke rent (strømbrudd eller kabel trukket ut).',
     orionCrashCause: 'Siste kjernestopp: {{cause}}',
-    orionBootSteps: 'Oppstartstrinn'
+    orionBootSteps: 'Oppstartstrinn',
+    integReread:
+      '{{n}} filer lest feil én gang, intakte ved ny lesing fra disken (minne- eller overføringsfeil)'
   },
   th: {
     kvmScreenTitle: 'หน้าจอ KVM',
@@ -4735,7 +4764,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: 'เขียนลงหน่วยความจำ {{total}} GB ตั้งแต่สร้างระบบ',
     orionPowerCut: 'การหยุดก่อนการเริ่มครั้งนี้ไม่เรียบร้อย (ไฟดับหรือถอดสาย)',
     orionCrashCause: 'การหยุดเคอร์เนลครั้งล่าสุด: {{cause}}',
-    orionBootSteps: 'ขั้นตอนการเริ่มระบบ'
+    orionBootSteps: 'ขั้นตอนการเริ่มระบบ',
+    integReread:
+      '{{n}} ไฟล์อ่านผิดหนึ่งครั้ง แต่ปกติเมื่ออ่านใหม่จากดิสก์ (ข้อผิดพลาดของหน่วยความจำหรือการส่งข้อมูล)'
   },
   vi: {
     kvmScreenTitle: 'Màn hình KVM',
@@ -5029,7 +5060,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: 'Đã ghi {{total}} GB vào bộ nhớ kể từ khi tạo hệ thống',
     orionPowerCut: 'Lần tắt trước lần khởi động này không sạch (mất điện hoặc rút cáp).',
     orionCrashCause: 'Lần dừng nhân gần nhất: {{cause}}',
-    orionBootSteps: 'Các bước khởi động'
+    orionBootSteps: 'Các bước khởi động',
+    integReread:
+      '{{n}} tệp đọc sai một lần, nguyên vẹn khi đọc lại từ đĩa (lỗi bộ nhớ hoặc truyền dữ liệu)'
   },
   zh: {
     kvmScreenTitle: 'KVM 屏幕',
@@ -5310,7 +5343,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '系统创建以来已向存储写入 {{total}} GB',
     orionPowerCut: '本次启动前的关机不正常（断电或拔掉了线缆）。',
     orionCrashCause: '内核上次停止：{{cause}}',
-    orionBootSteps: '启动步骤'
+    orionBootSteps: '启动步骤',
+    integReread: '{{n}} 个文件曾读错一次，从磁盘重新读取时完好（内存或传输错误）'
   },
   zh_tw: {
     kvmScreenTitle: 'KVM 螢幕',
@@ -5593,7 +5627,8 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: '系統建立以來已寫入儲存 {{total}} GB',
     orionPowerCut: '本次啟動前的關機不正常（斷電或拔掉了線材）。',
     orionCrashCause: '核心上次停止：{{cause}}',
-    orionBootSteps: '啟動步驟'
+    orionBootSteps: '啟動步驟',
+    integReread: '{{n}} 個檔案曾讀錯一次，從磁碟重新讀取時完好（記憶體或傳輸錯誤）'
   },
   ru: {
     kvmScreenTitle: 'Экран KVM',
@@ -5891,7 +5926,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionPowerCut:
       'Остановка перед этим запуском была некорректной (отключение питания или кабеля).',
     orionCrashCause: 'Последняя остановка ядра: {{cause}}',
-    orionBootSteps: 'Шаги запуска'
+    orionBootSteps: 'Шаги запуска',
+    integReread:
+      '{{n}} файлов один раз прочитаны с ошибкой, при повторном чтении с диска целы (ошибка памяти или передачи)'
   },
   uk: {
     kvmScreenTitle: 'Екран KVM',
@@ -6189,7 +6226,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: "Від створення системи в пам'ять записано {{total}} ГБ",
     orionPowerCut: 'Зупинка перед цим запуском була некоректною (вимкнення живлення або кабелю).',
     orionCrashCause: 'Остання зупинка ядра: {{cause}}',
-    orionBootSteps: 'Кроки запуску'
+    orionBootSteps: 'Кроки запуску',
+    integReread:
+      '{{n}} файлів один раз прочитано з помилкою, під час повторного читання з диска цілі (помилка пам’яті або передавання)'
   },
   ja: {
     kvmScreenTitle: 'KVM の画面',
@@ -6485,7 +6524,9 @@ const locales: Record<string, RigelKvmMessages> = {
     orionWrittenTotal: 'システム作成以降にメモリへ {{total}} GB 書き込み',
     orionPowerCut: 'この起動の前の停止は正常ではありませんでした（停電またはケーブルの抜け）。',
     orionCrashCause: 'カーネルの最後の停止：{{cause}}',
-    orionBootSteps: '起動の手順'
+    orionBootSteps: '起動の手順',
+    integReread:
+      '{{n}} 個のファイルを一度誤って読み込みましたが、ディスクから読み直すと正常です（メモリまたは転送のエラー）'
   }
 };
 

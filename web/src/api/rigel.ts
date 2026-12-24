@@ -443,7 +443,11 @@ export function firmwareBackupUrl(): string {
 }
 
 // Base Orion et vérification du stockage (17/12), voir integrite.go.
-export type IntegrityProblem = { path: string; kind: 'corrupt' | 'unreadable'; detail?: string };
+export type IntegrityProblem = {
+  path: string;
+  kind: 'corrupt' | 'unreadable' | 'reread';
+  detail?: string;
+};
 export type IntegrityState = {
   running: boolean;
   started?: number;
@@ -456,6 +460,8 @@ export type IntegrityState = {
   removed: number;
   problems: IntegrityProblem[];
   problem_count: number;
+  // Lus faux une fois, justes à la relecture du disque (24/12).
+  reread_count?: number;
   error?: string;
   reference?: string;
   orion: OrionState;

@@ -160,3 +160,34 @@ func TestDateFichierCtime(t *testing.T) {
 		t.Fatalf("ctime attendu récent, obtenu %v", time.Unix(0, got))
 	}
 }
+
+// 24/12 : copie fausse en mémoire, fichier juste sur le disque. La relecture
+// sans cache (simulée ici en remettant le bon contenu) le range à part :
+// « reread », sans alerte d'abîme.
+func TestIntegriteRelectureJuste(t *testing.T) {
+	racine, fin := preparerIntegrite(t)
+	defer fin()
+	vieux := time.Now().Add(-48 * time.Hour)
+	a := filepath.Join(racine, "usr/bin/a")
+	ecrireDate(t, a, "abcdef", vieux)
+	g := NouvelleIntegrite(nil, func(string, string) {})
+	g.pause = 0
+	if e, err := g.Verifier(context.Background()); err != nil || e.NbProblem != 0 {
+		t.Fatalf("premier passage: %+v %v", e, err)
+	}
+	ecrireDate(t, a, "abcdeg", vieux)
+	anc := relireSansCacheFn
+	defer func() { relireSansCacheFn = anc }()
+	relireSansCacheFn = func(c string) { ecrireDate(t, c, "abcdef", vieux) }
+	e, _ := g.Verifier(context.Background())
+	if e.NbProblem != 0 || e.NbRelu != 1 || len(e.Problemes) != 1 || e.Problemes[0].Genre != "reread" {
+		t.Fatalf("relecture: %+v", e)
+	}
+	// Vraiment abîmé : la relecture rend aussi le mauvais contenu.
+	ecrireDate(t, a, "abcdeg", vieux)
+	relireSansCacheFn = func(string) {}
+	e, _ = g.Verifier(context.Background())
+	if e.NbProblem != 1 || e.NbRelu != 0 || e.Problemes[0].Genre != "corrupt" {
+		t.Fatalf("abîmé: %+v", e)
+	}
+}
