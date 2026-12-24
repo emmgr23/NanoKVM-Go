@@ -47,6 +47,7 @@ KVMCOMM_INPUT_FILES = (
     BUILD_DIR / "kvm_ui",
     BUILD_DIR / "kvm_ui.sipeed",
     BUILD_DIR / "rigel_ui",
+    BUILD_DIR / "orion_garde",
     BUILD_DIR / "nano_ocr_app",
     UPDATE_VERIFIER,
     UPDATE_KEYRING,
@@ -587,7 +588,7 @@ def build_rigel(_: argparse.Namespace) -> int:
     # kvm_ui. Copiée depuis la sortie de kvm_ui/builder.sh, et non depuis
     # build/kvm_ui, qui est déjà le garde si cette cible a tourné une fois.
     copy_file(target, ROOT / "kvm_ui" / "build" / "kvm_ui", BUILD_DIR / "kvm_ui.sipeed")
-    for name, destination in (("rigel_ui", "rigel_ui"), ("rigel_garde", "kvm_ui")):
+    for name, destination in (("rigel_ui", "rigel_ui"), ("rigel_garde", "kvm_ui"), ("orion_garde", "orion_garde")):
         run(target, (str(arm_strip), "-o", str(BUILD_DIR / destination), str(build_dir / name)))
     return 0
 

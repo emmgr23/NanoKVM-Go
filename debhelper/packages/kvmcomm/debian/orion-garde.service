@@ -1,0 +1,18 @@
+[Unit]
+Description=Orion start-up guard (restarts the box if the start-up stalls)
+# 24/12 : un démarrage resté figé sur le logo (journal arrêté à 12,4 s,
+# chien de garde matériel nourri par systemd qui tournait encore). Ce
+# gardien part tôt, se verrouille en mémoire, et relance le boîtier si le
+# serveur et l'écran ne sont pas prêts 120 s après l'allumage.
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=kvmcomm.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/orion_garde
+# Une seule fois par démarrage : il sort dès que le démarrage a abouti.
+Restart=no
+
+[Install]
+WantedBy=sysinit.target

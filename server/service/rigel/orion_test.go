@@ -284,6 +284,11 @@ func TestAnalyserPlantage(t *testing.T) {
 	if c := analyserPlantage("[0.5] orion-init: start\n[10.6] orion-init: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s\n"); c != "start-up stopped, last step: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s" {
 		t.Fatalf("%q", c)
 	}
+	// Gardien du démarrage (24/12) : texte de console-ramoops après sa relance.
+	garde := "[2.08] orion-init: switch_root to /dev/mmcblk1p2\n[120.0] orion-garde: start-up not complete after 120 s: server not ready, screen app not running\n[120.0] orion-garde: waiting on disk (D state): kworker/0:1H+kblockd insmod\n[120.0] orion-garde: restarting the box\n"
+	if c := analyserPlantage(garde); c != "start-up stuck (not complete after 120 s: server not ready, screen app not running), restarted by the Orion start-up guard, waiting on disk: kworker/0:1H+kblockd insmod, last step: switch_root to /dev/mmcblk1p2" {
+		t.Fatalf("%q", c)
+	}
 	if c := analyserPlantage("rien"); c != "" {
 		t.Fatalf("%q", c)
 	}

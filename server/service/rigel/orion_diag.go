@@ -87,6 +87,13 @@ func analyserPlantage(texte string) string {
 			etape = strings.TrimSpace(l[i+len("orion-init: "):])
 		}
 	}
+	// Gardien du démarrage (24/12) : il écrit pourquoi il relance le boîtier.
+	if garde, bloques := ligneApres(texte, "orion-garde: start-up not complete after "), ligneApres(texte, "orion-garde: waiting on disk (D state): "); garde != "" && cause == "" {
+		cause = "start-up stuck (not complete after " + garde + "), restarted by the Orion start-up guard"
+		if bloques != "" && bloques != "none" {
+			cause += ", waiting on disk: " + bloques
+		}
+	}
 	if strings.Contains(cause, "Attempted to kill init") {
 		cause += " (the start-up script could not start the system)"
 	}
@@ -97,6 +104,20 @@ func analyserPlantage(texte string) string {
 		cause += ", last step: " + etape
 	}
 	return cause
+}
+
+// ligneApres : ce qui suit le dernier « motif » du texte, jusqu'à la fin de
+// la ligne.
+func ligneApres(texte, motif string) string {
+	i := strings.LastIndex(texte, motif)
+	if i < 0 {
+		return ""
+	}
+	r := texte[i+len(motif):]
+	if j := strings.IndexByte(r, '\n'); j >= 0 {
+		r = r[:j]
+	}
+	return strings.TrimSpace(r)
 }
 
 // etapesDemarrage : les lignes « orion-init: » du démarrage en cours, et si

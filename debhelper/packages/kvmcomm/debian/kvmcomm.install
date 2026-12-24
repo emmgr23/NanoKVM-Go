@@ -13,6 +13,7 @@ rootfs/usr/bin/* usr/bin/
 ../../../build/kvm_ui kvmcomm/ui/
 ../../../build/kvm_ui.sipeed kvmcomm/ui/
 ../../../build/rigel_ui kvmcomm/ui/
+../../../build/orion_garde usr/sbin/
 ../../../build/nano_ocr_app kvmcomm/ocr/
 ../../../build/nanokvm-update-verify usr/bin/
 ../../../build/update-keys.json usr/share/nanokvm/
