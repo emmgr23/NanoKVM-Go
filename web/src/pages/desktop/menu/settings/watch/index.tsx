@@ -144,7 +144,8 @@ export const Watch = () => {
 
   return (
     <>
-      <PageHeader tab="watch" />
+      {/* Sa propre phrase d'aide suit : pas de ligne de description en plus. */}
+      <PageHeader tab="watch" sansDescription />
       <div className="mb-4 px-1 text-[13px] text-neutral-500">{k('watchHint')}</div>
 
       <Section>

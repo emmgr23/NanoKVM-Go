@@ -10,8 +10,8 @@ let mockToolbar: string[] | null = null;
 
 const automates: { macros: unknown[]; scenarios: unknown[]; watchers: unknown[] } = {
   macros: [
-    { id: 'ctrl-alt-del', name: 'Ctrl Alt Suppr', keys: [['ControlLeft', 'AltLeft', 'Delete']] },
-    { id: 'mot-de-passe-bios', name: 'Code du BIOS', text: 'exemple' }
+    { id: 'ctrl-alt-del', name: 'Ctrl Alt Del', keys: [['ControlLeft', 'AltLeft', 'Delete']] },
+    { id: 'mot-de-passe-bios', name: 'BIOS password', text: 'example' }
   ],
   scenarios: [
     {
@@ -28,7 +28,7 @@ const automates: { macros: unknown[]; scenarios: unknown[]; watchers: unknown[] 
   watchers: [
     {
       id: 'export',
-      name: 'Export terminé',
+      name: 'Export finished',
       zone: { x: 0.3, y: 0.4, w: 0.4, h: 0.2 },
       mode: 'text',
       text: 'Export complete',
@@ -66,7 +66,7 @@ function exemples(day: string) {
       'correction loaded from /var/lib/rigel/tactile.conf'
     ),
     ligne(day, '09:41:02.410', 'ecran', 'info', 'orientation 0 (LVGL rotation 270, offset 0,0)'),
-    ligne(day, '09:41:04.900', 'reseau', 'info', 'address 192.168.8.114, Wi-Fi Maison-5G'),
+    ligne(day, '09:41:04.900', 'reseau', 'info', 'address 192.168.1.42, Wi-Fi Maison-5G'),
     ligne(
       day,
       '09:42:11.230',
@@ -284,7 +284,7 @@ export function createRigelHandlers(origin: string) {
                 t: t(quand),
                 src: 'http',
                 lvl: 'info',
-                msg: 'GET /api/vm/info 200 3 ms 512 B 192.168.8.20'
+                msg: 'GET /api/vm/info 200 3 ms 512 B 192.168.1.20'
               }
             : {
                 seq,
@@ -384,8 +384,8 @@ export function createRigelHandlers(origin: string) {
     ),
     http.get(`${origin}/api/rigel/diagnostic`, () =>
       ok([
-        { name: 'Network', ok: true, detail: '192.168.8.114' },
-        { name: 'Router', ok: true, detail: '192.168.8.1' },
+        { name: 'Network', ok: true, detail: '192.168.1.42' },
+        { name: 'Router', ok: true, detail: '192.168.1.1' },
         { name: 'DNS', ok: true, detail: '18 ms' },
         { name: 'Internet', ok: true, detail: '41 ms' },
         { name: 'Video input', ok: true, detail: '2560x1440 60 fps' },

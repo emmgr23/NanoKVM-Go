@@ -141,7 +141,23 @@ const en: GuideSection[] = [
       },
       {
         title: 'Pairing with KVM Remote',
-        text: 'A QR code on the KVM screen pairs the iPhone and iPad app, with the KVM certificate checked. Settings, Devices.'
+        text: 'A QR code on the KVM screen pairs the iPhone and iPad app, with the KVM certificate checked. Settings, Paired devices.'
+      },
+      {
+        title: 'Wi-Fi on the KVM screen',
+        text: 'Wi-Fi, Choose a network: the list of networks, a phone-style keypad for the password, and a return to the previous network if the password is wrong. Saved networks: connect again without the password, or forget one.',
+        rigel: true
+      },
+      {
+        title: 'Orion base',
+        text: 'Kernel and device tree built from Sipeed’s sources: the kernel log is kept across a reset, a frozen system restarts by itself, and a KVM that is not ready 120 s after power on writes what it was waiting for and restarts. Settings, About, Orion base.',
+        rigel: true
+      },
+      {
+        title: 'Storage check',
+        text: 'Every day, a fingerprint of every system file is compared with the one taken at installation; a file that differs is read again from the disk before it is called damaged. Settings, About.',
+        rigel: true,
+        beta: true
       }
     ]
   },
@@ -208,7 +224,14 @@ const en: GuideSection[] = [
       { feature: 'Mac link (clipboard, files, monitoring, tasks)', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Keyboard layouts for paste and AI typing', sipeed: 'No', rigel: 'Yes' },
       { feature: 'Activity log kept 3 days', sipeed: 'No', rigel: 'Yes' },
-      { feature: 'Settings guide', sipeed: 'No', rigel: 'Yes' }
+      { feature: 'Settings guide', sipeed: 'No', rigel: 'Yes' },
+      { feature: 'Kernel log kept across a reset', sipeed: 'No', rigel: 'Yes (Orion)' },
+      {
+        feature: 'Start-up guard (restart instead of staying stuck)',
+        sipeed: 'No',
+        rigel: 'Yes (Orion)'
+      },
+      { feature: 'Daily storage check', sipeed: 'No', rigel: 'Yes' }
     ]
   },
   {
@@ -523,7 +546,23 @@ const fr: GuideSection[] = [
       },
       {
         title: 'Appairage avec KVM Remote',
-        text: 'Un QR code sur l’écran du KVM appaire l’app iPhone et iPad, avec vérification du certificat du KVM. Réglages, Appareils.'
+        text: 'Un QR code sur l’écran du KVM appaire l’app iPhone et iPad, avec vérification du certificat du KVM. Réglages, Appareils associés.'
+      },
+      {
+        title: 'Wi-Fi sur l’écran du KVM',
+        text: 'Wi-Fi, Choisir un réseau : la liste des réseaux, un pavé de téléphone pour le mot de passe, et le retour au réseau d’avant si le mot de passe est faux. Réseaux enregistrés : se reconnecter sans le mot de passe, ou en oublier un.',
+        rigel: true
+      },
+      {
+        title: 'Base Orion',
+        text: 'Noyau et arbre de périphériques construits depuis les sources de Sipeed : le journal du noyau survit à une remise à zéro, un système figé redémarre seul, et un KVM qui n’est pas prêt 120 s après la mise sous tension note ce qu’il attendait et redémarre. Réglages, À propos, Base Orion.',
+        rigel: true
+      },
+      {
+        title: 'Contrôle du stockage',
+        text: 'Chaque jour, l’empreinte de chaque fichier du système est comparée à celle prise à l’installation ; un fichier différent est relu depuis le disque avant d’être dit abîmé. Réglages, À propos.',
+        rigel: true,
+        beta: true
       }
     ]
   },
@@ -598,7 +637,18 @@ const fr: GuideSection[] = [
         rigel: 'Oui'
       },
       { feature: 'Journal d’activité gardé 3 jours', sipeed: 'Non', rigel: 'Oui' },
-      { feature: 'Guide des réglages', sipeed: 'Non', rigel: 'Oui' }
+      { feature: 'Guide des réglages', sipeed: 'Non', rigel: 'Oui' },
+      {
+        feature: 'Journal du noyau gardé après une remise à zéro',
+        sipeed: 'Non',
+        rigel: 'Oui (Orion)'
+      },
+      {
+        feature: 'Gardien du démarrage (redémarre au lieu de rester bloqué)',
+        sipeed: 'Non',
+        rigel: 'Oui (Orion)'
+      },
+      { feature: 'Contrôle quotidien du stockage', sipeed: 'Non', rigel: 'Oui' }
     ]
   },
   {

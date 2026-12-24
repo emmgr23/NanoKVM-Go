@@ -1,5 +1,7 @@
 # NanoKVM-Go
 
+> Sipeed 原版 README，仅供参考。Rigel 的说明见 [README](../../README.md)。
+
 [English](README.md) | 中文
 
 <div align="center">
@@ -43,7 +45,7 @@ NanoKVM 是一系列紧凑的开源 IP-KVM 设备，可根据部署场景选择�
 主 USB-C 接口只需接一根线：被控设备的画面（最高 4K @ 50 Hz）和声音传回来，你的键鼠操作传过去，不需要额外的采集卡或转接器。需要装系统或传文件时，被控设备会多出一个 U 盘；需要联网时，也可以给它加一块网卡。另一个 USB-C 接口用来接电源，把电直接送给被控设备，长时间使用也不怕没电。
 
 <p align="center">
-  <img src="docs/assets/readme/one-cable.webp" alt="MacBook 通过一根 USB-C 线连接 NanoKVM Go" width="400">
+  <img src="../../docs/assets/readme/one-cable.webp" alt="MacBook 通过一根 USB-C 线连接 NanoKVM Go" width="400">
 </p>
 
 ### 配备彩色触摸屏
@@ -51,7 +53,7 @@ NanoKVM 是一系列紧凑的开源 IP-KVM 设备，可根据部署场景选择�
 1.83 英寸彩色触摸屏显示 IP 地址、当前分辨率和帧率，也可以直接完成 Wi-Fi、显示和会话设置。平台开放，支持安装自定义应用，把这块小屏幕变成时钟、系统监控或桌面小部件。
 
 <p align="center">
-  <img src="docs/assets/readme/touchscreen.webp" alt="NanoKVM Go 触摸屏显示 IP 地址、分辨率和帧率" width="280">
+  <img src="../../docs/assets/readme/touchscreen.webp" alt="NanoKVM Go 触摸屏显示 IP 地址、分辨率和帧率" width="280">
 </p>
 
 ### 将真实设备接入 AI Agent
@@ -61,8 +63,8 @@ MCP 是一种让 AI 调用外部工具的协议。如果你在用支持它的 AI
 如果用的是 Go+，还额外支持记忆织网和屏幕延时回放：记忆织网会把屏幕上的文字和上下文整理成可检索的记录，屏幕延时回放可以按时间回看历史画面，并搜索其中的内容。
 
 <p align="center">
-  <a href="docs/assets/readme/mcp-screen-zh.webp">
-    <img src="docs/assets/readme/mcp-screen-zh.webp" alt="AI Agent 通过 MCP 调用 nanokvm-go_screenshot 读取当前画面" width="400">
+  <a href="../../docs/assets/readme/mcp-screen-zh.webp">
+    <img src="../../docs/assets/readme/mcp-screen-zh.webp" alt="AI Agent 通过 MCP 调用 nanokvm-go_screenshot 读取当前画面" width="400">
   </a>
   <br>
   <sub>点击查看完整截图</sub>
@@ -73,7 +75,7 @@ MCP 是一种让 AI 调用外部工具的协议。如果你在用支持它的 AI
 不在家也能远程访问：内置 Tailscale，还支持 ZeroTier、NetBird、frp 和 Cloudflare Tunnel，不必在自家路由器上做端口映射。画面采集与键鼠模拟都在硬件层完成，被控设备上不用装任何常驻软件；把线拔掉，远程连接就断开了。
 
 <p align="center">
-  <img src="docs/assets/readme/remote-network-zh.webp" alt="设置中的远程网络页面，列出 Tailscale、NetBird、ZeroTier、Cloudflare Tunnel 和 FRP" width="400">
+  <img src="../../docs/assets/readme/remote-network-zh.webp" alt="设置中的远程网络页面，列出 Tailscale、NetBird、ZeroTier、Cloudflare Tunnel 和 FRP" width="400">
 </p>
 
 ## 🧭 典型应用场景
@@ -83,7 +85,7 @@ MCP 是一种让 AI 调用外部工具的协议。如果你在用支持它的 AI
 把配置好 Wi-Fi 和远程访问的 NanoKVM Go 留在家中。家人需要帮助时，用一根全功能 USB-C 线把它接到手机或平板，你就可以从自己的手机或电脑浏览器里直接查看并操作设备，不必再在电话里一步步描述按钮的位置。
 
 <p align="center">
-  <img src="docs/assets/readme/family-iphone.webp" alt="用另一部手机远程操作 iPhone，操作会同步显示在被控手机上" width="400">
+  <img src="../../docs/assets/readme/family-iphone.webp" alt="用另一部手机远程操作 iPhone，操作会同步显示在被控手机上" width="400">
 </p>
 
 ### 随身维护笔记本、迷你主机和掌机
@@ -91,7 +93,7 @@ MCP 是一种让 AI 调用外部工具的协议。如果你在用支持它的 AI
 NanoKVM Go 的机身约 45 × 40 × 15 mm，可以放进工具包，在 MacBook、迷你主机、Windows 笔记本和 Steam Deck 之间随插随用。机身内置磁铁，也可以吸附在机箱或金属支架上。
 
 <p align="center">
-  <img src="docs/assets/readme/portable.webp" alt="NanoKVM Go 连接迷你主机" width="400">
+  <img src="../../docs/assets/readme/portable.webp" alt="NanoKVM Go 连接迷你主机" width="400">
 </p>
 
 ### 系统无法启动时远程救援
@@ -99,14 +101,14 @@ NanoKVM Go 的机身约 45 × 40 × 15 mm，可以放进工具包，在 MacBook�
 当设备卡死、无法联网或进不了系统时，远程桌面和 SSH 往往也一起失效。NanoKVM Go 仍然能输出启动画面，让你进入 UEFI/BIOS、修改启动项，或者挂载 ISO 镜像重装系统。
 
 <p align="center">
-  <img src="docs/assets/readme/remote-os.webp" alt="控制端笔记本显示被控主机的 BIOS 启动菜单，NanoKVM Go 接在被控主机上采集画面" width="400">
+  <img src="../../docs/assets/readme/remote-os.webp" alt="控制端笔记本显示被控主机的 BIOS 启动菜单，NanoKVM Go 接在被控主机上采集画面" width="400">
 </p>
 
 如果设备彻底无响应，既进不了系统也无法连网，还可以加装手指机器人：把它固定在机箱电源键旁边，就能从远端物理按下电源键，完成开机、关机或强制断电（长按电源键可能丢失未保存的数据）。接线和操作见[手指机器人使用指南](https://wiki.sipeed.com/hardware/zh/kvm/NanoKVM_Go/finger_robot.html)。
 
 <p align="center">
-  <a href="docs/assets/readme/finger-robot.mp4">
-    <img src="docs/assets/readme/finger-robot.webp" alt="手指机器人完整演示：远程按下电源键后，被控设备开始启动" width="400">
+  <a href="../../docs/assets/readme/finger-robot.mp4">
+    <img src="../../docs/assets/readme/finger-robot.webp" alt="手指机器人完整演示：远程按下电源键后，被控设备开始启动" width="400">
   </a>
   <br>
   <sub>完整演示，点击查看视频</sub>
@@ -141,16 +143,16 @@ NanoKVM Go 的机身约 45 × 40 × 15 mm，可以放进工具包，在 MacBook�
 
 | 目录 | 内容 |
 | --- | --- |
-| [`server/`](server) | Go 后端：API、认证、HID、推流、扩展 |
-| [`web/`](web) | React + TypeScript 前端 |
-| [`kvm_ui/`](kvm_ui) | 设备本地 LVGL 触摸界面 |
-| [`kvm_vin/`](kvm_vin) | 视频采集与编码流水线 |
-| [`libkvm/`](libkvm) | 硬件抽象库 |
-| [`nano_ocr/`](nano_ocr) | OCR 运行时 |
-| [`memfab/`](memfab) | 记忆织网运行时，提供 OCR 支撑的本地记忆 |
-| [`debhelper/`](debhelper) | `kvmcomm` 与 `nanokvm-go` 的 Debian 打包 |
-| [`support/`](support) | 工具链配置、打包脚本、内核补丁、发布公钥 |
-| [`docs/`](docs) | 架构、API 与构建文档 |
+| [`server/`](../../server) | Go 后端：API、认证、HID、推流、扩展 |
+| [`web/`](../../web) | React + TypeScript 前端 |
+| [`kvm_ui/`](../../kvm_ui) | 设备本地 LVGL 触摸界面 |
+| [`kvm_vin/`](../../kvm_vin) | 视频采集与编码流水线 |
+| [`libkvm/`](../../libkvm) | 硬件抽象库 |
+| [`nano_ocr/`](../../nano_ocr) | OCR 运行时 |
+| [`memfab/`](../../memfab) | 记忆织网运行时，提供 OCR 支撑的本地记忆 |
+| [`debhelper/`](../../debhelper) | `kvmcomm` 与 `nanokvm-go` 的 Debian 打包 |
+| [`support/`](../../support) | 工具链配置、打包脚本、内核补丁、发布公钥 |
+| [`docs/`](../../docs) | 架构、API 与构建文档 |
 
 `debhelper/packages/kvmcomm/rootfs/kvmcomm/apps` 是一个 Git 子模块。克隆时请加 `--recurse-submodules`，或在克隆后执行 `git submodule update --init --recursive`。
 
@@ -160,13 +162,13 @@ NanoKVM Go 的机身约 45 × 40 × 15 mm，可以放进工具包，在 MacBook�
 
 | 文档 | 说明 |
 | --- | --- |
-| [构建与打包指南](docs/build-packaging.md) | 仓库内构建、Debian 打包、update bundle 与签名细节 |
-| [更新日志](CHANGELOG.md) | 主要变更与版本历史 |
-| [MCP 使用说明（英文）](docs/mcp-usage.md) | 在 AI 客户端中启用并使用 MCP 服务 |
-| [存储与文件共享](docs/storage.md) | 虚拟介质、ISO/IMG 挂载与文件传输 API |
-| [输入路由架构](docs/input-router.md) | 输入路由、会话归属与已验证的客户端矩阵 |
-| [USB HID 说明](docs/kvmgo-device-usb-hid.md) | 鼠标、数位笔与多点触控的 HID 报文描述符 |
-| [双因素认证](docs/2fa.md) | TOTP 配置与运行时文件 |
+| [构建与打包指南](../../docs/build-packaging.md) | 仓库内构建、Debian 打包、update bundle 与签名细节 |
+| [更新日志](../../CHANGELOG.md) | 主要变更与版本历史 |
+| [MCP 使用说明（英文）](../../docs/mcp-usage.md) | 在 AI 客户端中启用并使用 MCP 服务 |
+| [存储与文件共享](../../docs/storage.md) | 虚拟介质、ISO/IMG 挂载与文件传输 API |
+| [输入路由架构](../../docs/input-router.md) | 输入路由、会话归属与已验证的客户端矩阵 |
+| [USB HID 说明](../../docs/kvmgo-device-usb-hid.md) | 鼠标、数位笔与多点触控的 HID 报文描述符 |
+| [双因素认证](../../docs/2fa.md) | TOTP 配置与运行时文件 |
 
 ## 🔌 兼容性
 
@@ -200,4 +202,4 @@ NanoKVM Go 的机身约 45 × 40 × 15 mm，可以放进工具包，在 MacBook�
 
 ## 📜 许可证
 
-NanoKVM-Go 基于 [GNU General Public License v3.0](LICENSE) 发布。
+NanoKVM-Go 基于 [GNU General Public License v3.0](../../LICENSE) 发布。

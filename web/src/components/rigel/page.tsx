@@ -60,7 +60,15 @@ const icons: Record<string, typeof MonitorIcon> = {
   advanced: Settings2Icon
 };
 
-export const PageHeader = ({ tab, extra }: { tab: string; extra?: ReactNode }) => {
+export const PageHeader = ({
+  tab,
+  extra,
+  sansDescription
+}: {
+  tab: string;
+  extra?: ReactNode;
+  sansDescription?: boolean;
+}) => {
   const { t } = useTranslation();
   const imbriquee = useContext(PageImbriquee);
   const Icon = icons[tab] ?? BadgeInfoIcon;
@@ -75,7 +83,7 @@ export const PageHeader = ({ tab, extra }: { tab: string; extra?: ReactNode }) =
     );
   }
   // Une ligne sous le titre : ce que la page contient (absente : rien).
-  const desc = t(`settings.groups.desc.${tab}`, { defaultValue: '' });
+  const desc = sansDescription ? '' : t(`settings.groups.desc.${tab}`, { defaultValue: '' });
   return (
     <div className="rigel-page-header mb-6 flex items-center gap-3.5">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-800/70 text-[var(--rigel-accent)]">

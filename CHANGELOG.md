@@ -1,6 +1,30 @@
 # Changelog
 
-Notable changes to NanoKVM-Go, with the newest version first.
+Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
+and older are Sipeed's.
+
+## Rigel 0.3.0 - unreleased
+
+First public release of Rigel, built on NanoKVM-Go 0.2.7. Not made or
+supported by Sipeed. Full list and status of each feature: [README](README.md).
+
+- Orion base under Rigel: kernel and device tree built from Sipeed's sources,
+  kernel log kept across a reset, hardware watchdog fed by systemd, start-up
+  guard that restarts a KVM not ready 120 s after power on and writes what it
+  was waiting for, hardened initramfs, time service restarted if it stops.
+- Touchscreen interface: home screen in three zones, Wi-Fi networks chosen and
+  password typed on the screen, saved networks (connect, forget), pairing QR
+  code for the KVM Remote app, 9 languages.
+- Web settings in one page per entry, five groups and a search field, in 21
+  languages, with the Rigel guide.
+- Macros, scenarios, screen watchers, install autopilot, text read from the
+  screen on the NPU, connection quality panel, screen recording and color
+  correction.
+- Mac link through the cable, up to 4 virtual USB drives, Bluetooth keyboard
+  and mouse, KVM fleet, more AI (MCP) tools.
+- Updates from Rigel's releases only, on trial with automatic return; settings
+  and firmware backup; activity log kept 3 days; diagnostic page; daily storage
+  check that reads a file again from the disk before calling it damaged.
 
 ## 0.2.7 - 2026-11-05
 

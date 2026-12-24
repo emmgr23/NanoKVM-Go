@@ -250,7 +250,8 @@ export const Automations = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader tab="automations" />
+      {/* Sa propre phrase d'aide suit : pas de ligne de description en plus. */}
+      <PageHeader tab="automations" sansDescription />
       <div className="-mt-3 text-[13px] text-neutral-400">{k('autoHint')}</div>
 
       <Section title={k('macros')}>
