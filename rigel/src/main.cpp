@@ -926,9 +926,10 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::REGLAGES, "glissement lent sur la carte Ordinateur : Réglages, pas Ordinateur");
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "retour à l'accueil");
-	// Bouton du menu dans la barre d'état : Réglages sans glisser.
-	toucher(theme::W - theme::MARGE_ETAT - 14 - 44 - 8 - 14, 17);
-	verifier(app_ecran() == Ecran::REGLAGES, "bouton du menu : Réglages");
+	// Barre des Réglages en bas de l'accueil (24/12) : Réglages sans glisser.
+	// En paysage : carte HDMI de 86 px, adresse de 58, barre de 32 à y 192.
+	toucher(theme::W / 2, 192 + 16);
+	verifier(app_ecran() == Ecran::REGLAGES, "barre des Réglages : Réglages");
 	glisser(60, 120, 220, 120);
 	glisser(220, 120, 60, 120);
 	verifier(app_ecran() == Ecran::REGLAGES, "glisser à gauche : Réglages");
@@ -1228,7 +1229,8 @@ void test_navigation(const std::string &dossier)
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
 	// Accueil -> Appareils (carte du bas, ou icône en haut à droite) -> Associer.
-	const int32_t y_carte_bas = 191, y_premiere_ligne = 34 + 4 + 22;
+	// Carte adresse et KVM Remote : y 128 à 186 en paysage depuis le 24/12.
+	const int32_t y_carte_bas = 157, y_premiere_ligne = 34 + 4 + 22;
 	auto vers_associer = [&]() {
 		toucher(135, y_carte_bas);
 		toucher(135, y_premiere_ligne + static_cast<int32_t>(appareils().size()) * 44);

@@ -874,10 +874,21 @@ void accueil_complet(lv_obj_t *s)
 	bool un_en_ligne = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
 	for (const Appareil &ap : g_appareils)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
-	barre_etat(s, un_en_ligne, true);
+	barre_etat(s, un_en_ligne);
+
+	// Trois zones (24/12, demande d'Emm) : HDMI, adresse et KVM Remote, et en
+	// bas une barre qui ouvre les Réglages (le rond de 28 px en haut était trop
+	// petit). En paysage (240 px de haut), la carte HDMI passe de 120 à 86 px
+	// pour que les trois tiennent au-dessus des points de page (y 230).
+	const int32_t h_hdmi = portrait() ? 120 : 86;
+	const int32_t y_info = 34 + h_hdmi + 8, y_barre = y_info + 58 + 6;
+	const int32_t h_barre = LV_MIN(40, H - 16 - y_barre);
+	// Lignes de la carte : titre et définition remontés de 4 et 6 px en
+	// paysage, pour garder 6 px sous le texte (contrôle BORD).
+	const int32_t y_titre = portrait() ? 38 : 34, y_ligne = portrait() ? 66 : 60;
 
 	// Toute la carte ouvre la page Ordinateur (entrée HDMI et liaison USB).
-	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 120, surface(), RAYON);
+	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, h_hdmi, surface(), RAYON);
 	cible(c, Action::OUVRIR_ORDINATEUR, 0, surface2());
 	icone(c, &ic_next, texte3(), W - 2 * MARGE - 30, 14);
 	if (vide(g_d.machine) && !g_hdmi.signal) {
@@ -889,13 +900,15 @@ void accueil_complet(lv_obj_t *s)
 						      F_700_22(), 0) <= W - 2 * MARGE - 28
 					      ? F_700_22()
 					      : F_600_18();
-		texte_(c, tr(T::AUCUNE_MACHINE), ft, texte(), 14, 38);
-		lv_obj_t *aide = texte_(c, tr(T::AUCUNE_MACHINE_AIDE), F_500_12(), texte2(), 14, 68);
-		// Retour à la ligne : en portrait (216 px de carte), la phrase ne tient
-		// pas toujours sur une ligne.
+		// En paysage (carte de 86 px) : titre en 15 px à y 32 et aide en
+		// 11 px sur deux lignes à y 52, qui finit à 80, 6 px du bas.
+		texte_(c, tr(T::AUCUNE_MACHINE), portrait() ? ft : F_600_15(), texte(), 14, portrait() ? y_titre : 32);
+		lv_obj_t *aide = texte_(c, tr(T::AUCUNE_MACHINE_AIDE), portrait() ? F_500_12() : F_500_11(), texte2(), 14,
+					portrait() ? y_ligne + 2 : 52);
+		// Retour à la ligne : la phrase ne tient pas toujours sur une ligne.
 		lv_obj_set_width(aide, W - 2 * MARGE - 28);
 		lv_label_set_long_mode(aide, LV_LABEL_LONG_WRAP);
-		lv_obj_set_style_text_line_space(aide, 2, 0);
+		lv_obj_set_style_text_line_space(aide, portrait() ? 2 : 0, 0);
 	} else {
 		icone(c, &ic_monitor, texte2(), 14, 14);
 		// Carte de 246 px, 14 de marge de chaque côté : 218 px pour le nom.
@@ -904,7 +917,7 @@ void accueil_complet(lv_obj_t *s)
 		const bool nom = !vide(g_d.machine);
 		// 34 px à droite : le chevron (16 px) et 4 px de marge.
 		borner(texte_(c, nom && !vide(g_d.systeme) ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 34);
-		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, 38), W - 2 * MARGE - 28);
+		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, y_titre), W - 2 * MARGE - 28);
 		char ligne[64];
 		// En portrait (188 px de texte), un seul espace autour des points.
 		const char *sep = portrait() ? " \xC2\xB7 " : "  \xC2\xB7  ";
@@ -913,9 +926,10 @@ void accueil_complet(lv_obj_t *s)
 				      tr(T::IPS));
 		else
 			std::snprintf(ligne, sizeof ligne, "3456 x 2234%s60 %s%sH.265", sep, tr(T::IPS), sep);
-		texte_(c, ligne, F_500_12(), texte2(), 14, 66);
-		// Canaux de l'IA : dessinés, pas encore branchés ; rendus seulement.
-		if (g_d.demo) {
+		texte_(c, ligne, F_500_12(), texte2(), 14, y_ligne);
+		// Canaux de l'IA : dessinés, pas encore branchés ; rendus seulement,
+		// et seulement quand la carte a sa hauteur pleine.
+		if (g_d.demo && h_hdmi >= 120) {
 			lv_obj_t *t = pastille(c, tr(T::CANAL_TEXTE), true, 14, 88);
 			lv_obj_update_layout(t);
 			pastille(c, tr(T::CANAL_VISION), false, 14 + lv_obj_get_width(t) + 6, 88);
@@ -927,7 +941,7 @@ void accueil_complet(lv_obj_t *s)
 	// largeur. L'IP n'est jamais tronquée ; le nom de l'appareil prend le reste.
 	const int32_t wc = W - 2 * MARGE;
 	// 58 px : deux lignes de 29 ; 6 px de marge haute et basse (contrôle BORD).
-	lv_obj_t *a = boite(s, MARGE, 162, wc, 58, surface(), RAYON_PETIT);
+	lv_obj_t *a = boite(s, MARGE, y_info, wc, 58, surface(), RAYON_PETIT);
 	lv_obj_set_style_clip_corner(a, true, 0);
 	struct Ligne {
 		const lv_image_dsc_t *ic;
@@ -980,6 +994,12 @@ void accueil_complet(lv_obj_t *s)
 	}
 	boite(a, 32, 29, wc - 44, 1, filet(), 0);
 
+	// Barre des Réglages : toute la largeur, 40 px en portrait, 34 en paysage.
+	lv_obj_t *b = boite(s, MARGE, y_barre, wc, h_barre, surface(), RAYON_PETIT);
+	cible(b, Action::OUVRIR_REGLAGES, 0, surface2());
+	icone(b, &ic_grid_s, accent(), 12, (h_barre - 14) / 2);
+	borner(texte_(b, tr(T::REGLAGES), F_600_13(), texte(), 34, (h_barre - 17) / 2), wc - 34 - 36);
+	icone(b, &ic_next, texte3(), wc - 30, (h_barre - 16) / 2);
 }
 } // namespace
 
