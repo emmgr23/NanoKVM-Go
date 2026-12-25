@@ -56,6 +56,24 @@ func (v *VeilleMaj) noter(niveau, message string) {
 	}
 }
 
+// VersionRigel : la version de Rigel de ce code, la même que la page web
+// (web/src/lib/rigel-version.ts) et l'écran (rigel/src/pages.hpp, VERSION_RIGEL) ;
+// web/scripts/rigel-version.test.mjs vérifie les trois, et
+// ci/scripts/rigel_set_version.py les règle à la version d'une release.
+const VersionRigel = "0.3.0"
+
+// VersionAComparer : la plus récente de la version du paquet et de celle de
+// Rigel. Un build de test garde le paquet en 0.2.7 (version de Sipeed) alors
+// que son code est celui de la 0.3.0 ou d'après : le 25/12, le boîtier d'Emm
+// sous build 73 (fait après la release 0.3.0) annonçait la 0.3.0 comme une
+// mise à jour.
+func VersionAComparer(paquet string) string {
+	if PlusRecente(paquet, VersionRigel) {
+		return VersionRigel
+	}
+	return paquet
+}
+
 // PlusRecente : b est-elle plus récente que a ? Versions « X.Y.Z » (un « v »
 // devant est accepté) ; une version illisible n'est jamais plus récente.
 func PlusRecente(a, b string) bool {
@@ -124,6 +142,15 @@ func (v *VeilleMaj) Verifier() time.Duration {
 func (v *VeilleMaj) Lancer(ctx context.Context) {
 	_ = os.Remove(DemandeMaj)
 	_ = os.Remove(EtatMaj)
+	// Annonce écrite avant une installation (première colonne : la version
+	// installée d'alors) : effacée tout de suite si la version a changé.
+	// Sinon l'écran montrait « Update » pendant les 2 min d'avant la
+	// première vérification (25/12, après l'installation du build 73).
+	if b, err := os.ReadFile(FichierMaj); err == nil {
+		if champs := strings.SplitN(string(b), "\t", 2); champs[0] != v.Courante() {
+			_ = os.Remove(FichierMaj)
+		}
+	}
 	prochaine := time.Now().Add(premiereVerifMaj)
 	t := time.NewTicker(time.Second)
 	defer t.Stop()

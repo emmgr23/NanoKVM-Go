@@ -108,7 +108,7 @@ func rigelRouter(r *gin.Engine) {
 	// demande de l'écran par le même chemin que le bouton de la page web.
 	appli := application.NewService(tailscale.DefaultService())
 	veille := &rigel.VeilleMaj{
-		Courante: application.CurrentVersion,
+		Courante: func() string { return rigel.VersionAComparer(application.CurrentVersion()) },
 		Derniere: application.DerniereVersion,
 		AucuneRelease: func(err error) bool {
 			return errors.Is(err, application.ErrNoRelease)

@@ -18,6 +18,13 @@ CHANGELOGS = {
     "nanokvm-go": ROOT / "debhelper/packages/nanokvm-go/debian/changelog",
     "kvmcomm": ROOT / "debhelper/packages/kvmcomm/debian/changelog",
 }
+# Les trois endroits qui affichent la version de Rigel (page web, écran,
+# serveur) : réglés eux aussi, sinon la release 0.3.1 se dirait 0.3.0.
+CONSTANTES = {
+    ROOT / "web/src/lib/rigel-version.ts": re.compile(r"(RIGEL_VERSION = ')[0-9.]+(')"),
+    ROOT / "rigel/src/pages.hpp": re.compile(r'(VERSION_RIGEL = ")[0-9.]+(")'),
+    ROOT / "server/service/rigel/maj.go": re.compile(r'(const VersionRigel = ")[0-9.]+(")'),
+}
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 
@@ -36,6 +43,14 @@ def main() -> int:
             f" -- emmgr23 <emmgr23@users.noreply.github.com>  {date}\n\n"
         )
         path.write_text(entree + ancien, encoding="utf-8")
+        print(f"{path.relative_to(ROOT)} : {version}")
+    for path, motif in CONSTANTES.items():
+        texte = path.read_text(encoding="utf-8")
+        neuf, n = motif.subn(lambda m: m.group(1) + version + m.group(2), texte)
+        if n != 1:
+            print(f"{path.relative_to(ROOT)} : constante introuvable", file=sys.stderr)
+            return 1
+        path.write_text(neuf, encoding="utf-8")
         print(f"{path.relative_to(ROOT)} : {version}")
     return 0
 

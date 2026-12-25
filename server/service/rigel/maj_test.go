@@ -1,6 +1,7 @@
 package rigel
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -100,5 +101,40 @@ func TestVerifierMajSansRelease(t *testing.T) {
 	v.Derniere = func() (string, int64, error) { return "", 0, errors.New("pas de réseau") }
 	if attente := v.Verifier(); attente != reessaiVerifMaj || niveaux[len(niveaux)-1] != "warn" {
 		t.Fatalf("panne : attente %v, niveaux %v", attente, niveaux)
+	}
+}
+
+// 25/12 : build de test (paquet 0.2.7) fait après la release 0.3.0.
+func TestVersionAComparer(t *testing.T) {
+	if v := VersionAComparer("0.2.7"); v != VersionRigel {
+		t.Fatalf("0.2.7 -> %q", v)
+	}
+	if v := VersionAComparer("9.0.0"); v != "9.0.0" {
+		t.Fatalf("9.0.0 -> %q", v)
+	}
+	if v := VersionAComparer(VersionRigel); v != VersionRigel {
+		t.Fatalf("%s -> %q", VersionRigel, v)
+	}
+}
+
+// 25/12 : l'annonce faite avant une installation disparaît dès le démarrage
+// si la version installée a changé ; elle reste si rien n'a changé.
+func TestLancerEffaceAnnoncePerimee(t *testing.T) {
+	d := t.TempDir()
+	aF, aD, aE := FichierMaj, DemandeMaj, EtatMaj
+	FichierMaj, DemandeMaj, EtatMaj = filepath.Join(d, "maj"), filepath.Join(d, "dem"), filepath.Join(d, "etat")
+	t.Cleanup(func() { FichierMaj, DemandeMaj, EtatMaj = aF, aD, aE })
+	for _, c := range []struct {
+		courante string
+		reste    bool
+	}{{"0.3.0", false}, {"0.2.7", true}} {
+		_ = os.WriteFile(FichierMaj, []byte("0.2.7\t0.3.0\t34282480\n"), 0o644)
+		ctx, fin := context.WithCancel(context.Background())
+		fin()
+		(&VeilleMaj{Courante: func() string { return c.courante }}).Lancer(ctx)
+		_, err := os.Stat(FichierMaj)
+		if (err == nil) != c.reste {
+			t.Fatalf("installée %s : annonce gardée = %v", c.courante, err == nil)
+		}
 	}
 }

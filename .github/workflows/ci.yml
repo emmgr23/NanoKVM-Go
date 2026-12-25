@@ -127,6 +127,13 @@ jobs:
           key: web-pnpm-11.3.0-${{ hashFiles('web/pnpm-lock.yaml') }}
       - run: ci/scripts/run_with_retry.sh --label apt-update -- apt-get update
       - run: ci/scripts/run_with_retry.sh --label apt-install-python3 -- apt-get install --yes --no-install-recommends python3
+      # Rigel (25/12) : la page web est construite ici ; sans ce pas, la
+      # release 0.3.1 aurait affiché « 0.3.0 » dans À propos.
+      - name: Rigel release version
+        if: inputs.version != ''
+        env:
+          RIGEL_VERSION: ${{ inputs.version }}
+        run: python3 ci/scripts/rigel_set_version.py "$RIGEL_VERSION"
       - run: ci/scripts/run_with_retry.sh --label npm-install-pnpm -- npm install --global "pnpm@${PNPM_VERSION}"
       - run: pnpm config set store-dir "${PNPM_STORE_DIR}"
       - working-directory: web
