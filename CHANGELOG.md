@@ -3,6 +3,21 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.1 - 2026-12-25
+
+- When a system service crashes on a signal, the page cache is dropped before
+  it restarts. On the developer's KVM the time service crashed at every
+  restart because a library page read into memory was wrong while the file on
+  the disk was right; the clock stayed on a wrong date.
+- The restart alert gives the real reason when Orion's start-up script stops
+  and restarts the KVM, instead of an older kernel panic.
+- The settings backup keeps the USB network setting (backup version 4). When
+  the USB network is off, the log and the diagnostic say so.
+- A test build made after a release no longer announces that release as an
+  update, and an old update notice is cleared as soon as the server starts.
+- Sipeed's Tailscale pairing client returns the cancellation when a request is
+  cancelled while its answer is read.
+
 ## Rigel 0.3.0 - 2026-12-25
 
 First public release of Rigel, built on NanoKVM-Go 0.2.7. Not made or
