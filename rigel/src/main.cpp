@@ -913,6 +913,23 @@ void test_navigation(const std::string &dossier)
 	verifier(app_ecran() == Ecran::ORDINATEUR, "carte de l'ordinateur : page Ordinateur");
 	toucher(30, 18);
 	verifier(app_ecran() == Ecran::ACCUEIL, "Ordinateur : la flèche revient à l'accueil");
+	// Zones du haut (25/12) : le doigt tombe 10 à 30 px sous ce qu'il vise
+	// (journal d'Emm : appuis à y 29 à 58 pour une pastille dessinée de 6 à 28).
+	toucher(135, 80);
+	toucher(30, 46);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Ordinateur : retour touché à y 46, sous le rond");
+	maj_disponible("0.3.2");
+	maj_annoncee();
+	toucher(135, 80);
+	toucher(30, 18); // l'accueil se reconstruit avec la pastille
+	toucher(80, 55);
+	verifier(app_ecran() == Ecran::MAJ, "pastille Mise à jour touchée à y 55, sur le haut de la carte : Mises à jour");
+	toucher(30, 46);
+	verifier(app_ecran() == Ecran::ACCUEIL, "Mises à jour : retour touché à y 46");
+	toucher(200, 80);
+	verifier(app_ecran() == Ecran::ORDINATEUR, "carte Ordinateur, sous les zones du haut : page Ordinateur");
+	maj_disponible("");
+	toucher(30, 18);
 	// 23/12 : un glissement lent depuis la carte Ordinateur (90 px en 900 ms,
 	// trop lent pour un geste LVGL) l'ouvrait. Il doit changer de page.
 	g_doigt = { 200, 80, true };

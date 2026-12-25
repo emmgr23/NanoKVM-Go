@@ -431,6 +431,55 @@ lv_obj_t *zone(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, int32_t 
 	return cible(z, a, argument);
 }
 
+// Zones du haut de l'écran (25/12, Emm : « je me manque, il appuie
+// derrière »). Journal du 25/12 en portrait : 8 appuis visant la pastille
+// Mise à jour (dessinée de y 6 à 28) sont tombés à y 29, 30, 34, 35, 40,
+// 46, 51 et 58 ; 6 sur 8 ont ouvert la carte Ordinateur, qui commence à
+// y 34. Le doigt touche donc 10 à 30 px sous ce qu'il vise. Ces zones
+// descendent sous le dessin et passent AU-DESSUS du contenu au chargement
+// de la page : en haut de l'écran, c'est le bouton du haut qui gagne.
+constexpr int32_t H_HAUT = 60;   // couvre les 8 appuis mesurés (le plus bas à 58)
+constexpr int32_t H_ENTETE = 52; // retour : 14 px sous le contenu (38), comme la barre d'état
+
+void haut_devant(lv_event_t *e)
+{
+	lv_obj_t *z = static_cast<lv_obj_t *>(lv_event_get_user_data(e));
+	lv_obj_move_foreground(z);
+	// Un calque (notification) reste au-dessus de tout.
+	lv_obj_t *s = lv_obj_get_parent(z);
+	for (uint32_t i = 0, n = lv_obj_get_child_count(s); i < n; ++i) {
+		lv_obj_t *c = lv_obj_get_child(s, static_cast<int32_t>(i));
+		if (lv_obj_has_flag(c, EST_CALQUE)) {
+			lv_obj_move_foreground(c);
+			--i;
+			--n;
+		}
+	}
+}
+
+// La zone, devant, ne se colore pas : elle passe l'appui au dessin qu'elle sert.
+void haut_appui(lv_event_t *e)
+{
+	lv_obj_t *v = static_cast<lv_obj_t *>(lv_event_get_user_data(e));
+	if (lv_event_get_code(e) == LV_EVENT_PRESSED)
+		lv_obj_add_state(v, LV_STATE_PRESSED);
+	else
+		lv_obj_remove_state(v, LV_STATE_PRESSED);
+}
+
+lv_obj_t *zone_haute(lv_obj_t *s, int32_t x, int32_t w, int32_t h, Action a, lv_obj_t *visuel)
+{
+	lv_obj_t *z = zone(s, x, 0, w, h, 0, a);
+	lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, LV_STATE_PRESSED);
+	if (visuel) {
+		lv_obj_set_style_bg_opa(visuel, LV_OPA_60, LV_STATE_PRESSED);
+		for (lv_event_code_t c : { LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST })
+			lv_obj_add_event_cb(z, haut_appui, c, visuel);
+	}
+	lv_obj_add_event_cb(s, haut_devant, LV_EVENT_SCREEN_LOAD_START, z);
+	return z;
+}
+
 lv_obj_t *texte_(lv_obj_t *p, const char *t, const lv_font_t *f, lv_color_t c, int32_t x, int32_t y)
 {
 	lv_obj_t *l = lv_label_create(p);
@@ -488,9 +537,14 @@ void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
 		lv_obj_t *r = boite(s, x_menu, 2 + Y_ETAT, 28, 28, surface2(), LV_RADIUS_CIRCLE);
 		lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
 		icone(r, &ic_grid_s, texte(), 7, 7);
-		// Cible de 36 x 32 autour du rond, sans toucher la première carte (y 34).
-		zone(s, x_menu - 4, 0, 36, 32, RAYON_PETIT, Action::OUVRIR_REGLAGES);
+		// 40 px de large (le rond plus 6 px de chaque côté), H_HAUT de haut.
+		zone_haute(s, x_menu - 6, 40, H_HAUT, Action::OUVRIR_REGLAGES, r);
 	}
+	// L'icône d'appareil ouvre la page Appareils (30/11) : du bord de l'icône
+	// moins 13 px jusqu'au bord de l'écran. 46 px de haut seulement : le
+	// chevron de la carte Ordinateur est dessiné dessous, de y 50 à 62.
+	const int32_t x_appareil = W - MARGE_ETAT - 14 - 13;
+	zone_haute(s, x_appareil, W - x_appareil, 46, Action::OUVRIR_APPAREILS, nullptr);
 	if (!g_maj.empty()) {
 		const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = (bouton_menu ? x_menu : W - MARGE_ETAT - 14 - 44) - 8;
 		const char *mot = tr(T::MAJ_COURT);
@@ -501,13 +555,13 @@ void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
 		icone(p, &ic_download_s, sur_accent(), 8, 5);
 		if (avec_mot)
 			texte_(p, mot, F_600_13(), sur_accent(), 8 + 12 + 5, 2);
-		// Cible de 32 px de haut, la pastille plus 4 px de chaque côté.
-		zone(s, x0 - 4, 0, lp + 8, 32, RAYON_PETIT, Action::OUVRIR_MAJ);
+		// Toute la place libre : de 2 px après l'heure jusqu'à la zone voisine
+		// (menu ou appareil). En portrait : 60 px de large au lieu de 36.
+		const char *h = heure_texte();
+		const int32_t xa = MARGE_ETAT + lv_text_get_width(h, lv_strlen(h), F_600_13(), 0) + 2;
+		const int32_t xb = bouton_menu ? x_menu - 6 : W - MARGE_ETAT - 14 - 13;
+		zone_haute(s, xa, xb - xa, H_HAUT, Action::OUVRIR_MAJ, p);
 	}
-	// L'icône d'appareil ouvre la page Appareils (demande d'Emm le 30/11) :
-	// zone de 40 x 32 autour d'elle, la cible minimale au doigt, sans
-	// déborder sur la première carte (y 34).
-	zone(s, W - MARGE_ETAT - 14 - 13, 0, 40, 32, RAYON_PETIT, Action::OUVRIR_APPAREILS);
 }
 
 // Points de pagination : la page active est une pilule de 14 px, les autres
@@ -1485,10 +1539,11 @@ lv_obj_t *page_wifi_mdp()
 		a.ssid = "Maison-5G";
 		a.texte = "maison202";
 	}
-	// Retour : le même rond de 30 px que les en-têtes, zone de 40 x 40.
-	zone(s, 0, 0, 40, 40, RAYON_PETIT, Action::RETOUR);
+	// Retour : le même rond de 30 px que les en-têtes ; zone jusqu'au champ
+	// (x 44) et jusqu'à H_ENTETE, le clavier ne commence qu'à y 62.
 	lv_obj_t *rond = boite(s, X_RETOUR, 5, 30, 30, surface2(), LV_RADIUS_CIRCLE);
 	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	zone_haute(s, 0, 44, H_ENTETE, Action::RETOUR, rond);
 	icone(rond, &ic_back, texte(), 6, 6);
 
 	// Champ : de 44 px au bord droit moins la marge, 34 px de haut.
@@ -1719,11 +1774,11 @@ void en_tete(lv_obj_t *s, const char *titre)
 	// marge autour du dessin couvre cet écart.
 	const int32_t lt = lv_text_get_width(titre, lv_strlen(titre), F_600_18(), 0);
 	const int32_t x_titre = X_RETOUR + 36;
-	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 40, RAYON_PETIT, Action::RETOUR);
 	// Rond en x X_RETOUR, y 5 : loin de la courbe du coin, et son bas (35)
 	// reste au-dessus du contenu (38).
 	lv_obj_t *rond = boite(s, X_RETOUR, 5, 30, 30, surface2(), LV_RADIUS_CIRCLE);
 	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	zone_haute(s, 0, LV_MIN(W, x_titre + lt + 12), H_ENTETE, Action::RETOUR, rond);
 	icone(rond, &ic_back, texte(), 6, 6);
 	borner(texte_(s, titre, F_600_18(), theme::titre(), x_titre, 8), W - x_titre - MARGE);
 }
@@ -2372,10 +2427,11 @@ lv_obj_t *page_ecran()
 	// 12 px après le titre, sur 32 px (la zone qui défile commence à 32).
 	const int32_t lt = lv_text_get_width(tr(T::ECRAN_TITRE), lv_strlen(tr(T::ECRAN_TITRE)), F_600_15(), 0);
 	const int32_t x_titre = X_RETOUR + 34;
-	zone(s, 0, 0, LV_MIN(W, x_titre + lt + 12), 32, RAYON_PETIT, Action::RETOUR);
 	// Rond en x X_RETOUR, y 3 : bas à 31, avant la zone qui défile (32).
 	lv_obj_t *rond = boite(s, X_RETOUR, 3, 28, 28, surface2(), LV_RADIUS_CIRCLE);
 	lv_obj_remove_flag(rond, LV_OBJ_FLAG_CLICKABLE);
+	// 46 px : 14 px sous le contenu (32), le même débord que les autres en-têtes.
+	zone_haute(s, 0, LV_MIN(W, x_titre + lt + 12), 46, Action::RETOUR, rond);
 	icone(rond, &ic_back, texte(), 5, 5);
 	texte_(s, tr(T::ECRAN_TITRE), F_600_15(), texte(), x_titre, 7);
 
