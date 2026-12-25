@@ -3,7 +3,7 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
-## Rigel 0.3.0 - unreleased
+## Rigel 0.3.0 - 2026-12-25
 
 First public release of Rigel, built on NanoKVM-Go 0.2.7. Not made or
 supported by Sipeed. Full list and status of each feature: [README](README.md).
