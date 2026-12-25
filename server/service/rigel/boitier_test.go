@@ -69,6 +69,8 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	DossierBoot, FichierBarre = d, f("toolbar.json")
 	// Version 3 (11/12) : barre d'outils et nombre de lecteurs en plus.
 	os.WriteFile(f("rigel.luns"), []byte("2\n"), 0o644)
+	// Version 4 (25/12) : le réseau USB.
+	os.WriteFile(f("usb.ncm"), nil, 0o644)
 	_ = (&Barre{}).Ecrire(ReglageBarre{Epingles: []string{"keyboard", "image"}})
 	os.WriteFile(FichierReglagesEcran, []byte("langue=fr\ntheme=2\npin=secret\n"), 0o600)
 	os.WriteFile(FichierConfigMac, []byte(`{"user":"emm","host_key":"SHA256:abc"}`), 0o600)
@@ -78,11 +80,12 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	if s.Ecran["pin"] != "" || s.Ecran["theme"] != "2" || s.UserMac != "emm" || len(s.Macros) != 1 || s.Confiance != "approuve" {
 		t.Fatalf("%+v", s)
 	}
-	if s.Version != 3 || s.Lecteurs != 2 || len(s.Barre) != 2 {
-		t.Fatalf("version 3 : %+v", s)
+	if s.Version != 4 || s.Lecteurs != 2 || len(s.Barre) != 2 || !s.ReseauUSB {
+		t.Fatalf("version 4 : %+v", s)
 	}
 	os.Remove(FichierMacros)
 	os.Remove(f("rigel.luns"))
+	os.Remove(f("usb.ncm"))
 	_ = (&Barre{}).Ecrire(ReglageBarre{Epingles: []string{}})
 	s.Ecran["theme"] = "3"
 	faits, err := Restaurer(s)
@@ -104,6 +107,18 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	}
 	if r := (&Barre{}).Lire(); len(r.Epingles) != 2 || r.Epingles[1] != "image" {
 		t.Fatalf("barre : %v", r.Epingles)
+	}
+	if _, err := os.Stat(f("usb.ncm")); err != nil {
+		t.Fatal("réseau USB pas restauré")
+	}
+	// Une sauvegarde de version 3 ne touche pas au réseau USB.
+	v3 := s
+	v3.Version, v3.ReseauUSB = 3, false
+	if _, err := Restaurer(v3); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(f("usb.ncm")); err != nil {
+		t.Fatal("réseau USB effacé par une sauvegarde de version 3")
 	}
 	s.Ecran["theme"] = "9"
 	if _, err := Restaurer(s); err == nil {

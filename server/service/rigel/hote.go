@@ -367,6 +367,12 @@ func Sonder() (Hote, string) {
 		}
 	}
 	if h.IP == "" {
+		// Réseau USB coupé dans les réglages : la fonction ncm n'existe pas
+		// dans le gadget, aucun ordinateur ne peut être vu (25/12 : coupé
+		// depuis la réinitialisation du 22/12, rien ne le disait).
+		if _, err := os.Stat(FichierIfnameNCM); err != nil {
+			return h, strings.Join(append(notes, "USB network is off (Settings, USB, virtual network card)"), ", ")
+		}
 		// État du lien (03/12) : distingue « l'appareil n'a pas ouvert le
 		// réseau USB » (operstate down) de « ouvert mais sans adresse ».
 		etat := "?"
@@ -406,9 +412,9 @@ func SurveillerHote(ctx context.Context, journal string) {
 			_ = ecrireCertificat(FichierHote, []byte(ligne), 0o644)
 			msg := fmt.Sprintf("usb host: ip %q, dhcp name %q, bonjour name %q, model %q (%s)",
 				h.IP, h.NomDHCP, h.NomBonjour, h.Modele, notes)
-			NoterJournal(journal, "hote", "info", msg)
-			// Aussi dans le Live (03/12) : la ligne manquait au journal copié
-			// quand l'iPad restait « HDMI ».
+			// Par l'activité seulement (Live et fichier du jour) : avec
+			// NoterJournal en plus, chaque ligne était écrite deux fois dans
+			// le fichier (journal du 25/12, lignes 1 et 2, même milliseconde).
 			DefaultActivite.Noter("hote", "info", msg)
 		}
 		// Sans adresse, ou adresse sans nom ni modèle : on resonde vite.

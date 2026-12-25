@@ -231,9 +231,28 @@ func (o *Orion) Poser() error {
 // relance lui même s'il le trouve arrêté 2 min après le démarrage.
 var (
 	FichierChronyOrion = "/etc/systemd/system/chrony.service.d/orion.conf"
-	confChrony         = []byte("[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=on-failure\nRestartSec=10\n")
-	serviceActif       = func(nom string) bool { return exec.Command("systemctl", "is-active", "--quiet", nom).Run() == nil }
-	relancerService    = func(nom string) error { return exec.Command("systemctl", "restart", nom).Run() }
+	confChrony         = []byte("[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=on-failure\nRestartSec=10\n" + ligneCache)
+	// Plantage par un signal : on vide le cache des fichiers avant la relance.
+	// Mesuré le 25/12 sur le boîtier d'Emm : chronyd tombait en SIGSEGV à
+	// chaque relance, toutes les 10 s, l'horloge restait au 13 avril.
+	// libgnutls avait 81 octets faux dans une page en mémoire et juste sur le
+	// disque (empreinte de référence retrouvée après drop_caches) ; une fois
+	// le cache vidé, chronyd a démarré. Sans ça, la relance relit la même
+	// page fausse. « + » : hors du bac à sable du service (chrony a
+	// ProtectKernelTunables, /proc/sys en lecture seule). « $$ » : le $
+	// passe au shell au lieu d'être lu par systemd. Essayé sur le boîtier
+	// avec kill -SEGV : cache 88 224 kB puis 78 296 kB, chrony relancé.
+	ligneCache = "ExecStopPost=+/bin/sh -c \"case $$SERVICE_RESULT in signal|core-dump) sync; echo 1 > /proc/sys/vm/drop_caches; logger -t orion-cache \\\"$$SERVICE_RESULT: page cache dropped before restart\\\";; esac\"\n"
+	// Les autres services dont dépend l'accès au boîtier : même règle, sans
+	// toucher à leur façon de redémarrer.
+	FichiersCacheOrion = []string{
+		"/etc/systemd/system/tailscaled.service.d/orion-cache.conf",
+		"/etc/systemd/system/kvmcomm.service.d/orion-cache.conf",
+		"/etc/systemd/system/nanokvm-go.service.d/orion-cache.conf",
+	}
+	confCache       = []byte("[Service]\n" + ligneCache)
+	serviceActif    = func(nom string) bool { return exec.Command("systemctl", "is-active", "--quiet", nom).Run() == nil }
+	relancerService = func(nom string) error { return exec.Command("systemctl", "restart", nom).Run() }
 )
 
 func (o *Orion) poserHorloge() {
@@ -245,6 +264,22 @@ func (o *Orion) poserHorloge() {
 			_ = rechargerSystemd()
 			o.noter("info", "orion: chrony restarted by systemd if it stops")
 		}
+	}
+	n := 0
+	for _, f := range FichiersCacheOrion {
+		if b, err := os.ReadFile(f); err == nil && bytes.Equal(b, confCache) {
+			continue
+		}
+		_ = os.MkdirAll(filepath.Dir(f), 0o755)
+		if err := ecrireVerifie(f, confCache, 0o644); err != nil {
+			o.noter("warn", "orion: "+f+" not installed: "+err.Error())
+			continue
+		}
+		n++
+	}
+	if n > 0 {
+		_ = rechargerSystemd()
+		o.noter("info", "orion: page cache dropped when a service crashes, before it restarts")
 	}
 	if serviceActif("chrony") {
 		return
@@ -339,7 +374,13 @@ func (o *Orion) Retirer() error {
 	}
 	o.retirerNiveauNoyau()
 	o.retirerMasques()
-	if os.Remove(FichierChronyOrion) == nil {
+	recharger := os.Remove(FichierChronyOrion) == nil
+	for _, f := range FichiersCacheOrion {
+		if os.Remove(f) == nil {
+			recharger = true
+		}
+	}
+	if recharger {
 		_ = rechargerSystemd()
 	}
 	_ = os.MkdirAll(filepath.Dir(FichierOrionRetire), 0o755)

@@ -18,6 +18,8 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 	ancMasques, ancRecharger := masquesOrion, rechargerSystemd
 	ancChrony, ancActif, ancRelanceSvc := FichierChronyOrion, serviceActif, relancerService
 	FichierChronyOrion = filepath.Join(d, "etc/systemd/chrony.service.d/orion.conf")
+	ancCache := FichiersCacheOrion
+	FichiersCacheOrion = []string{filepath.Join(d, "etc/systemd/tailscaled.service.d/orion-cache.conf"), filepath.Join(d, "etc/systemd/kvmcomm.service.d/orion-cache.conf")}
 	serviceActif = func(string) bool { return true }
 	relancerService = func(string) error { return nil }
 	masquesOrion = []string{filepath.Join(d, "etc/systemd/e2scrub_all.timer"), filepath.Join(d, "etc/modules-load.d/20-zram-generator.conf")}
@@ -46,6 +48,7 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 		relancerSystemd = ancRelance
 		masquesOrion, rechargerSystemd = ancMasques, ancRecharger
 		FichierChronyOrion, serviceActif, relancerService = ancChrony, ancActif, ancRelanceSvc
+		FichiersCacheOrion = ancCache
 	}, &relances
 }
 
@@ -178,6 +181,11 @@ func TestOrionPoseDepuisSipeedPuisRetrait(t *testing.T) {
 	if _, err := os.Stat(FichierChienGardeOrion); err == nil {
 		t.Fatal("réglage gardé après retrait")
 	}
+	for _, f := range append([]string{FichierChronyOrion}, FichiersCacheOrion...) {
+		if _, err := os.Stat(f); err == nil {
+			t.Fatalf("%s gardé après retrait", f)
+		}
+	}
 	if e := LireEtatOrion(); !e.Retire || e.Version != "none" {
 		t.Fatalf("après retrait %+v", e)
 	}
@@ -275,13 +283,32 @@ func TestOrionDiagnostic(t *testing.T) {
 	if len(l) != 2 || !strings.Contains(l[0].Message, "Attempted to kill init") || !strings.Contains(l[0].Message, "power cut") {
 		t.Fatalf("alerte %+v", l)
 	}
+	// 25/12 : le vieux dmesg-ramoops du 20/12 est déjà signalé ; la console
+	// neuve dit que le script de démarrage s'est arrêté. L'alerte doit donner
+	// cette raison-là, sans « coupure de courant » (le journal ext4 est repris
+	// parce que le script a redémarré le boîtier système monté).
+	console := "[    1.409991] orion-init: /sbin/init not runnable on /dev/mmcblk1p2 (attempt 1)\n[    8.976798] orion-init: stopped: /sbin/init still not runnable after e2fsck, restarting in 3 s\n"
+	_ = os.WriteFile(filepath.Join(DossierPstore, "1797", "console-ramoops-0"), []byte(console), 0o644)
+	e = (&Orion{}).DiagnostiquerDemarrage(al)
+	if e.Nouveaux != 1 || e.Cause != "start-up script stop (/sbin/init still not runnable after e2fsck), restarted by Orion" {
+		t.Fatalf("25/12 : %d nouveaux, cause %q", e.Nouveaux, e.Cause)
+	}
+	l = al.Lister()
+	if !strings.Contains(l[0].Message, "start-up script stop") || strings.Contains(l[0].Message, "power cut") {
+		t.Fatalf("alerte du 25/12 %+v", l[0])
+	}
 }
 
 func TestAnalyserPlantage(t *testing.T) {
 	if c := analyserPlantage("[ 2.3] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00\n"); !strings.HasPrefix(c, "kernel panic: Attempted to kill init!") || !strings.Contains(c, "could not start the system") {
 		t.Fatalf("%q", c)
 	}
-	if c := analyserPlantage("[0.5] orion-init: start\n[10.6] orion-init: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s\n"); c != "start-up stopped, last step: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s" {
+	if c := analyserPlantage("[0.5] orion-init: start\n[10.6] orion-init: stopped: /dev/mmcblk1p2 did not appear within 10 s, restarting in 3 s\n"); c != "start-up script stop (/dev/mmcblk1p2 did not appear within 10 s), restarted by Orion" {
+		t.Fatalf("%q", c)
+	}
+	// Console gardée du 25/12 sur le boîtier d'Emm, telle quelle.
+	reel := "[    0.569687] orion-init: start\n[    0.686254] orion-init: /dev/mmcblk1p2 present\n[    1.409991] orion-init: /sbin/init not runnable on /dev/mmcblk1p2 (attempt 1)\n[    4.506965] orion-init: e2fsck -fy exit 0\n[    5.191706] orion-init: /sbin/init not runnable on /dev/mmcblk1p2 (attempt 2)\n[    8.277793] orion-init: e2fsck -fy exit 0\n[    8.969430] orion-init: /sbin/init not runnable on /dev/mmcblk1p2 (attempt 3)\n[    8.976798] orion-init: stopped: /sbin/init still not runnable after e2fsck, restarting in 3 s\n[   12.007484] reboot: Restarting system\n"
+	if c := analyserPlantage(reel); c != "start-up script stop (/sbin/init still not runnable after e2fsck), restarted by Orion" {
 		t.Fatalf("%q", c)
 	}
 	// Gardien du démarrage (24/12) : texte de console-ramoops après sa relance.
@@ -498,6 +525,14 @@ func TestOrionHorloge(t *testing.T) {
 	o.poserHorloge()
 	if b, _ := os.ReadFile(FichierChronyOrion); !bytes.Equal(b, confChrony) {
 		t.Fatalf("drop-in %q", b)
+	}
+	// 25/12 : chaque service garde le vidage du cache après un plantage par
+	// signal ; le $ doublé pour systemd, « + » pour sortir du bac à sable.
+	for _, f := range append([]string{FichierChronyOrion}, FichiersCacheOrion...) {
+		b, _ := os.ReadFile(f)
+		if !bytes.Contains(b, []byte("ExecStopPost=+/bin/sh -c \"case $$SERVICE_RESULT in signal|core-dump)")) || !bytes.Contains(b, []byte("drop_caches")) {
+			t.Fatalf("%s : %q", f, b)
+		}
 	}
 	if len(relances) != 1 || relances[0] != "chrony" {
 		t.Fatalf("restarts %v", relances)

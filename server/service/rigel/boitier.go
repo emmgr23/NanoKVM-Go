@@ -160,6 +160,9 @@ func verifOrdinateur() Verification {
 		c = append(c, "")
 	}
 	if c[0] == "" {
+		if _, err := os.Stat(FichierIfnameNCM); err != nil {
+			return Verification{"Computer", false, "USB network is off: Settings, USB, virtual network card"}
+		}
 		return Verification{"Computer", false, "none on the USB network"}
 	}
 	nom := c[4]
@@ -274,7 +277,13 @@ func EtatBoitier() map[string]any {
 // jeton, de clé ni de certificat.
 // Version 3 (11/12) : boutons de la barre d'outils et nombre de lecteurs
 // en plus (les images elles mêmes restent dans /data, pas dans ce fichier).
-const versionSauvegarde = 3
+// 4 (25/12) : le réseau USB. Emm avait réinitialisé son boîtier le 22/12 ;
+// sa sauvegarde ne gardait pas ce réglage, l'écran n'a plus jamais montré
+// « MacBook Pro » (dernier nom vu le 19/12 à 15:41).
+const versionSauvegarde = 4
+
+// Le réseau USB (fonction ncm du gadget), drapeau de Sipeed lu par usbdev.sh.
+func fichierReseauUSB() string { return filepath.Join(DossierBoot, "usb.ncm") }
 
 var (
 	clesEcran = map[string]*regexp.Regexp{
@@ -300,6 +309,7 @@ type Sauvegarde struct {
 	Taches    []Tache           `json:"tasks"`
 	Barre     []string          `json:"toolbar,omitempty"`
 	Lecteurs  int               `json:"extra_drives,omitempty"`
+	ReseauUSB bool              `json:"usb_network,omitempty"`
 }
 
 func lireCleValeur(chemin string) map[string]string {
@@ -352,6 +362,8 @@ func Exporter() Sauvegarde {
 	if n, err := strconv.Atoi(lireFichierTexte(filepath.Join(DossierBoot, "rigel.luns"))); err == nil && n > 0 && n <= MaxLecteurs {
 		s.Lecteurs = n
 	}
+	_, err := os.Stat(fichierReseauUSB())
+	s.ReseauUSB = err == nil
 	return s
 }
 
@@ -473,6 +485,13 @@ func Restaurer(s Sauvegarde) ([]string, error) {
 			return faits, err
 		}
 		faits = append(faits, "extra_drives")
+	}
+	if s.Version >= 4 {
+		// Comme les lecteurs : pris en compte au prochain démarrage de l'USB.
+		if err := ecrireOuEffacer(fichierReseauUSB(), s.ReseauUSB, ""); err != nil {
+			return faits, err
+		}
+		faits = append(faits, "usb_network")
 	}
 	DefaultActivite.Noter("sauvegarde", "info", "settings restored: "+strings.Join(faits, ", "))
 	return faits, nil

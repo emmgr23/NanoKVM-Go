@@ -97,6 +97,13 @@ func analyserPlantage(texte string) string {
 	if strings.Contains(cause, "Attempted to kill init") {
 		cause += " (the start-up script could not start the system)"
 	}
+	// Le script de démarrage d'Orion s'est arrêté lui même (« stopped: … »)
+	// et a redémarré le boîtier : c'est la cause, pas une étape parmi
+	// d'autres. Vu le 25/12 : /sbin/init illisible 3 fois de suite.
+	if strings.HasPrefix(etape, "stopped: ") && cause == "" {
+		raison := strings.TrimSuffix(strings.TrimPrefix(etape, "stopped: "), ", restarting in 3 s")
+		return "start-up script stop (" + raison + "), restarted by Orion"
+	}
 	if etape != "" {
 		if cause == "" {
 			cause = "start-up stopped"
@@ -278,19 +285,34 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 		}
 	}
 	var empreintes []string
+	// La cause vient d'abord des fichiers nouveaux : le 25/12, un vieux
+	// dmesg-ramoops du 20/12 (panique « Attempted to kill init ») passait
+	// devant la console du redémarrage du jour, et l'alerte donnait la
+	// mauvaise raison. Parmi des fichiers de même âge, dmesg-ramoops (tout le
+	// tampon à la panique) passe devant console-ramoops (la console).
+	causeNeuve, causeVieille := "", ""
 	for _, p := range e.Plantages {
 		em := empreintePlantage(p)
 		empreintes = append(empreintes, em)
-		if !vus[em] {
+		neuf := !vus[em]
+		if neuf {
 			e.Nouveaux++
 		}
-		// La cause : celle du fichier de messages le plus complet (dmesg-
-		// ramoops garde tout le tampon à la panique, console-ramoops la console).
 		if d, err := os.ReadFile(p); err == nil {
-			if c := analyserPlantage(string(d)); c != "" && (e.Cause == "" || strings.Contains(p, "dmesg")) {
-				e.Cause = c
+			c := analyserPlantage(string(d))
+			if c == "" {
+				continue
+			}
+			if neuf && (causeNeuve == "" || strings.Contains(p, "dmesg")) {
+				causeNeuve = c
+			} else if !neuf && (causeVieille == "" || strings.Contains(p, "dmesg")) {
+				causeVieille = c
 			}
 		}
+	}
+	e.Cause = causeNeuve
+	if e.Cause == "" {
+		e.Cause = causeVieille
 	}
 	if b, err := json.Marshal(empreintes); err == nil {
 		_ = os.MkdirAll(filepath.Dir(FichierPlantagesVus), 0o755)
@@ -322,7 +344,9 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 		if e.Nouveaux > 0 && e.Cause != "" {
 			msg = "The KVM restarted by itself after a " + e.Cause
 		}
-		if e.Coupure {
+		// Un arrêt du script de démarrage redémarre le boîtier système
+		// monté : le journal ext4 est repris ensuite sans coupure de courant.
+		if e.Coupure && !strings.HasPrefix(e.Cause, "start-up script stop") {
 			msg += ", after a power cut"
 		}
 		a.Lever("redemarrage", "warn", msg+" (About, Orion base)", e.AbortBrut, "orion")

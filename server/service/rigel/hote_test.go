@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -237,5 +238,20 @@ func TestLireCompanionLink(t *testing.T) {
 	q := requeteDeviceInfo(1)
 	if binary.BigEndian.Uint16(q[4:]) != 2 || !bytes.Contains(q, []byte("_companion-link")) {
 		t.Fatal("question _companion-link absente")
+	}
+}
+
+// 25/12 : réseau USB coupé dans les réglages (pas de fonction ncm dans le
+// gadget) ; la note le dit au lieu de « no host on usb0 (link ?) ».
+func TestSonderReseauCoupe(t *testing.T) {
+	d := t.TempDir()
+	ancienBaux, ancienIf, ancienARP := ModeleBaux, FichierIfnameNCM, FichierARP
+	defer func() { ModeleBaux, FichierIfnameNCM, FichierARP = ancienBaux, ancienIf, ancienARP }()
+	ModeleBaux = filepath.Join(d, "baux.%s")
+	FichierIfnameNCM = filepath.Join(d, "absent")
+	FichierARP = filepath.Join(d, "arp")
+	h, notes := Sonder()
+	if h.IP != "" || !strings.Contains(notes, "USB network is off") {
+		t.Fatalf("%+v, %q", h, notes)
 	}
 }
