@@ -550,6 +550,13 @@ func (client *httpSipeedPairingClient) doWithStatus(
 	defer func() { _ = response.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(response.Body, sipeedPairingMaxResponseSize+1))
+	// Annulé pendant la lecture de la réponse : on rend l'annulation, pas
+	// « réponse invalide ». Test TestSipeedPendingHonorsContextCancellation
+	// tombé sur GitHub le 25/12 (build 73) puis passé à la relance : selon
+	// l'ordre d'arrivée, la coupure atteignait la lecture du corps.
+	if ctx != nil && ctx.Err() != nil {
+		return response.StatusCode, ctx.Err()
+	}
 	if err != nil || len(body) > sipeedPairingMaxResponseSize {
 		return response.StatusCode, errors.New("invalid pairing service response")
 	}
