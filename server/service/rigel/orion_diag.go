@@ -313,7 +313,7 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 	// devant la console du redémarrage du jour, et l'alerte donnait la
 	// mauvaise raison. Parmi des fichiers de même âge, dmesg-ramoops (tout le
 	// tampon à la panique) passe devant console-ramoops (la console).
-	causeNeuve, causeVieille := "", ""
+	causeNeuve := ""
 	for _, p := range e.Plantages {
 		em := empreintePlantage(p)
 		empreintes = append(empreintes, em)
@@ -321,22 +321,20 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 		if neuf {
 			e.Nouveaux++
 		}
+		if !neuf {
+			continue
+		}
 		if d, err := os.ReadFile(p); err == nil {
-			c := analyserPlantage(string(d))
-			if c == "" {
-				continue
-			}
-			if neuf && (causeNeuve == "" || strings.Contains(p, "dmesg")) {
+			if c := analyserPlantage(string(d)); c != "" && (causeNeuve == "" || strings.Contains(p, "dmesg")) {
 				causeNeuve = c
-			} else if !neuf && (causeVieille == "" || strings.Contains(p, "dmesg")) {
-				causeVieille = c
 			}
 		}
 	}
+	// Seulement la cause d'un fichier nouveau : le 26/12 à 13:23, après un
+	// simple débranchement, le journal disait encore « last kernel stop:
+	// kernel panic » pour la panique du 20/12 (0 fichier nouveau). Un vieux
+	// fichier ne dit rien du dernier arrêt ; il reste lisible dans À propos.
 	e.Cause = causeNeuve
-	if e.Cause == "" {
-		e.Cause = causeVieille
-	}
 	if b, err := json.Marshal(empreintes); err == nil {
 		_ = os.MkdirAll(filepath.Dir(FichierPlantagesVus), 0o755)
 		_ = ecrireAtomique(FichierPlantagesVus, b)

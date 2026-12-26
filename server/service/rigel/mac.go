@@ -161,6 +161,12 @@ func (m *Mac) Executer(ctx context.Context, commande string, delai time.Duration
 		adresse = m.AdresseMac()
 	}
 	if adresse == "" {
+		// Sans carte réseau virtuelle, le lien est en place mais ne porte pas
+		// de réseau : le dire, au lieu de « aucun ordinateur sur le câble »
+		// (26/12 : alerte levée avec le câble branché et reconnu).
+		if !ReseauUSBActif() {
+			return ResultatMac{}, errors.New(MessageReseauUSBCoupe)
+		}
 		return ResultatMac{}, errors.New("no computer seen on the USB cable")
 	}
 	cle, err := m.Cle()

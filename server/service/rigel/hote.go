@@ -448,3 +448,13 @@ func hotePublic(b []byte) gin.H {
 	}
 	return gin.H{"ip": champs[0], "model": champs[3], "name": champs[4], "system": champs[5]}
 }
+
+// MessageReseauUSBCoupe : la carte réseau virtuelle du câble USB est coupée.
+const MessageReseauUSBCoupe = "USB network is off (Settings, USB, virtual network card)"
+
+// ReseauUSBActif : la carte réseau virtuelle (ncm.usb0) existe dans le
+// gadget USB. Sans elle, ni nom d'ordinateur ni lien Mac par le câble.
+func ReseauUSBActif() bool {
+	_, err := os.Stat(FichierIfnameNCM)
+	return err == nil
+}

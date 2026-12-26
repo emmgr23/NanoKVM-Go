@@ -111,24 +111,27 @@ func ChoisirAbsence(oui bool) error {
 
 // Surveillance : état entre deux sondes.
 type Surveillance struct {
-	Mac      *Mac
-	Pont     *Pont
-	Alertes  *Alertes
-	Journal  string
-	sonder   func(ctx context.Context) (string, error)
-	echecs   int
-	perdu    bool
-	boot     int64
-	batBasse bool
-	disque   bool
-	memeImg  int
-	empr     []float64
-	figeVu   bool
-	intrus   time.Time
+	Mac     *Mac
+	Pont    *Pont
+	Alertes *Alertes
+	Journal string
+	// ReseauUSB : carte réseau virtuelle active (ReseauUSBActif) ; nil dans
+	// les tests, qui sondent toujours.
+	ReseauUSB func() bool
+	sonder    func(ctx context.Context) (string, error)
+	echecs    int
+	perdu     bool
+	boot      int64
+	batBasse  bool
+	disque    bool
+	memeImg   int
+	empr      []float64
+	figeVu    bool
+	intrus    time.Time
 }
 
 func NouvelleSurveillance(m *Mac, p *Pont, a *Alertes, journal string) *Surveillance {
-	s := &Surveillance{Mac: m, Pont: p, Alertes: a, Journal: journal}
+	s := &Surveillance{Mac: m, Pont: p, Alertes: a, Journal: journal, ReseauUSB: ReseauUSBActif}
 	s.sonder = func(ctx context.Context) (string, error) {
 		r, err := m.Executer(ctx, commandeSonde, 20*time.Second)
 		if err != nil {
@@ -159,6 +162,15 @@ func (s *Surveillance) Boucle(ctx context.Context) {
 }
 
 func (s *Surveillance) Tour(ctx context.Context) {
+	// Carte réseau virtuelle coupée : le Mac ne peut pas répondre par le
+	// câble, et ce n'est pas une panne. Le 26/12, « Mac unreachable » était
+	// levé toutes les fois que le serveur redémarrait, câble branché. On ne
+	// sonde pas, et on ne compte pas d'échec ; le diagnostic du boîtier dit
+	// déjà comment l'activer.
+	if s.ReseauUSB != nil && !s.ReseauUSB() {
+		s.echecs = 0
+		return
+	}
 	sortie, err := s.sonder(ctx)
 	if err != nil {
 		s.echecs++

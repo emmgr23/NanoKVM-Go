@@ -136,3 +136,29 @@ func TestReleveDisqueEmm(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// 26/12 : carte réseau virtuelle coupée, câble branché : pas d'alerte
+// « Mac unreachable » ; elle revient à la normale quand le réseau revient.
+func TestSurveillanceSansReseauUSB(t *testing.T) {
+	a := nouvellesAlertesTest(t)
+	reseau := false
+	sondes := 0
+	s := &Surveillance{Alertes: a, ReseauUSB: func() bool { return reseau }}
+	s.sonder = func(ctx context.Context) (string, error) {
+		sondes++
+		return "", errors.New("no computer seen on the USB cable")
+	}
+	for i := 0; i < 10; i++ {
+		s.Tour(context.Background())
+	}
+	if sondes != 0 || s.perdu {
+		t.Fatalf("réseau coupé : %d sondes, perdu %v", sondes, s.perdu)
+	}
+	reseau = true
+	for i := 0; i < echecsAvantAlerte; i++ {
+		s.Tour(context.Background())
+	}
+	if !s.perdu {
+		t.Fatal("réseau actif et Mac muet : l'alerte doit être levée")
+	}
+}

@@ -297,6 +297,12 @@ func TestOrionDiagnostic(t *testing.T) {
 	if !strings.Contains(l[0].Message, "start-up script stop") || strings.Contains(l[0].Message, "power cut") {
 		t.Fatalf("alerte du 25/12 %+v", l[0])
 	}
+	// 26/12 : débranché puis rebranché, rien de neuf. Plus de « last kernel
+	// stop » tiré des vieux fichiers.
+	e = (&Orion{}).DiagnostiquerDemarrage(al)
+	if e.Nouveaux != 0 || e.Cause != "" {
+		t.Fatalf("26/12 : %d nouveaux, cause %q", e.Nouveaux, e.Cause)
+	}
 }
 
 func TestAnalyserPlantage(t *testing.T) {
