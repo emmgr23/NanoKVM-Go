@@ -1,10 +1,17 @@
 # KVM Rigel
 
-Rigel is an unofficial firmware for the Sipeed **NanoKVM Go+**. It is built on
-Sipeed's [NanoKVM-Go](https://github.com/sipeed/NanoKVM-Go) 0.2.7 and keeps
-everything Sipeed's firmware does. Under it, **Orion** replaces the kernel, the
-device tree and part of the system settings to make the KVM start and run more
-reliably.
+Rigel is an unofficial firmware for the Sipeed **NanoKVM Go+**, made of two
+layers, with an iPhone, iPad and Mac app beside it:
+
+- **Orion**, the base layer: kernel, device tree and system settings, so the
+  KVM starts every time, restarts by itself when it freezes, and keeps the
+  reason of a failed start.
+- **Rigel**, the app layer: the server, the web page and the touchscreen app,
+  built on Sipeed's [NanoKVM-Go](https://github.com/sipeed/NanoKVM-Go) 0.2.7.
+  It keeps everything Sipeed's firmware does and adds a new touchscreen
+  interface, a reworked web page and many tools.
+- **KVM Remote**, a separate app by the same developer for iPhone, iPad,
+  iPhone Duo and Mac, which can pair with the KVM from its screen.
 
 Rigel is not made or supported by Sipeed. It is developed and tested on one
 NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
@@ -15,6 +22,9 @@ NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 
 ## Contents
 
+- [Why this firmware](#why-this-firmware)
+- [Why two layers](#why-two-layers)
+- [Official firmware and Rigel side by side](#official-firmware-and-rigel-side-by-side)
 - [What Rigel adds](#what-rigel-adds)
 - [Orion base](#orion-base)
 - [Install](#install)
@@ -25,6 +35,64 @@ NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 - [Build from source](#build-from-source)
 - [Reporting a problem](#reporting-a-problem)
 - [License](#license)
+
+## Why this firmware
+
+On the developer's NanoKVM Go+ with Sipeed's firmware, the KVM sometimes
+stayed on the Sipeed logo after being plugged in, and only unplugging it again
+brought it back. Nothing was left to tell why: the kernel's messages are lost
+at each reset.
+
+Orion was written first, to make those starts visible and to get out of them
+alone. What it has caught since then, on that KVM:
+
+- a start that died in the initramfs on 20 Dec 2026
+  (`Attempted to kill init`), right after the file system replayed its
+  journal; Sipeed's start script opens a shell there and waits forever, Orion's
+  repairs the file system and tries again;
+- system files read back wrong from the internal storage three times
+  (24, 25 and 26 Dec 2026), then read right again later, which points to the
+  storage chip; Rigel now checks every system file each day and reads a file
+  again before calling it damaged;
+- the time service crashing at start-up, which left the KVM on a wrong date;
+  it is now restarted when it stops.
+
+Rigel came next: the touchscreen and the web page of Sipeed's firmware work,
+but are hard to use on a 1.6 inch screen and spread over few pages. Rigel
+rebuilds both, and adds what was missing for daily use: Wi-Fi chosen on the
+screen, updates that undo themselves, several virtual drives, macros, a log
+kept for 3 days, a backup of settings and firmware.
+
+## Why two layers
+
+The two layers change at different speeds and carry different risks.
+
+- **Orion touches what can stop the KVM from starting** (kernel and device
+  tree), so it changes rarely, is tested alone, and can be removed alone from
+  **Settings, About, Orion base**. It never writes Sipeed's boot loader
+  (`boot.bin`, `uboot.bin`), so the flash button recovery always stays.
+- **Rigel changes often** and stays a branch of Sipeed's NanoKVM-Go: Sipeed's
+  new versions are merged into it, and its own updates never rewrite the
+  kernel. If an update goes wrong, Rigel installs the previous version again
+  after 5 minutes, while Orion still guards the start.
+
+So a Rigel update cannot break the start of the KVM, and a kernel change does
+not wait for a Rigel release.
+
+## Official firmware and Rigel side by side
+
+| | Sipeed firmware 0.2.7 | Orion and Rigel |
+| --- | --- | --- |
+| KVM frozen at start | stays on the logo until unplugged | hardware watchdog restarts it; start-up guard after 120 s |
+| Why a start failed | lost at reset | written to reserved memory, read in **About** |
+| Start script that cannot go on | opens a shell and waits | restarts after 3 s; repairs the file system and tries again |
+| Touchscreen | Sipeed's interface | new interface in 9 languages (Sipeed's one is one switch away) |
+| Wi-Fi from the KVM screen | | list of networks, keypad, saved networks |
+| Web settings | Sipeed's pages | one page per setting, search, 21 languages |
+| Updates | Sipeed's releases | Rigel releases, notice on the screen, automatic return if one fails |
+| Damaged system files | not checked | daily fingerprint check of every system file |
+
+Everything Rigel adds is listed below.
 
 ## What Rigel adds
 
@@ -174,22 +242,42 @@ the computer.
 
 Rigel works fully from its web page; no app is needed.
 
-[KVM Remote](https://apps.apple.com/us/app/kvm/id6825457720) is a separate app
-by the same developer, for iPhone, iPad and Mac (on the App Store as *Remote
-Desktop: VNC, KVM, Mac*). It controls a Mac or a PC in three ways:
+[KVM Remote](https://apps.apple.com/us/app/kvm/id6825457720) (on the App Store
+as *Remote Desktop: VNC, KVM, Mac*) is a separate app by the same developer.
+It controls a Mac or a PC in three ways:
 
 - **Through a KVM box**: NanoKVM, PiKVM, TinyPilot or BliKVM. It works even
-  when the computer is asleep or locked.
+  when the computer is asleep or locked, since the box is a real keyboard,
+  mouse and screen for it.
 - **Through VNC**: Mac Screen Sharing, or a VNC server on Windows or Linux.
 - **With the KVM app for Mac**, no box at all: the Mac shows up on the iPhone
   and iPad through iCloud.
 
-It has a touch control panel next to the screen, your own shortcuts for macOS,
-Windows and Linux, a full keyboard with esc, tab, Command and Option, and for a
-Mac: wake, unlock with Face ID, and switching between up to four displays.
+Common to all devices: a touch control panel you arrange yourself, your own
+shortcuts for macOS, Windows and Linux, a full keyboard with esc, tab, Command
+and Option, and for a Mac: wake, unlock with Face ID, and switching between up
+to four displays. A guide inside the app explains every connection and
+function, and problems or ideas can be sent from the app.
+
+**iPhone.** The computer screen above, the control panel below; every action
+(clicks, copy, paste, desktops, apps) is one touch, and scrolling goes one
+notch at a time.
+
+**iPad.** Portrait or landscape; the panel follows the screen and keeps the
+controls under the thumbs, so most of the screen stays for the computer.
+
+**iPhone Duo.** A laptop mode: with the iPhone half folded, the computer
+screen is on the top half and a MacBook style keyboard and trackpad on the
+bottom half.
+
+**Mac.** The same app on the Mac: it controls a KVM box or a VNC computer from
+a window, and it is also what lets an iPhone or an iPad control this Mac with
+no box. Remote access uses Tailscale built into the app; nothing else to
+install on the Mac or the iPhone.
 
 It is free on your home network, after a 7-day trial of everything. KVM Pro, a
-one-time purchase, adds remote access through the built-in Tailscale.
+one-time purchase with no subscription, adds remote access through the
+built-in Tailscale.
 
 With Rigel, the pairing QR code on the KVM screen opens KVM Remote if it is
 installed, or its App Store page if not.
@@ -197,6 +285,10 @@ installed, or its App Store page if not.
 <p align="center">
   <img src="docs/assets/kvm-remote/devices.webp" alt="KVM Remote on iPhone, iPad and Mac" width="49%">
   <img src="docs/assets/kvm-remote/connect.webp" alt="Three ways to connect: a KVM box, VNC, or the KVM app for Mac" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/kvm-remote/panel.webp" alt="One panel for every action, next to the screen" width="49%">
+  <img src="docs/assets/kvm-remote/ipad.webp" alt="KVM Remote on iPad, portrait or landscape" width="49%">
 </p>
 <p align="center">
   <img src="docs/assets/kvm-remote/iphone.webp" alt="KVM Remote on iPhone: control panel, actions menu, own shortcuts, VNC, adding a device" width="100%">
