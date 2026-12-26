@@ -176,6 +176,12 @@ func (m *Mac) Executer(ctx context.Context, commande string, delai time.Duration
 	debut := time.Now()
 	sortie, code, empreinte, err := m.executer(ctx, adresse, c.Utilisateur, cle, c.EmpreinteMac, commande, delai)
 	if err != nil {
+		// 26/12 : le Mac répondait mais refusait la clé du boîtier, recréée
+		// le 24/12 après la remise à zéro ; l'alerte ne disait que « Mac
+		// unreachable ». On dit quoi faire.
+		if strings.Contains(err.Error(), "unable to authenticate") {
+			return ResultatMac{}, fmt.Errorf("the Mac refuses the KVM key (user %q): set up the Mac link again in Settings, Mac", c.Utilisateur)
+		}
 		return ResultatMac{}, err
 	}
 	if c.EmpreinteMac == "" && empreinte != "" {

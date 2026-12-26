@@ -151,6 +151,11 @@ static void *fil_compte(void *arg)
 	(void)arg;
 	if (compte_a_ecrire < 0) {
 		FILE *f = fopen(COMPTE, "re");
+		// 26/12 : après la relance du matin, garde_relances.tmp contenait
+		// « 1 » mais le renommage n'avait pas eu lieu avant le redémarrage ;
+		// le démarrage suivant relisait 0. Le .tmp compte alors.
+		if (!f)
+			f = fopen(COMPTE ".tmp", "re");
 		int v = 0;
 		if (f) {
 			if (fscanf(f, "%d", &v) != 1)

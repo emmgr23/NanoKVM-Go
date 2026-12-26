@@ -63,7 +63,8 @@ func TestIntegriteCorruptionMemeTailleMemeDate(t *testing.T) {
 	ecrireDate(t, filepath.Join(racine, "usr/bin/b"), "123456", vieux)
 	ecrireDate(t, filepath.Join(racine, "boot/kernel.img"), "noyau", vieux)
 	var notes []string
-	g := NouvelleIntegrite(nil, func(n, m string) { notes = append(notes, n+" "+m) })
+	al := nouvellesAlertesTest(t)
+	g := NouvelleIntegrite(al, func(n, m string) { notes = append(notes, n+" "+m) })
 	g.pause = 0
 	e, err := g.Verifier(context.Background())
 	if err != nil || e.NbProblem != 0 || e.Fichiers != 3 {
@@ -94,6 +95,11 @@ func TestIntegriteCorruptionMemeTailleMemeDate(t *testing.T) {
 	e, _ = g.Verifier(context.Background())
 	if e.NbProblem != 0 {
 		t.Fatalf("faux positif après réparation: %+v", e)
+	}
+	// 26/12 : l'alerte rouge ne reste pas seule, une alerte « ok » la suit.
+	l := al.Lister()
+	if len(l) == 0 || l[0].Type != "stockage" || l[0].Detail != "ok" {
+		t.Fatalf("alertes après une passe propre : %+v", l)
 	}
 	if len(notes) == 0 {
 		t.Fatal("rien au journal")

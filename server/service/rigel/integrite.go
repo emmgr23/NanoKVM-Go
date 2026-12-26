@@ -191,6 +191,9 @@ type Integrite struct {
 
 	mu   sync.Mutex
 	etat EtatIntegrite
+	// abimesAvant : fichiers abîmés à la passe d'avant, pour dire quand
+	// tout est redevenu juste.
+	abimesAvant int
 	// pause entre deux Mo ; nul dans les tests.
 	pause time.Duration
 }
@@ -359,6 +362,7 @@ func (g *Integrite) Verifier(ctx context.Context) (EtatIntegrite, error) {
 		return g.Etat(), errPasseEnCours
 	}
 	debut := time.Now()
+	g.abimesAvant = g.etat.NbProblem
 	g.etat = EtatIntegrite{EnCours: true, Debut: debut.Unix(), Problemes: []ProblemeIntegrite{}}
 	g.mu.Unlock()
 
@@ -506,6 +510,13 @@ func (g *Integrite) bilan(e EtatIntegrite, premiere bool) {
 		e.Fichiers, e.Octets>>20, e.Duree, e.MisAJour, e.Nouveaux, e.Disparus, e.NbProblem, e.NbRelu)
 	if premiere {
 		resume += " (first pass, reference created)"
+	}
+	if e.NbProblem == 0 && g.abimesAvant > 0 && g.Alertes != nil {
+		// 26/12 : le journal AXSyslog signalé abîmé à 9:23 était juste à
+		// 12:27 (même empreinte que la référence), mais l'alerte rouge
+		// restait. Une passe propre après une passe en défaut le dit.
+		g.Alertes.Lever("stockage", "info",
+			fmt.Sprintf("Storage check clean again: the %d files reported before read right now", g.abimesAvant), "ok", "integrite")
 	}
 	if e.NbProblem == 0 {
 		if e.NbRelu == 0 {
