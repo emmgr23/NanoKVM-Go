@@ -156,9 +156,6 @@ export function testMacLink() {
 }
 
 // Réglage automatique (C2) : le boîtier tape la commande dans le Terminal.
-export function autoSetupMac() {
-  return http.post('/api/rigel/mac/auto-setup');
-}
 
 export function forgetMacHostKey() {
   return http.post('/api/rigel/mac/forget-host');

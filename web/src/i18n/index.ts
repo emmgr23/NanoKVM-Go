@@ -8,6 +8,7 @@ import devicesMessages from './devices.ts';
 import fullscreenMessages from './fullscreen.ts';
 import inputProfileMessages from './input-profile.ts';
 import journalMessages from './journal.ts';
+import reportGithubMessages from './report-github.ts';
 import { getCurrentLanguage } from './locale.ts';
 import onboardingMessages from './onboarding.ts';
 import portalMessages from './portal.ts';
@@ -116,6 +117,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
       settings: {
         ...settings,
         journal: journalMessages(language),
+        reportGithub: reportGithubMessages(language),
         devices: devicesMessages(language),
         groups: settingsGroupMessages(language),
         aboutRigel: aboutRigelMessages(language),

@@ -215,7 +215,6 @@ func rigelRouter(r *gin.Engine) {
 	api.POST("/tasks", applis.RegleTaches) // {tasks} (V5)
 	api.POST("/tasks/run", applis.LancerTache)
 	api.POST("/wake", applis.Reveil)                // Q9
-	api.POST("/mac/auto-setup", applis.AutoMac)     // C2
 	api.GET("/mac/clipboard", applis.PressePapiers) // C5
 	api.POST("/mac/clipboard", applis.ReglePressePapiers)
 	api.GET("/mac/ui", applis.InterfaceMac)         // C3
@@ -330,7 +329,7 @@ func rigelRouter(r *gin.Engine) {
 			"features": []string{"journal", "devices", "certificate", "host", "apps", "app_services",
 				"app_tools", "app_web", "mac_link", "keyboard_layout", "trust", "screen_approval",
 				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
-				"screen_settings", "screen_pin", "scheduled_tasks", "wake", "mac_auto_setup",
+				"screen_settings", "screen_pin", "scheduled_tasks", "wake",
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",

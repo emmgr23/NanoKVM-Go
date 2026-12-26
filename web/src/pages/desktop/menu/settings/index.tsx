@@ -75,6 +75,7 @@ import { Devices } from './devices';
 import { Fleet } from './fleet';
 import { Guide } from './guide';
 import { Journal } from './journal';
+import { ReportGithub } from './report-github';
 import { KvmScreen } from './kvm-screen';
 import { Mac } from './mac';
 import { RemoteNetwork } from './remote-network';
@@ -205,6 +206,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
         <>
           <Journal />
           <PageImbriquee.Provider value={true}>
+            <ReportGithub />
             <Reports />
           </PageImbriquee.Provider>
         </>

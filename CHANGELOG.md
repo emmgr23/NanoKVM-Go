@@ -3,6 +3,26 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.5 - 2026-12-26
+
+- "Report a problem" in Settings, Log: write a title and a description, and
+  GitHub opens with the issue filled in (Rigel version and build, browser, and
+  optionally today's warnings and errors with IP and MAC addresses removed).
+  You check it and press Create; nothing is sent without you. A private report
+  through iCloud stays available.
+- The "Type it on the Mac for me" button of the Mac link is removed. It opened
+  Terminal with Cmd+Space, a shortcut many people change: on a Mac with its own
+  shortcuts it typed the command in the wrong app. Copy the command and paste
+  it in Terminal instead.
+- When the Mac refuses the KVM key (for example after a reset of the KVM), the
+  alert says so and tells you to set up the Mac link again, instead of "Mac
+  unreachable".
+- A clean storage check after one that found a damaged file now says that
+  everything reads right again, instead of leaving the red alert alone.
+- Orion's start-up guard keeps its restart count even when the KVM restarted
+  before the count file was renamed, so the limit of 3 restarts in a row holds.
+- The web page has a favicon.ico (the browser asked for it and got a 404).
+
 ## Rigel 0.3.4 - 2026-12-26
 
 - The virtual network card on the USB cable is on by default, once: the KVM

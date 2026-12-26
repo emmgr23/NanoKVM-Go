@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
   BadgeInfoIcon,
   BluetoothIcon,
+  BugIcon,
   BookOpenIcon,
   BotIcon,
   CalendarClockIcon,
@@ -54,6 +55,7 @@ const icons: Record<string, typeof MonitorIcon> = {
   devices: TabletSmartphoneIcon,
   mac: LaptopIcon,
   journal: ScrollTextIcon,
+  reportGithub: BugIcon,
   account: UserRoundIcon,
   network: WifiIcon,
   input: KeyboardIcon,

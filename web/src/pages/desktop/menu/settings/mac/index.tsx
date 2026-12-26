@@ -192,31 +192,6 @@ export const Mac = () => {
     }
   };
 
-  // C2 : le boîtier tape la commande dans le Terminal du Mac (Spotlight),
-  // puis lance le même test. Le nom d'utilisateur est enregistré avant.
-  const autoSetup = async () => {
-    lacherFocus();
-    setTesting(true);
-    setError('');
-    setResult(undefined);
-    try {
-      if (user.trim() && user.trim() !== link?.user) {
-        const saved = await api.setMacUser(user.trim());
-        if (saved.code !== 0) {
-          setError(saved.msg);
-          return;
-        }
-      }
-      const rsp = await api.autoSetupMac();
-      if (rsp.code !== 0) setError(rsp.msg);
-      else if (rsp.data.test) setResult(rsp.data.test as MacTestResult);
-      else setError(rsp.data.error);
-      await load();
-    } finally {
-      setTesting(false);
-    }
-  };
-
   const forget = async () => {
     await api.forgetMacHostKey();
     await load();
@@ -258,19 +233,6 @@ export const Mac = () => {
             {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
             {copied ? t('settings.rigelApps.macCopied') : t('settings.rigelApps.macCopy')}
           </ButtonBase>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <ButtonBase
-            className={buttonClass}
-            onClick={autoSetup}
-            disabled={testing || !(user.trim() || link?.user)}
-          >
-            <KeyboardIcon size={15} />
-            {t('settings.rigelKvm.macAuto')}
-          </ButtonBase>
-          <span className="min-w-0 flex-1 text-[12px] text-neutral-500">
-            {t('settings.rigelKvm.macAutoHint')}
-          </span>
         </div>
       </Step>
 
