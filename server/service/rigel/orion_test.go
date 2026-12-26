@@ -316,6 +316,16 @@ func TestAnalyserPlantage(t *testing.T) {
 	if c := analyserPlantage(garde); c != "start-up stuck (not complete after 120 s: server not ready, screen app not running), restarted by the Orion start-up guard, waiting on disk: kworker/0:1H+kblockd insmod, last step: switch_root to /dev/mmcblk1p2" {
 		t.Fatalf("%q", c)
 	}
+	// Essai à la main du gardien (26/12, --essai) : mêmes lignes, sans
+	// relance. Ce n'est pas la cause d'un arrêt.
+	essai := "[4063.2] orion-garde: start-up not complete after 1 s: server not ready, screen app running\n[4063.2] orion-garde: waiting on disk (D state): npu_utilization\n[4063.5] orion-garde: [test mode] would restart now\n"
+	if c := analyserPlantage(essai); c != "" {
+		t.Fatalf("essai pris pour une relance : %q", c)
+	}
+	bloque := strings.Replace(garde, "[120.0] orion-garde: restarting", "[125.0] orion-garde: pending writes still not flushed after 5 s (disk writes stuck)\n[125.0] orion-garde: restarting", 1)
+	if c := analyserPlantage(bloque); !strings.Contains(c, ", disk writes stuck") {
+		t.Fatalf("%q", c)
+	}
 	if c := analyserPlantage("rien"); c != "" {
 		t.Fatalf("%q", c)
 	}
@@ -332,6 +342,22 @@ func TestMoyenneEcritures(t *testing.T) {
 	}
 	if m := moyenneEcritures(j0.AddDate(0, 0, 10), 1000+10*22528); m != 22528 {
 		t.Fatalf("moyenne %d, attendu 22528 (22 Mo par jour)", m)
+	}
+}
+
+// 26/12 : après la coupure de 22:05, le compteur ext4 est revenu de 2248 à
+// 1892 Mo. Le total affiché garde le plus haut relevé.
+func TestEcritKoMonotone(t *testing.T) {
+	d := t.TempDir()
+	anc := FichierHistEcritures
+	FichierHistEcritures = filepath.Join(d, "h.json")
+	defer func() { FichierHistEcritures = anc }()
+	moyenneEcritures(time.Date(2026, 12, 25, 21, 0, 0, 0, time.UTC), 2248<<10)
+	if v := ecritKoMonotone(1892 << 10); v != 2248<<10 {
+		t.Fatalf("%d Mo, attendu 2248", v>>10)
+	}
+	if v := ecritKoMonotone(2300 << 10); v != 2300<<10 {
+		t.Fatalf("%d Mo, attendu 2300", v>>10)
 	}
 }
 

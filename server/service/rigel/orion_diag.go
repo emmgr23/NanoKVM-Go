@@ -88,10 +88,16 @@ func analyserPlantage(texte string) string {
 		}
 	}
 	// Gardien du démarrage (24/12) : il écrit pourquoi il relance le boîtier.
-	if garde, bloques := ligneApres(texte, "orion-garde: start-up not complete after "), ligneApres(texte, "orion-garde: waiting on disk (D state): "); garde != "" && cause == "" {
+	// Seulement s'il a vraiment relancé : un essai à la main (--essai, 26/12)
+	// écrit les mêmes lignes sans relancer.
+	if garde, bloques := ligneApres(texte, "orion-garde: start-up not complete after "), ligneApres(texte, "orion-garde: waiting on disk (D state): "); garde != "" && cause == "" &&
+		strings.Contains(texte, "orion-garde: restarting the box") {
 		cause = "start-up stuck (not complete after " + garde + "), restarted by the Orion start-up guard"
 		if bloques != "" && bloques != "none" {
 			cause += ", waiting on disk: " + bloques
+		}
+		if strings.Contains(texte, "orion-garde: pending writes still not flushed") {
+			cause += ", disk writes stuck"
 		}
 	}
 	if strings.Contains(cause, "Attempted to kill init") {
@@ -222,6 +228,23 @@ func listerPlantages() []string {
 	return l
 }
 
+// ecritKoMonotone : le compteur ext4 vit dans le superbloc, qui n'est écrit
+// qu'à certains moments ; après une coupure de courant il revient en arrière
+// (26/12 : 2248 Mo le soir, 1892 Mo le lendemain matin après la coupure de
+// 22:05). Le total affiché ne descend donc jamais sous le plus haut relevé.
+func ecritKoMonotone(lu int64) int64 {
+	h := map[string]int64{}
+	if b, err := os.ReadFile(FichierHistEcritures); err == nil {
+		_ = json.Unmarshal(b, &h)
+	}
+	for _, v := range h {
+		if v > lu {
+			lu = v
+		}
+	}
+	return lu
+}
+
 // moyenneEcritures : garde un relevé par jour du compteur ext4 et rend la
 // moyenne par jour sur l'historique.
 func moyenneEcritures(maintenant time.Time, ecritKo int64) int64 {
@@ -318,7 +341,7 @@ func (o *Orion) DiagnostiquerDemarrage(a *Alertes) EtatDiagOrion {
 		_ = os.MkdirAll(filepath.Dir(FichierPlantagesVus), 0o755)
 		_ = ecrireAtomique(FichierPlantagesVus, b)
 	}
-	e.EcritKo = lireEntier(FichierEcrituresExt4)
+	e.EcritKo = ecritKoMonotone(lireEntier(FichierEcrituresExt4))
 	e.EcritDemarKo = secteursEcrits(FichierStatBloc) / 2
 	e.MoyenneJourKo = moyenneEcritures(time.Now(), e.EcritKo)
 	if b, err := json.Marshal(e); err == nil {
@@ -360,7 +383,7 @@ func LireDiagOrion() EtatDiagOrion {
 		_ = json.Unmarshal(b, &e)
 	}
 	// Compteurs du moment, pas ceux du lancement.
-	e.EcritKo = lireEntier(FichierEcrituresExt4)
+	e.EcritKo = ecritKoMonotone(lireEntier(FichierEcrituresExt4))
 	e.EcritDemarKo = secteursEcrits(FichierStatBloc) / 2
 	e.Plantages = listerPlantages()
 	if e.Plantages == nil {

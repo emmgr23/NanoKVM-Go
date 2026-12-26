@@ -252,28 +252,110 @@ func fuseauSysteme() string {
 // NoterJournal ajoute une ligne JSON au fichier du jour du journal de Rigel,
 // au même format que journal.cpp. Écriture en ajout : une ligne courte arrive
 // d'un bloc même si l'écran Rigel écrit en même temps.
+//
+// 26/12 : au démarrage, l'horloge repart de l'heure enregistrée (pas de pile)
+// et ne se règle que vers 47 s. Les lignes d'Orion du matin du 26/12 étaient
+// datées « 25/12 21:37 », mêlées aux lignes de la veille : on les a prises
+// pour un redémarrage du serveur la veille au soir. Tant que l'horloge n'est
+// pas réglée, les lignes vont donc dans attente-journal.jsonl, puis au
+// fichier du jour décalées du saut (JournalHorlogeReglee).
 func NoterJournal(dossier, src, niveau, message string) {
 	if dossier == "" {
 		return
 	}
 	maintenant := time.Now()
-	ligne, err := json.Marshal(struct {
-		T   string `json:"t"`
-		Src string `json:"src"`
-		Lvl string `json:"lvl"`
-		Msg string `json:"msg"`
-	}{maintenant.Format("2006-01-02T15:04:05.000-07:00"), src, niveau, message})
+	journalAttente.Lock()
+	defer journalAttente.Unlock()
+	nom := maintenant.Format("2006-01-02") + ".jsonl"
+	if journalAttente.actif && journalAttente.dossier == dossier && journalAttente.n < journalAttenteMax {
+		nom = fichierAttenteJournal
+		journalAttente.n++
+	}
+	ecrireLigneJournal(dossier, nom, maintenant, src, niveau, message)
+}
+
+const (
+	fichierAttenteJournal = "attente-journal.jsonl"
+	// 2 000 lignes au plus en attente : un démarrage en note une centaine
+	// avant le réglage de l'horloge (journal du 26/12, 17 lignes en 47 s).
+	journalAttenteMax = 2000
+)
+
+var journalAttente struct {
+	sync.Mutex
+	actif   bool
+	dossier string
+	n       int
+}
+
+type ligneJournal struct {
+	T   string `json:"t"`
+	Src string `json:"src"`
+	Lvl string `json:"lvl"`
+	Msg string `json:"msg"`
+}
+
+const formatJournal = "2006-01-02T15:04:05.000-07:00"
+
+func ecrireLigneJournal(dossier, nom string, t time.Time, src, niveau, message string) {
+	ligne, err := json.Marshal(ligneJournal{t.Format(formatJournal), src, niveau, message})
 	if err != nil {
 		return
 	}
 	if os.MkdirAll(dossier, 0o755) != nil {
 		return
 	}
-	fichier, err := os.OpenFile(filepath.Join(dossier, maintenant.Format("2006-01-02")+".jsonl"),
-		os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	fichier, err := os.OpenFile(filepath.Join(dossier, nom), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
 	if err != nil {
 		return
 	}
 	defer fichier.Close()
 	_, _ = fichier.Write(append(ligne, '\n'))
+}
+
+// JournalAttendreHorloge : à partir de maintenant, les lignes de dossier
+// attendent le réglage de l'horloge. Les lignes d'un démarrage précédent coupé
+// avant ce réglage (câble débranché) sont d'abord versées telles quelles.
+func JournalAttendreHorloge(dossier string) {
+	journalAttente.Lock()
+	defer journalAttente.Unlock()
+	viderAttenteJournal(dossier, 0)
+	journalAttente.actif, journalAttente.dossier, journalAttente.n = true, dossier, 0
+}
+
+// JournalHorlogeReglee : l'horloge a sauté de ecart (0 : jugée juste). Les
+// lignes en attente vont au fichier de leur jour, décalées de ecart.
+func JournalHorlogeReglee(ecart time.Duration) int {
+	journalAttente.Lock()
+	defer journalAttente.Unlock()
+	if !journalAttente.actif {
+		return 0
+	}
+	journalAttente.actif = false
+	return viderAttenteJournal(journalAttente.dossier, ecart)
+}
+
+// viderAttenteJournal : journalAttente tenu.
+func viderAttenteJournal(dossier string, ecart time.Duration) int {
+	chemin := filepath.Join(dossier, fichierAttenteJournal)
+	b, err := os.ReadFile(chemin)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, l := range strings.Split(string(b), "\n") {
+		var e ligneJournal
+		if l == "" || json.Unmarshal([]byte(l), &e) != nil {
+			continue
+		}
+		t, err := time.Parse(formatJournal, e.T)
+		if err != nil {
+			continue
+		}
+		t = t.Add(ecart)
+		ecrireLigneJournal(dossier, t.Format("2006-01-02")+".jsonl", t, e.Src, e.Lvl, e.Msg)
+		n++
+	}
+	os.Remove(chemin)
+	return n
 }

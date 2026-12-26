@@ -34,7 +34,9 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/reboot.h>
+#include <signal.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -173,16 +175,198 @@ static void *fil_compte(void *arg)
 	__atomic_store_n(&fil_fini, 1, __ATOMIC_SEQ_CST);
 	return NULL;
 }
-static void compte(int ecrire)
+// Rend 1 si le fil a fini dans les 3 s.
+static int compte(int ecrire)
 {
 	pthread_t t;
 	compte_a_ecrire = ecrire;
 	__atomic_store_n(&fil_fini, 0, __ATOMIC_SEQ_CST);
 	if (pthread_create(&t, NULL, fil_compte, NULL) != 0)
-		return;
+		return 0;
 	pthread_detach(t);
 	for (int i = 0; i < 30 && !__atomic_load_n(&fil_fini, __ATOMIC_SEQ_CST); ++i)
 		usleep(100000);
+	return __atomic_load_n(&fil_fini, __ATOMIC_SEQ_CST);
+}
+
+// --- Ce que le démarrage attendait (26/12) ---
+// Le 26/12 à 9:0x, un démarrage bloqué n'a rien laissé : ni journal, ni trace
+// de démarrage, ni même le compteur de relances écrit par ce gardien (relu à
+// 0 au démarrage suivant). Seules ses 4 lignes dans la mémoire de plantage
+// ont survécu, et elles ne disaient pas quel programme attendait quoi. Avant
+// de relancer, on écrit donc dans cette mémoire : les programmes en cours et
+// ce que chacun attend (wchan), les tâches de systemd, l'état du disque, et
+// on tente de vider les écritures en attente pour garder le journal.
+
+// Lit un petit fichier de /proc ; 0 si absent.
+static int lire_petit(const char *chemin, char *b, size_t taille)
+{
+	int fd = open(chemin, O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		return 0;
+	ssize_t n = read(fd, b, taille - 1);
+	close(fd);
+	if (n < 0)
+		n = 0;
+	b[n] = 0;
+	return (int)n;
+}
+
+// Une ligne du noyau garde 900 octets : on découpe en lignes de 700 au plus.
+static void kmsg_liste(const char *titre, const char *liste)
+{
+	size_t n = strlen(liste), i = 0;
+	int part = 1;
+	if (n == 0) {
+		kmsg("orion-garde: %s: none", titre);
+		return;
+	}
+	while (i < n) {
+		size_t l = n - i > 700 ? 700 : n - i;
+		if (i + l < n) // couper sur une espace
+			while (l > 100 && liste[i + l] != ' ')
+				--l;
+		kmsg("orion-garde: %s (%d): %.*s", titre, part++, (int)l, liste + i);
+		i += l;
+		while (i < n && liste[i] == ' ')
+			++i;
+	}
+}
+
+// Programmes (pas les fils du noyau, qui n'ont pas de ligne de commande) :
+// « nom:état:attente », par exemple « systemd-udevd:S:ep_poll ».
+static void kmsg_programmes(void)
+{
+	static char liste[8192];
+	liste[0] = 0;
+	DIR *d = opendir("/proc");
+	if (!d)
+		return;
+	struct dirent *e;
+	while ((e = readdir(d))) {
+		if (e->d_name[0] < '0' || e->d_name[0] > '9')
+			continue;
+		char chemin[300], cmd[8], wchan[64], nom[64], etat = 0;
+		snprintf(chemin, sizeof chemin, "/proc/%s/cmdline", e->d_name);
+		if (lire_petit(chemin, cmd, sizeof cmd) == 0)
+			continue;
+		if (lire_stat(e->d_name, nom, sizeof nom, &etat) < 0)
+			continue;
+		snprintf(chemin, sizeof chemin, "/proc/%s/wchan", e->d_name);
+		if (lire_petit(chemin, wchan, sizeof wchan) == 0 || !strcmp(wchan, "0"))
+			strcpy(wchan, "-");
+		char un[160];
+		snprintf(un, sizeof un, "%s%s:%c:%s", liste[0] ? " " : "", nom, etat, wchan);
+		if (strlen(liste) + strlen(un) + 1 < sizeof liste)
+			strcat(liste, un);
+	}
+	closedir(d);
+	kmsg_liste("programs", liste);
+}
+
+// « systemctl list-jobs » dans un enfant, 5 s au plus : si systemd lui même
+// ne répond plus, on le dit au lieu d'attendre.
+static void kmsg_taches(void)
+{
+	int p[2];
+	if (pipe(p) != 0)
+		return;
+	pid_t pid = fork();
+	if (pid < 0) {
+		close(p[0]);
+		close(p[1]);
+		return;
+	}
+	if (pid == 0) {
+		dup2(p[1], 1);
+		dup2(p[1], 2);
+		close(p[0]);
+		alarm(5);
+		execl("/bin/systemctl", "systemctl", "list-jobs", "--no-pager", "--no-legend", (char *)NULL);
+		_exit(127);
+	}
+	close(p[1]);
+	fcntl(p[0], F_SETFL, O_NONBLOCK);
+	static char sortie[8192];
+	size_t n = 0;
+	int fini = 0;
+	// 60 x 100 ms = 6 s : un peu plus que l'alarme de l'enfant.
+	for (int i = 0; i < 60 && !fini; ++i) {
+		ssize_t r = read(p[0], sortie + n, sizeof sortie - 1 - n);
+		if (r > 0) {
+			n += (size_t)r;
+			if (n >= sizeof sortie - 1)
+				break;
+			continue;
+		}
+		if (r == 0)
+			fini = 1;
+		else
+			usleep(100000);
+	}
+	close(p[0]);
+	sortie[n] = 0;
+	int st = 0;
+	pid_t w = 0;
+	// La fin du tube précède de peu la fin de l'enfant : 10 x 10 ms.
+	for (int i = 0; i < 10 && (w = waitpid(pid, &st, WNOHANG)) == 0; ++i)
+		usleep(10000);
+	if (w == 0) {
+		kill(pid, SIGKILL);
+		kmsg("orion-garde: systemd jobs: systemctl did not answer within 5 s");
+		return;
+	}
+	// Une ligne par tâche : « 123 nanokvm-go.service start running ».
+	for (char *c = sortie; *c; ++c)
+		if (*c == '\n')
+			*c = ';';
+	kmsg_liste("systemd jobs", sortie);
+}
+
+static void kmsg_disque(void)
+{
+	char m[4096], dirty[40] = "?", wb[40] = "?", racine[200] = "?";
+	if (lire_petit("/proc/meminfo", m, sizeof m)) {
+		char *a = strstr(m, "Dirty:"), *b = strstr(m, "Writeback:");
+		if (a)
+			sscanf(a, "Dirty: %39[^\n]", dirty);
+		if (b)
+			sscanf(b, "Writeback: %39[^\n]", wb);
+	}
+	static char mounts[8192];
+	if (lire_petit("/proc/mounts", mounts, sizeof mounts)) {
+		for (char *l = strtok(mounts, "\n"); l; l = strtok(NULL, "\n")) {
+			char dev[100], pt[100], type[20], opts[100];
+			if (sscanf(l, "%99s %99s %19s %99s", dev, pt, type, opts) == 4 && !strcmp(pt, "/"))
+				snprintf(racine, sizeof racine, "%s %s %.40s", dev, type, opts);
+		}
+	}
+	kmsg("orion-garde: disk: dirty %s, writeback %s, root %s", dirty, wb, racine);
+}
+
+// sync dans un fil, 5 s au plus.
+static int sync_fini = 0;
+static void *fil_sync(void *arg)
+{
+	(void)arg;
+	sync();
+	__atomic_store_n(&sync_fini, 1, __ATOMIC_SEQ_CST);
+	return NULL;
+}
+static void sync_borne(void)
+{
+	pthread_t t;
+	if (pthread_create(&t, NULL, fil_sync, NULL) != 0)
+		return;
+	pthread_detach(t);
+	const double t0 = depuis_allumage();
+	// 50 x 100 ms = 5 s.
+	for (int i = 0; i < 50 && !__atomic_load_n(&sync_fini, __ATOMIC_SEQ_CST); ++i)
+		usleep(100000);
+	if (__atomic_load_n(&sync_fini, __ATOMIC_SEQ_CST))
+		kmsg("orion-garde: pending writes flushed in %.1f s", depuis_allumage() - t0);
+	else
+		kmsg("orion-garde: pending writes still not flushed after 5 s (disk writes stuck)");
 }
 
 int main(int argc, char **argv)
@@ -196,7 +380,7 @@ int main(int argc, char **argv)
 	}
 	if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
 		kmsg("orion-garde: mlockall failed, the guard may stall with the disk");
-	compte(-1);
+	(void)compte(-1);
 	const int relances = compte_lu < 0 ? 0 : compte_lu;
 	kmsg("orion-garde: watching start-up (%d s limit, %d restarts in a row so far)%s", delai, relances,
 	     essai ? " [test mode]" : "");
@@ -209,7 +393,7 @@ int main(int argc, char **argv)
 		if (pret()) {
 			kmsg("orion-garde: start-up complete after %.1f s", depuis_allumage());
 			if (relances)
-				compte(0);
+				(void)compte(0);
 			return 0;
 		}
 		sleep(1);
@@ -221,11 +405,19 @@ int main(int argc, char **argv)
 	kmsg("orion-garde: start-up not complete after %d s: server %s, screen app %s", delai,
 	     stat(PONT, &st) == 0 ? "ready" : "not ready", ecran_lance(NULL, 0) ? "running" : "not running");
 	kmsg("orion-garde: waiting on disk (D state): %s", bloques[0] ? bloques : "none");
+	kmsg_disque();
+	kmsg_programmes();
+	kmsg_taches();
 	if (relances >= MAX_RELANCES) {
 		kmsg("orion-garde: %d restarts in a row already, not restarting again", relances);
 		return 1;
 	}
-	compte(relances + 1);
+	if (!compte(relances + 1))
+		kmsg("orion-garde: restart count not saved within 3 s");
+	sync_borne();
+	ecran_lance(bloques, sizeof bloques);
+	if (bloques[0])
+		kmsg("orion-garde: waiting on disk after the flush: %s", bloques);
 	if (essai) {
 		kmsg("orion-garde: [test mode] would restart now");
 		return 2;

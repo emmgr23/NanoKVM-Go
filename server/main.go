@@ -147,6 +147,9 @@ func syncHDMICaptureState() {
 
 func run() error {
 	conf := config.GetInstance()
+	// Avant toute ligne du journal de Rigel : elles attendent que l'horloge
+	// soit réglée (service/rigel/fuseau.go, NoterJournal, 26/12).
+	rigel.JournalAttendreHorloge(rigel.DefaultDir)
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()

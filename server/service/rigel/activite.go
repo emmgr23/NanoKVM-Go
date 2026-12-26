@@ -272,6 +272,10 @@ func (a *Activite) viderAttente(ecart time.Duration) int {
 		a.fichierAttente = nil
 	}
 	lignes := lireActivite(a.cheminAttente(), attenteMax)
+	if a.attente {
+		// Le journal attend la même horloge (NoterJournal, 26/12).
+		JournalHorlogeReglee(ecart)
+	}
 	a.attente = false
 	for _, e := range lignes {
 		t, err := time.Parse(formatActivite, e.T)
@@ -645,7 +649,7 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 		}
 		maintenant := time.Now()
 		if msg, ecart := sautHorloge(maintenant.Sub(reference), time.Duration(maintenant.UnixNano()-reference.UnixNano())); msg != "" {
-			if n := a.HorlogeReglee(ecart); n > 0 {
+			if n := a.HorlogeReglee(ecart) + JournalHorlogeReglee(ecart); n > 0 {
 				msg += fmt.Sprintf(", %d lines of this start moved to the right time", n)
 			}
 			a.Noter("horloge", "info", msg)
@@ -655,6 +659,7 @@ func (a *Activite) Boucle(video EtatVideo, arret <-chan struct{}) {
 		// juste (saut mesuré 30 s après le départ le 04/12, 5 fois de marge).
 		if maintenant.Sub(depart) >= 150*time.Second {
 			a.HorlogeReglee(0)
+			JournalHorlogeReglee(0)
 		}
 		a.bilanEntrees()
 		if tours%30 == 29 { // une fois par minute (30 tours de 2 s)
