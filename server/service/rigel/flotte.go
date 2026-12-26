@@ -313,6 +313,10 @@ func normaliserAdresse(a string) (string, error) {
 		return "", errors.New("bad address")
 	}
 	if _, _, err := net.SplitHostPort(a); err != nil {
+		// JoinHostPort puts the brackets around an IPv6 address itself.
+		if strings.HasPrefix(a, "[") && strings.HasSuffix(a, "]") {
+			a = a[1 : len(a)-1]
+		}
 		a = net.JoinHostPort(a, strconv.Itoa(PortHTTPSDefaut))
 	}
 	return a, nil
