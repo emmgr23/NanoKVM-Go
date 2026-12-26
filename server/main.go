@@ -27,6 +27,7 @@ import (
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/rigel"
 	"NanoKVM-Server/service/storage/diskfs"
+	"NanoKVM-Server/service/syslog"
 	"NanoKVM-Server/service/uistate"
 	"NanoKVM-Server/service/vm"
 	"NanoKVM-Server/service/vm/jiggler"
@@ -77,6 +78,7 @@ func runServer() int {
 
 func initialize() {
 	logger.Init()
+	syslog.Default().Start()
 	diskfs.CleanupStale()
 
 	if err := ai.StartStateSocketServer(); err != nil {
@@ -517,6 +519,7 @@ func dispose() {
 			log.Printf("failed to stop state socket server: %v", err)
 		}
 		stopUIStateSocketServer()
+		syslog.Default().Stop()
 		diskfs.CleanupStale()
 		common.GetKvmVision().Close()
 	})

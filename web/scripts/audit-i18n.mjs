@@ -360,6 +360,7 @@ function loadLocaleFiles() {
   const rigelAppsMessages = loadTsModule(path.join(i18nRoot, 'rigel-apps.ts'));
   const rigelKvmMessages = loadTsModule(path.join(i18nRoot, 'rigel-kvm.ts'));
   const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
+  const syslogMessages = loadTsModule(path.join(i18nRoot, 'syslog.ts'));
   const localeFiles = fs
     .readdirSync(localeRoot)
     .filter((name) => name.endsWith('.ts'))
@@ -424,6 +425,7 @@ function loadLocaleFiles() {
             rigelApps: rigelAppsMessages(language),
             mac: { title: rigelAppsMessages(language).macTitle },
             rigelKvm: rigelKvmMessages(language),
+            syslog: syslogMessages(language),
             kvmScreen: { title: rigelKvmMessages(language).kvmScreenTitle },
             watch: { title: rigelKvmMessages(language).watchTitle },
             appearance: {

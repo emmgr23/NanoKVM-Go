@@ -81,6 +81,7 @@ func server(r *gin.Engine) {
 		extensionsRouter,
 		speedtestRouter,
 		rigelRouter,
+		syslogRouter,
 	}
 
 	for _, fn := range routers {
