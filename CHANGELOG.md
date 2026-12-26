@@ -3,6 +3,19 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.3 - 2026-12-26
+
+- Slimmer computer card on the KVM home screen (56 px instead of 120 in
+  portrait): the name, then the system, resolution and frame rate on one line.
+  The room goes to a Tailscale line (its address when connected, otherwise its
+  state). Each line of the information card is now its own touch target:
+  Address opens Wi-Fi, KVM Remote opens the devices, Tailscale opens remote
+  access.
+- The update notice appears on the KVM screen as well when the web page
+  checks for updates, within a second. The screen also checks every hour
+  instead of every 6 hours: 0.3.2 was offered by the web page but not yet by
+  the screen.
+
 ## Rigel 0.3.2 - 2026-12-26
 
 - Larger touch areas at the top of the KVM screen: the update notice, the

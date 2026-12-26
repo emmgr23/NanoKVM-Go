@@ -930,72 +930,78 @@ void accueil_complet(lv_obj_t *s)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
 	barre_etat(s, un_en_ligne);
 
-	// Trois zones (24/12, demande d'Emm) : HDMI, adresse et KVM Remote, et en
-	// bas une barre qui ouvre les Réglages (le rond de 28 px en haut était trop
-	// petit). En paysage (240 px de haut), la carte HDMI passe de 120 à 86 px
-	// pour que les trois tiennent au-dessus des points de page (y 230).
-	const int32_t h_hdmi = portrait() ? 120 : 86;
-	const int32_t y_info = 34 + h_hdmi + 8, y_barre = y_info + 58 + 6;
-	const int32_t h_barre = LV_MIN(40, H - 16 - y_barre);
-	// Lignes de la carte : titre et définition remontés de 4 et 6 px en
-	// paysage, pour garder 6 px sous le texte (contrôle BORD).
-	const int32_t y_titre = portrait() ? 38 : 34, y_ligne = portrait() ? 66 : 60;
-
-	// Toute la carte ouvre la page Ordinateur (entrée HDMI et liaison USB).
-	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, h_hdmi, surface(), RAYON);
-	cible(c, Action::OUVRIR_ORDINATEUR, 0, surface2());
-	icone(c, &ic_next, texte3(), W - 2 * MARGE - 30, 14);
-	if (vide(g_d.machine) && !g_hdmi.signal) {
-		// Aucun ordinateur connu : on le dit, et comment en brancher un.
-		icone(c, &ic_monitor, texte3(), 14, 14);
-		// 22 px, ou 18 si le titre ne tient pas dans la carte (portrait :
-		// « Ningún ordenador » en 22 px dépasse les 188 px de texte).
-		const lv_font_t *ft = lv_text_get_width(tr(T::AUCUNE_MACHINE), lv_strlen(tr(T::AUCUNE_MACHINE)),
-						      F_700_22(), 0) <= W - 2 * MARGE - 28
-					      ? F_700_22()
-					      : F_600_18();
-		// En paysage (carte de 86 px) : titre en 15 px à y 32 et aide en
-		// 11 px sur deux lignes à y 52, qui finit à 80, 6 px du bas.
-		texte_(c, tr(T::AUCUNE_MACHINE), portrait() ? ft : F_600_15(), texte(), 14, portrait() ? y_titre : 32);
-		lv_obj_t *aide = texte_(c, tr(T::AUCUNE_MACHINE_AIDE), portrait() ? F_500_12() : F_500_11(), texte2(), 14,
-					portrait() ? y_ligne + 2 : 52);
-		// Retour à la ligne : la phrase ne tient pas toujours sur une ligne.
-		lv_obj_set_width(aide, W - 2 * MARGE - 28);
-		lv_label_set_long_mode(aide, LV_LABEL_LONG_WRAP);
-		lv_obj_set_style_text_line_space(aide, portrait() ? 2 : 0, 0);
-	} else {
-		icone(c, &ic_monitor, texte2(), 14, 14);
-		// Carte de 246 px, 14 de marge de chaque côté : 218 px pour le nom.
-		// Sans nom de machine (le boîtier ne le connaît pas) : « HDMI » et
-		// « Ordinateur », avec la définition reçue.
-		const bool nom = !vide(g_d.machine);
-		// 34 px à droite : le chevron (16 px) et 4 px de marge.
-		borner(texte_(c, nom && !vide(g_d.systeme) ? g_d.systeme : "HDMI", F_500_12(), texte2(), 38, 16), W - 2 * MARGE - 38 - 34);
-		borner(texte_(c, nom ? g_d.machine : tr(T::ORDINATEUR), F_700_22(), titre(), 14, y_titre), W - 2 * MARGE - 28);
-		char ligne[64];
-		// En portrait (188 px de texte), un seul espace autour des points.
-		const char *sep = portrait() ? " \xC2\xB7 " : "  \xC2\xB7  ";
-		if (g_hdmi.signal)
-			std::snprintf(ligne, sizeof ligne, "%d x %d%s%d %s", g_hdmi.largeur, g_hdmi.hauteur, sep, g_hdmi.ips,
-				      tr(T::IPS));
-		else
-			std::snprintf(ligne, sizeof ligne, "3456 x 2234%s60 %s%sH.265", sep, tr(T::IPS), sep);
-		texte_(c, ligne, F_500_12(), texte2(), 14, y_ligne);
-		// Canaux de l'IA : dessinés, pas encore branchés ; rendus seulement,
-		// et seulement quand la carte a sa hauteur pleine.
-		if (g_d.demo && h_hdmi >= 120) {
-			lv_obj_t *t = pastille(c, tr(T::CANAL_TEXTE), true, 14, 88);
-			lv_obj_update_layout(t);
-			pastille(c, tr(T::CANAL_VISION), false, 14 + lv_obj_get_width(t) + 6, 88);
-		}
-	}
-
-	// Une carte, deux lignes de 29 px (légende à gauche, valeur à droite),
-	// comme les réglages d'iOS : chaque valeur dispose de presque toute la
-	// largeur. L'IP n'est jamais tronquée ; le nom de l'appareil prend le reste.
+	// 26/12, demande d'Emm : carte de l'ordinateur plus fine pour faire tenir
+	// plus d'informations, sans cible trop petite. Quatre blocs :
+	//  - l'ordinateur sur deux lignes (nom, puis système, définition, cadence) ;
+	//  - trois lignes d'informations, chacune sa propre cible (Adresse ouvre
+	//    le Wi-Fi, KVM Remote les appareils, Tailscale l'accès à distance) ;
+	//  - la barre des Réglages (demande du 24/12, gardée).
+	// Hauteurs : 36 px par ligne en portrait, 32 en paysage, les 32 px d'une
+	// cible au doigt ; tout finit au-dessus des points de page (H - 10).
+	const bool p = portrait();
 	const int32_t wc = W - 2 * MARGE;
-	// 58 px : deux lignes de 29 ; 6 px de marge haute et basse (contrôle BORD).
-	lv_obj_t *a = boite(s, MARGE, y_info, wc, 58, surface(), RAYON_PETIT);
+	const int32_t y_carte = p ? 40 : 36, h_carte = p ? 56 : 48;
+	const int32_t h_ligne = p ? 36 : 32;
+	const int32_t y_info = y_carte + h_carte + 6;
+	const int32_t y_barre = y_info + 3 * h_ligne + 6;
+	const int32_t h_barre = LV_MIN(p ? 36 : 32, H - 14 - y_barre);
+
+	// Carte de l'ordinateur : toute la carte ouvre la page Ordinateur. Sans
+	// icône : le nom et sa ligne partent de x 12 et ont 24 px de plus (rendu
+	// du 26/12 : « 60 i/s » coupé en portrait avec l'icône).
+	const bool rien = vide(g_d.machine) && !g_hdmi.signal;
+	const int32_t wt = wc - 12 - 34; // jusqu'au chevron (16 px) moins 18 px
+	const char *nom = rien ? tr(T::AUCUNE_MACHINE) : !vide(g_d.machine) ? g_d.machine : tr(T::ORDINATEUR);
+	char ligne[96];
+	if (rien) {
+		// L'aide (« Branche un ordinateur en HDMI et en USB ») tient en
+		// portrait sur deux lignes ; en paysage, une seule ligne de 214 px ne
+		// la contient dans aucune langue (rendu du 26/12) : « HDMI · USB ».
+		std::snprintf(ligne, sizeof ligne, "%s", p ? tr(T::AUCUNE_MACHINE_AIDE) : "HDMI \xC2\xB7 USB");
+	} else {
+		char def[48];
+		if (g_hdmi.signal)
+			std::snprintf(def, sizeof def, "%dx%d \xC2\xB7 %d %s", g_hdmi.largeur, g_hdmi.hauteur, g_hdmi.ips, tr(T::IPS));
+		else
+			std::snprintf(def, sizeof def, "3456x2234 \xC2\xB7 60 %s", tr(T::IPS));
+		// Système devant (« macOS 27 ») s'il tient sur la ligne, sinon la
+		// définition seule : elle n'est jamais coupée.
+		const char *sys = !vide(g_d.machine) && !vide(g_d.systeme) ? g_d.systeme : "HDMI";
+		std::snprintf(ligne, sizeof ligne, "%s \xC2\xB7 %s", sys, def);
+		if (lv_text_get_width(ligne, lv_strlen(ligne), F_500_11(), 0) > wt)
+			std::snprintf(ligne, sizeof ligne, "%s", def);
+	}
+	// Nom en 18 px en portrait s'il tient, sinon 15 (« Ningún ordenador »).
+	const lv_font_t *fn = p && lv_text_get_width(nom, lv_strlen(nom), F_600_18(), 0) <= wt ? F_600_18() : F_600_15();
+	const int32_t hn = lv_font_get_line_height(fn), hl = lv_font_get_line_height(F_500_11());
+	// Sans ordinateur, en portrait : l'aide revient à la ligne et la carte
+	// grandit d'autant (18 px de libre au-dessus des points de page).
+	lv_obj_t *c = boite(s, MARGE, y_carte, wc, h_carte, surface(), RAYON_PETIT);
+	cible(c, Action::OUVRIR_ORDINATEUR, 0, surface2());
+	lv_obj_t *tn = texte_(c, nom, fn, rien ? texte() : titre(), 12, 0);
+	borner(tn, wt);
+	lv_obj_t *tl = texte_(c, ligne, F_500_11(), texte2(), 12, 0);
+	lv_obj_set_width(tl, wt);
+	int32_t h_aide = hl;
+	if (rien && p) {
+		lv_label_set_long_mode(tl, LV_LABEL_LONG_WRAP);
+		lv_obj_update_layout(tl);
+		h_aide = lv_obj_get_height(tl);
+	} else {
+		lv_label_set_long_mode(tl, LV_LABEL_LONG_DOT);
+		lv_obj_set_height(tl, hl); // une ligne : sans hauteur, LONG_DOT revient à la ligne
+	}
+	const int32_t h_c = LV_MAX(h_carte, hn + h_aide + 2 + 2 * (p ? 9 : 6));
+	lv_obj_set_height(c, h_c);
+	const int32_t yn = (h_c - hn - 2 - h_aide) / 2;
+	lv_obj_set_y(tn, yn);
+	lv_obj_set_y(tl, yn + hn + 2);
+	icone(c, &ic_next, texte3(), wc - 28, (h_c - 16) / 2);
+	const int32_t dy = h_c - h_carte; // les blocs suivants descendent d'autant
+
+	// Trois lignes d'informations dans une carte, légende à gauche, valeur à
+	// droite, comme les réglages d'iOS. L'IP n'est jamais tronquée.
+	lv_obj_t *a = boite(s, MARGE, y_info + dy, wc, 3 * h_ligne, surface(), RAYON_PETIT);
 	lv_obj_set_style_clip_corner(a, true, 0);
 	struct Ligne {
 		const lv_image_dsc_t *ic;
@@ -1003,11 +1009,10 @@ void accueil_complet(lv_obj_t *s)
 		const char *legende, *valeur;
 		bool tronquable;
 		lv_color_t couleur_valeur;
+		Action action;
 	};
-	// Seconde ligne : les appareils KVM Remote associés (30/11). Aucun :
-	// « Associer » en couleur ; un en ligne : « Connecté » et son nom ; tous hors
-	// ligne : leur nombre, en gris. Toute la carte (58 px) ouvre la page
-	// Appareils : une ligne de 29 px serait sous les 32 px d'une cible au doigt.
+	// KVM Remote : aucun appareil, « Associer » en couleur ; un en ligne,
+	// « Connecté » et son nom ; tous hors ligne, leur nombre en gris.
 	const Appareil *en_ligne = nullptr;
 	for (const Appareil &ap : g_appareils)
 		if (ap.en_ligne && !en_ligne)
@@ -1017,39 +1022,56 @@ void accueil_complet(lv_obj_t *s)
 		std::snprintf(nombre, sizeof nombre, "%s", tr(T::APPAREIL_UN));
 	else
 		std::snprintf(nombre, sizeof nombre, tr(T::APPAREILS_N), static_cast<int>(g_appareils.size()));
-	// Rendus de démonstration sans liste : l'ancien nom d'exemple (« iPhone d'Emma »).
 	const bool exemple = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
-	Ligne seconde { &ic_phone_s, texte3(), "KVM Remote", tr(T::ASSOCIER), false, accent() };
+	Ligne remote { &ic_phone_s, texte3(), "KVM Remote", tr(T::ASSOCIER), false, accent(), Action::OUVRIR_APPAREILS };
 	if (en_ligne)
-		seconde = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), en_ligne->nom.c_str(), true, texte() };
+		remote = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), en_ligne->nom.c_str(), true, texte(), Action::OUVRIR_APPAREILS };
 	else if (exemple)
-		seconde = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte() };
+		remote = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte(), Action::OUVRIR_APPAREILS };
 	else if (!g_appareils.empty())
-		seconde = Ligne { &ic_phone_s, texte3(), "KVM Remote", nombre, false, texte2() };
-	const Ligne lignes[2] = {
-		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte() },
-		seconde,
+		remote = Ligne { &ic_phone_s, texte3(), "KVM Remote", nombre, false, texte2(), Action::OUVRIR_APPAREILS };
+	// Tailscale : son adresse quand il est connecté, sinon son état.
+	const std::string &e = g_distance.etat;
+	const bool ts = e == "Running" && !g_distance.ip.empty();
+	const char *ts_etat = e.empty()                                     ? tr(T::NON_INSTALLE)
+			      : e == "NeedsLogin" || e == "NeedsMachineAuth" ? tr(T::CONNEXION_REQUISE)
+			      : e == "Running"                               ? tr(T::CONNECTE)
+									     : tr(T::DECONNECTE);
+	const Ligne lignes[3] = {
+		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte(), Action::OUVRIR_WIFI },
+		remote,
+		{ &ic_globe_s, ts ? vert() : texte3(), "Tailscale", ts ? g_distance.ip.c_str() : ts_etat, false,
+		  ts ? texte() : texte2(), Action::OUVRIR_DISTANCE },
 	};
-	cible(a, Action::OUVRIR_APPAREILS);
-	for (int i = 0; i < 2; ++i) {
-		const int32_t y = i * 29;
-		icone(a, lignes[i].ic, lignes[i].teinte, 12, y + 7);
-		lv_obj_t *leg = texte_(a, lignes[i].legende, F_500_12(), texte3(), 32, y + 7);
+	const int32_t f = lv_font_get_line_height(F_600_13());
+	for (int i = 0; i < 3; ++i) {
+		const int32_t y = i * h_ligne;
+		// Chaque ligne est sa propre cible, toute la largeur et toute sa hauteur.
+		lv_obj_t *r = boite(a, 0, y, wc, h_ligne, surface(), 0);
+		cible(r, lignes[i].action, 0, surface2());
+		icone(r, lignes[i].ic, lignes[i].teinte, 12, (h_ligne - 14) / 2);
+		lv_obj_t *leg = texte_(r, lignes[i].legende, F_500_12(), texte3(), 32, (h_ligne - f) / 2 + 1);
 		lv_obj_update_layout(leg);
-		// Valeur : depuis la fin de la légende + 12 px jusqu'au bord - 12 px.
 		const int32_t x0 = 32 + lv_obj_get_width(leg) + 12;
-		// y + 6 : 6 px sous le haut de la carte, la marge minimale du contrôle.
-		lv_obj_t *v = texte_(a, lignes[i].valeur, F_600_13(), lignes[i].couleur_valeur, 0, y + 6);
+		// Un état traduit (« Nicht eingerichtet ») passe en 12 puis 11 px
+		// plutôt que d'être coupé ; un nom d'appareil, lui, peut l'être.
+		const lv_font_t *fv = F_600_13();
+		const char *tv = lignes[i].valeur;
+		for (const lv_font_t *g : { F_500_12(), F_500_11() })
+			if (lv_text_get_width(tv, lv_strlen(tv), fv, 0) > wc - 12 - x0)
+				fv = g;
+		lv_obj_t *v = texte_(r, tv, fv, lignes[i].couleur_valeur, 0, (h_ligne - lv_font_get_line_height(fv)) / 2);
 		if (lignes[i].tronquable)
 			borner(v, wc - 12 - x0);
 		lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_RIGHT, 0);
 		lv_obj_update_layout(v);
 		lv_obj_set_x(v, wc - 12 - lv_obj_get_width(v));
+		if (i)
+			boite(a, 32, y, wc - 44, 1, filet(), 0);
 	}
-	boite(a, 32, 29, wc - 44, 1, filet(), 0);
 
-	// Barre des Réglages : toute la largeur, 40 px en portrait, 34 en paysage.
-	lv_obj_t *b = boite(s, MARGE, y_barre, wc, h_barre, surface(), RAYON_PETIT);
+	// Barre des Réglages : toute la largeur.
+	lv_obj_t *b = boite(s, MARGE, y_barre + dy, wc, h_barre, surface(), RAYON_PETIT);
 	cible(b, Action::OUVRIR_REGLAGES, 0, surface2());
 	icone(b, &ic_grid_s, accent(), 12, (h_barre - 14) / 2);
 	borner(texte_(b, tr(T::REGLAGES), F_600_13(), texte(), 34, (h_barre - 17) / 2), wc - 34 - 36);
@@ -2365,7 +2387,7 @@ lv_obj_t *page_langue_milieu() { return page_langue_defilee(2 * 40); }
 lv_obj_t *page_langue_fin() { return page_langue_defilee(LV_COORD_MAX); }
 
 // 9. MISES À JOUR : version installée, version publiée (Releases GitHub du
-// fork, vérifiées par le serveur toutes les 6 h), installation.
+// fork, vérifiées par le serveur toutes les heures), installation.
 lv_obj_t *page_maj()
 {
 	lv_obj_t *s = ecran_vide();

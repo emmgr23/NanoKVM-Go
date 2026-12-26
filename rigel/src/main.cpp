@@ -1246,14 +1246,21 @@ void test_navigation(const std::string &dossier)
 	glisser(60, 120, 220, 120);
 	verifier(app_ecran() == Ecran::ACCUEIL, "glisser à droite jusqu'à l'accueil");
 	// Accueil -> Appareils (carte du bas, ou icône en haut à droite) -> Associer.
-	// Carte adresse et KVM Remote : y 128 à 186 en paysage depuis le 24/12.
-	const int32_t y_carte_bas = 157, y_premiere_ligne = 34 + 4 + 22;
+	// Ligne KVM Remote de l'accueil (26/12) : en paysage, carte des
+	// informations à y 90, lignes de 32 px ; la deuxième va de 122 à 154.
+	const int32_t y_carte_bas = 138, y_premiere_ligne = 34 + 4 + 22;
 	auto vers_associer = [&]() {
 		toucher(135, y_carte_bas);
 		toucher(135, y_premiere_ligne + static_cast<int32_t>(appareils().size()) * 44);
 	};
+	toucher(135, 106);
+	verifier(app_ecran() == Ecran::WIFI, "ligne Adresse de l'accueil : Wi-Fi");
+	toucher(30, 18);
+	toucher(135, 170);
+	verifier(app_ecran() == Ecran::DISTANCE, "ligne Tailscale de l'accueil : accès à distance");
+	toucher(30, 18);
 	toucher(135, y_carte_bas);
-	verifier(app_ecran() == Ecran::APPAREILS, "carte du bas de l'accueil : Appareils");
+	verifier(app_ecran() == Ecran::APPAREILS, "ligne KVM Remote de l'accueil : Appareils");
 	toucher(135, y_premiere_ligne);
 	verifier(app_ecran() == Ecran::ASSOCIER, "Appareils : « Associer un appareil »");
 	glisser(60, 120, 220, 120);

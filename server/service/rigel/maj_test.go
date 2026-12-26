@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestPlusRecente(t *testing.T) {
@@ -137,4 +138,35 @@ func TestLancerEffaceAnnoncePerimee(t *testing.T) {
 			t.Fatalf("installée %s : annonce gardée = %v", c.courante, err == nil)
 		}
 	}
+}
+
+// 26/12 : la page web proposait 0.3.2, l'écran rien (vérification de
+// l'écran toutes les 6 h). Une vérification de la page fait vérifier l'écran.
+func TestVerifierBientot(t *testing.T) {
+	d := t.TempDir()
+	aF, aD, aE := FichierMaj, DemandeMaj, EtatMaj
+	FichierMaj, DemandeMaj, EtatMaj = filepath.Join(d, "maj"), filepath.Join(d, "dem"), filepath.Join(d, "etat")
+	t.Cleanup(func() { FichierMaj, DemandeMaj, EtatMaj = aF, aD, aE })
+	v := &VeilleMaj{
+		Courante: func() string { return "0.3.1" },
+		Derniere: func() (string, int64, error) { return "0.3.2", 34294449, nil },
+	}
+	ctx, fin := context.WithCancel(context.Background())
+	defer fin()
+	go v.Lancer(ctx)
+	time.Sleep(50 * time.Millisecond)
+	if _, err := os.Stat(FichierMaj); err == nil {
+		t.Fatal("pas de vérification avant les 2 min ni la demande")
+	}
+	v.VerifierBientot()
+	for i := 0; i < 50; i++ {
+		if b, err := os.ReadFile(FichierMaj); err == nil {
+			if string(b) != "0.3.1\t0.3.2\t34294449\n" {
+				t.Fatalf("%q", b)
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("l'écran n'a pas vérifié dans la seconde")
 }

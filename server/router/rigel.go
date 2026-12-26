@@ -132,6 +132,7 @@ func rigelRouter(r *gin.Engine) {
 		},
 	}
 	veille.Noter = func(niveau, message string) { rigel.NoterJournal(rigel.DefaultDir, "maj", niveau, message) }
+	application.ApresVerification = veille.VerifierBientot
 	go veille.Lancer(context.Background())
 	// Tailscale pour l'écran (page Distance) : état, adresse et nom écrits
 	// toutes les 10 s dans /run/rigel/tailscale.

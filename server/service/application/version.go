@@ -40,6 +40,10 @@ type Latest struct {
 // Ce n'est pas une panne : il n'y a simplement rien de plus récent.
 var ErrNoRelease = errors.New("no release published")
 
+// ApresVerification : appelée quand la page des mises à jour vient
+// d'interroger le serveur (fresh=1) ; Rigel y fait vérifier l'écran.
+var ApresVerification func()
+
 var currentVersionForVersion = CurrentVersion
 var getLatestForVersion = getLatest
 var applicationHTTPClient = http.DefaultClient
@@ -86,6 +90,9 @@ func (s *Service) GetVersion(c *gin.Context) {
 		return
 	}
 	latestVersion := normalizeVersion(latest.Version)
+	if c.Query("fresh") == "1" && ApresVerification != nil {
+		ApresVerification()
+	}
 
 	rsp.OkRspWithData(c, &proto.GetVersionRsp{
 		Current: currentVersion,

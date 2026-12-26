@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -28,9 +29,11 @@ const (
 	// Premier regard 2 min après le démarrage : le Wi-Fi et l'heure ont eu le
 	// temps de s'établir (le fuseau automatique attend aussi le réseau).
 	premiereVerifMaj = 2 * time.Minute
-	// Puis toutes les 6 h : une release publiée le soir est vue avant le
-	// lendemain matin, et GitHub reçoit 4 requêtes par jour et par boîtier.
-	periodeVerifMaj = 6 * time.Hour
+	// Puis toutes les heures (26/12 : à 6 h, la 0.3.2 publiée à 10:49 n'était
+	// pas sur l'écran à 11:26, la vérification d'avant datait de 9:10). 24
+	// lectures de latest.json par jour et par boîtier : un fichier de 186
+	// octets servi par les téléchargements de GitHub, hors limite de l'API.
+	periodeVerifMaj = time.Hour
 	// Après un échec (pas de réseau), nouvel essai 15 min plus tard.
 	reessaiVerifMaj = 15 * time.Minute
 )
@@ -48,6 +51,26 @@ type VeilleMaj struct {
 	// web) : le serveur de Sipeed ne garde que ses erreurs (niveau du
 	// journal par défaut, mesuré le 01/12 : aucune ligne Info ni Warn).
 	Noter func(niveau, message string)
+
+	// bientot : vérifier tout de suite (VerifierBientot).
+	bientot chan struct{}
+	once    sync.Once
+}
+
+func (v *VeilleMaj) canal() chan struct{} {
+	v.once.Do(func() { v.bientot = make(chan struct{}, 1) })
+	return v.bientot
+}
+
+// VerifierBientot : la page web vient de vérifier les mises à jour. Le
+// 26/12, elle proposait 0.3.1 -> 0.3.2 alors que l'écran n'affichait rien :
+// la vérification de l'écran ne passe que toutes les 6 h (la dernière à
+// 9:10, la release à 10:49). L'écran vérifie donc à son tour, dans la seconde.
+func (v *VeilleMaj) VerifierBientot() {
+	select {
+	case v.canal() <- struct{}{}:
+	default:
+	}
 }
 
 func (v *VeilleMaj) noter(niveau, message string) {
@@ -154,10 +177,13 @@ func (v *VeilleMaj) Lancer(ctx context.Context) {
 	prochaine := time.Now().Add(premiereVerifMaj)
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
+	bientot := v.canal()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-bientot:
+			prochaine = time.Now().Add(v.Verifier())
 		case maintenant := <-t.C:
 			if !maintenant.Before(prochaine) {
 				prochaine = maintenant.Add(v.Verifier())
