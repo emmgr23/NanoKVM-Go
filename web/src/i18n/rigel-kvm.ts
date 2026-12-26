@@ -455,7 +455,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Send this camera',
     webcamStop: 'Stop the camera',
     fleetHint:
-      'Other Rigel KVMs, each plugged into its own computer. Give them all the same fleet key, then add a KVM by its address (local network or Tailscale): it adds this one back.',
+      'Other Rigel KVMs, each plugged into its own computer. Give them all the same fleet key, then add a KVM by its address (local network, Tailscale or NetBird): it adds this one back.',
     fleetName: 'Name of this KVM',
     fleetKey: 'Fleet key',
     fleetKeySet: 'Set. Copy it to the other KVMs.',
@@ -751,7 +751,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Envoyer cette caméra',
     webcamStop: 'Arrêter la caméra',
     fleetHint:
-      'Les autres KVM Rigel, chacun branché à son ordinateur. Donnez-leur la même clé de flotte, puis ajoutez un KVM par son adresse (réseau local ou Tailscale) : il ajoute celui-ci en retour.',
+      'Les autres KVM Rigel, chacun branché à son ordinateur. Donnez-leur la même clé de flotte, puis ajoutez un KVM par son adresse (réseau local, Tailscale ou NetBird) : il ajoute celui-ci en retour.',
     fleetName: 'Nom de ce KVM',
     fleetKey: 'Clé de flotte',
     fleetKeySet: 'Définie. Recopiez-la sur les autres KVM.',
@@ -1052,7 +1052,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Enviar esta cámara',
     webcamStop: 'Detener la cámara',
     fleetHint:
-      'Otros KVM Rigel, cada uno conectado a su ordenador. Dales a todos la misma clave de flota y añade un KVM por su dirección (red local o Tailscale): él añade este a su vez.',
+      'Otros KVM Rigel, cada uno conectado a su ordenador. Dales a todos la misma clave de flota y añade un KVM por su dirección (red local, Tailscale o NetBird): él añade este a su vez.',
     fleetName: 'Nombre de este KVM',
     fleetKey: 'Clave de flota',
     fleetKeySet: 'Definida. Cópiala en los demás KVM.',
@@ -1353,7 +1353,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Diese Kamera senden',
     webcamStop: 'Kamera stoppen',
     fleetHint:
-      'Andere Rigel-KVMs, jeder an seinen eigenen Computer angeschlossen. Gib allen denselben Verbundschlüssel und füge einen KVM über seine Adresse hinzu (lokales Netz oder Tailscale): Er fügt diesen umgekehrt hinzu.',
+      'Andere Rigel-KVMs, jeder an seinen eigenen Computer angeschlossen. Gib allen denselben Verbundschlüssel und füge einen KVM über seine Adresse hinzu (lokales Netz, Tailscale oder NetBird): Er fügt diesen umgekehrt hinzu.',
     fleetName: 'Name dieses KVM',
     fleetKey: 'Verbundschlüssel',
     fleetKeySet: 'Festgelegt. Auf die anderen KVMs kopieren.',
@@ -1655,7 +1655,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Invia questa fotocamera',
     webcamStop: 'Ferma la fotocamera',
     fleetHint:
-      'Altri KVM Rigel, ognuno collegato al proprio computer. Dai a tutti la stessa chiave di flotta, poi aggiungi un KVM con il suo indirizzo (rete locale o Tailscale): lui aggiunge questo a sua volta.',
+      'Altri KVM Rigel, ognuno collegato al proprio computer. Dai a tutti la stessa chiave di flotta, poi aggiungi un KVM con il suo indirizzo (rete locale, Tailscale o NetBird): lui aggiunge questo a sua volta.',
     fleetName: 'Nome di questo KVM',
     fleetKey: 'Chiave di flotta',
     fleetKeySet: 'Impostata. Copiala sugli altri KVM.',
@@ -1955,7 +1955,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Enviar esta câmara',
     webcamStop: 'Parar a câmara',
     fleetHint:
-      'Outros KVM Rigel, cada um ligado ao seu computador. Dê a todos a mesma chave de frota e adicione um KVM pelo endereço (rede local ou Tailscale): ele adiciona este de volta.',
+      'Outros KVM Rigel, cada um ligado ao seu computador. Dê a todos a mesma chave de frota e adicione um KVM pelo endereço (rede local, Tailscale ou NetBird): ele adiciona este de volta.',
     fleetName: 'Nome deste KVM',
     fleetKey: 'Chave de frota',
     fleetKeySet: 'Definida. Copie-a para os outros KVM.',
@@ -2254,7 +2254,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Deze camera verzenden',
     webcamStop: 'Camera stoppen',
     fleetHint:
-      "Andere Rigel-KVM's, elk aan een eigen computer. Geef ze allemaal dezelfde vlootsleutel en voeg een KVM toe via zijn adres (lokaal netwerk of Tailscale): hij voegt deze terug toe.",
+      "Andere Rigel-KVM's, elk aan een eigen computer. Geef ze allemaal dezelfde vlootsleutel en voeg een KVM toe via zijn adres (lokaal netwerk, Tailscale of NetBird): hij voegt deze terug toe.",
     fleetName: 'Naam van deze KVM',
     fleetKey: 'Vlootsleutel',
     fleetKeySet: "Ingesteld. Kopieer hem naar de andere KVM's.",
@@ -2552,7 +2552,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Wyślij tę kamerę',
     webcamStop: 'Zatrzymaj kamerę',
     fleetHint:
-      'Inne KVM Rigel, każdy podłączony do własnego komputera. Daj im wszystkim ten sam klucz floty, potem dodaj KVM po adresie (sieć lokalna lub Tailscale): on doda ten z powrotem.',
+      'Inne KVM Rigel, każdy podłączony do własnego komputera. Daj im wszystkim ten sam klucz floty, potem dodaj KVM po adresie (sieć lokalna, Tailscale lub NetBird): on doda ten z powrotem.',
     fleetName: 'Nazwa tego KVM',
     fleetKey: 'Klucz floty',
     fleetKeySet: 'Ustawiony. Skopiuj go na pozostałe KVM.',
@@ -2848,7 +2848,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Odeslat tuto kameru',
     webcamStop: 'Zastavit kameru',
     fleetHint:
-      'Další KVM Rigel, každý připojený ke svému počítači. Dejte všem stejný klíč flotily a přidejte KVM podle adresy (místní síť nebo Tailscale): on přidá tento zpět.',
+      'Další KVM Rigel, každý připojený ke svému počítači. Dejte všem stejný klíč flotily a přidejte KVM podle adresy (místní síť, Tailscale nebo NetBird): on přidá tento zpět.',
     fleetName: 'Název tohoto KVM',
     fleetKey: 'Klíč flotily',
     fleetKeySet: 'Nastaven. Zkopírujte ho do ostatních KVM.',
@@ -3142,7 +3142,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Send dette kamera',
     webcamStop: 'Stop kameraet',
     fleetHint:
-      "Andre Rigel-KVM'er, hver koblet til sin egen computer. Giv dem alle den samme flådenøgle, og tilføj derefter en KVM via dens adresse (lokalt netværk eller Tailscale): den tilføjer denne tilbage.",
+      "Andre Rigel-KVM'er, hver koblet til sin egen computer. Giv dem alle den samme flådenøgle, og tilføj derefter en KVM via dens adresse (lokalt netværk, Tailscale eller NetBird): den tilføjer denne tilbage.",
     fleetName: 'Navn på denne KVM',
     fleetKey: 'Flådenøgle',
     fleetKeySet: "Angivet. Kopiér den til de andre KVM'er.",
@@ -3439,7 +3439,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Kamera küldése',
     webcamStop: 'Kamera leállítása',
     fleetHint:
-      'Más Rigel KVM-ek, mindegyik a saját számítógépéhez csatlakozik. Adja meg mindnek ugyanazt a flottakulcsot, majd adjon hozzá egy KVM-et a címével (helyi hálózat vagy Tailscale): az visszafelé is hozzáadja ezt.',
+      'Más Rigel KVM-ek, mindegyik a saját számítógépéhez csatlakozik. Adja meg mindnek ugyanazt a flottakulcsot, majd adjon hozzá egy KVM-et a címével (helyi hálózat, Tailscale vagy NetBird): az visszafelé is hozzáadja ezt.',
     fleetName: 'A KVM neve',
     fleetKey: 'Flottakulcs',
     fleetKeySet: 'Beállítva. Másolja át a többi KVM-re.',
@@ -3736,7 +3736,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Kirim kamera ini',
     webcamStop: 'Hentikan kamera',
     fleetHint:
-      'KVM Rigel lain, masing-masing tersambung ke komputernya sendiri. Beri semuanya kunci armada yang sama, lalu tambahkan KVM lewat alamatnya (jaringan lokal atau Tailscale): ia menambahkan KVM ini kembali.',
+      'KVM Rigel lain, masing-masing tersambung ke komputernya sendiri. Beri semuanya kunci armada yang sama, lalu tambahkan KVM lewat alamatnya (jaringan lokal, Tailscale, atau NetBird): ia menambahkan KVM ini kembali.',
     fleetName: 'Nama KVM ini',
     fleetKey: 'Kunci armada',
     fleetKeySet: 'Sudah diatur. Salin ke KVM lain.',
@@ -4027,7 +4027,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: '이 카메라 보내기',
     webcamStop: '카메라 중지',
     fleetHint:
-      '각자 자기 컴퓨터에 연결된 다른 Rigel KVM입니다. 모두에게 같은 플릿 키를 주고 주소(로컬 네트워크 또는 Tailscale)로 KVM을 추가하면 상대도 이 KVM을 추가합니다.',
+      '각자 자기 컴퓨터에 연결된 다른 Rigel KVM입니다. 모두에게 같은 플릿 키를 주고 주소(로컬 네트워크, Tailscale 또는 NetBird)로 KVM을 추가하면 상대도 이 KVM을 추가합니다.',
     fleetName: '이 KVM의 이름',
     fleetKey: '플릿 키',
     fleetKeySet: '설정됨. 다른 KVM에 복사하세요.',
@@ -4319,7 +4319,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Send dette kameraet',
     webcamStop: 'Stopp kameraet',
     fleetHint:
-      'Andre Rigel-KVM-er, hver koblet til sin egen datamaskin. Gi alle samme flåtenøkkel, og legg til en KVM med adressen (lokalt nett eller Tailscale): den legger til denne tilbake.',
+      'Andre Rigel-KVM-er, hver koblet til sin egen datamaskin. Gi alle samme flåtenøkkel, og legg til en KVM med adressen (lokalt nett, Tailscale eller NetBird): den legger til denne tilbake.',
     fleetName: 'Navnet på denne KVM-en',
     fleetKey: 'Flåtenøkkel',
     fleetKeySet: 'Angitt. Kopier den til de andre KVM-ene.',
@@ -4612,7 +4612,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'ส่งกล้องนี้',
     webcamStop: 'หยุดกล้อง',
     fleetHint:
-      'KVM Rigel เครื่องอื่น แต่ละเครื่องต่อกับคอมพิวเตอร์ของตัวเอง ให้ทุกเครื่องใช้คีย์กลุ่มเดียวกัน แล้วเพิ่ม KVM ด้วยที่อยู่ (เครือข่ายภายในหรือ Tailscale) แล้วเครื่องนั้นจะเพิ่มเครื่องนี้กลับ',
+      'KVM Rigel เครื่องอื่น แต่ละเครื่องต่อกับคอมพิวเตอร์ของตัวเอง ให้ทุกเครื่องใช้คีย์กลุ่มเดียวกัน แล้วเพิ่ม KVM ด้วยที่อยู่ (เครือข่ายภายใน, Tailscale หรือ NetBird) แล้วเครื่องนั้นจะเพิ่มเครื่องนี้กลับ',
     fleetName: 'ชื่อของ KVM นี้',
     fleetKey: 'คีย์กลุ่ม',
     fleetKeySet: 'ตั้งค่าแล้ว คัดลอกไปยัง KVM เครื่องอื่น',
@@ -4902,7 +4902,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Gửi camera này',
     webcamStop: 'Dừng camera',
     fleetHint:
-      'Các KVM Rigel khác, mỗi cái cắm vào máy tính riêng. Cho tất cả cùng một khóa đội, rồi thêm KVM bằng địa chỉ (mạng nội bộ hoặc Tailscale): nó sẽ thêm lại KVM này.',
+      'Các KVM Rigel khác, mỗi cái cắm vào máy tính riêng. Cho tất cả cùng một khóa đội, rồi thêm KVM bằng địa chỉ (mạng nội bộ, Tailscale hoặc NetBird): nó sẽ thêm lại KVM này.',
     fleetName: 'Tên của KVM này',
     fleetKey: 'Khóa đội',
     fleetKeySet: 'Đã đặt. Hãy chép sang các KVM khác.',
@@ -5190,7 +5190,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: '发送此摄像头',
     webcamStop: '停止摄像头',
     fleetHint:
-      '其他 Rigel KVM，各自连接到自己的电脑。给它们相同的集群密钥，然后按地址（局域网或 Tailscale）添加 KVM，它会反向添加这台。',
+      '其他 Rigel KVM，各自连接到自己的电脑。给它们相同的集群密钥，然后按地址（局域网、Tailscale 或 NetBird）添加 KVM，它会反向添加这台。',
     fleetName: '此 KVM 的名称',
     fleetKey: '集群密钥',
     fleetKeySet: '已设置。请复制到其他 KVM。',
@@ -5471,7 +5471,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: '傳送此相機',
     webcamStop: '停止相機',
     fleetHint:
-      '其他 Rigel KVM，各自連接到自己的電腦。給它們相同的叢集金鑰，然後按位址（區域網路或 Tailscale）新增 KVM，它會反向新增這台。',
+      '其他 Rigel KVM，各自連接到自己的電腦。給它們相同的叢集金鑰，然後按位址（區域網路、Tailscale 或 NetBird）新增 KVM，它會反向新增這台。',
     fleetName: '此 KVM 的名稱',
     fleetKey: '叢集金鑰',
     fleetKeySet: '已設定。請複製到其他 KVM。',
@@ -5758,7 +5758,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Отправлять эту камеру',
     webcamStop: 'Остановить камеру',
     fleetHint:
-      'Другие KVM Rigel, каждый подключён к своему компьютеру. Дайте всем один ключ группы и добавьте KVM по адресу (локальная сеть или Tailscale): он добавит этот в ответ.',
+      'Другие KVM Rigel, каждый подключён к своему компьютеру. Дайте всем один ключ группы и добавьте KVM по адресу (локальная сеть, Tailscale или NetBird): он добавит этот в ответ.',
     fleetName: 'Имя этого KVM',
     fleetKey: 'Ключ группы',
     fleetKeySet: 'Задан. Скопируйте его на другие KVM.',
@@ -6056,7 +6056,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'Надсилати цю камеру',
     webcamStop: 'Зупинити камеру',
     fleetHint:
-      "Інші KVM Rigel, кожен під'єднаний до свого комп'ютера. Дайте всім однаковий ключ групи, потім додайте KVM за адресою (локальна мережа або Tailscale): він додасть цей у відповідь.",
+      "Інші KVM Rigel, кожен під'єднаний до свого комп'ютера. Дайте всім однаковий ключ групи, потім додайте KVM за адресою (локальна мережа, Tailscale або NetBird): він додасть цей у відповідь.",
     fleetName: 'Назва цього KVM',
     fleetKey: 'Ключ групи',
     fleetKeySet: 'Задано. Скопіюйте його на інші KVM.',
@@ -6354,7 +6354,7 @@ const locales: Record<string, RigelKvmMessages> = {
     webcamStart: 'このカメラを送信',
     webcamStop: 'カメラを停止',
     fleetHint:
-      'それぞれ自分のコンピュータにつながったほかの Rigel KVM です。すべてに同じフリートキーを設定し、アドレス（ローカルネットワークまたは Tailscale）で KVM を追加すると、相手もこの KVM を追加します。',
+      'それぞれ自分のコンピュータにつながったほかの Rigel KVM です。すべてに同じフリートキーを設定し、アドレス（ローカルネットワーク、Tailscale、または NetBird）で KVM を追加すると、相手もこの KVM を追加します。',
     fleetName: 'この KVM の名前',
     fleetKey: 'フリートキー',
     fleetKeySet: '設定済み。ほかの KVM にコピーしてください。',

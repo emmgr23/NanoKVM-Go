@@ -19,7 +19,7 @@ import { PageHeader, Section } from '@/components/rigel/page.tsx';
 
 // Flotte (04/12) : les autres KVM Rigel, chacun branché à son ordinateur.
 // Même clé de flotte sur tous ; on ajoute un KVM par son adresse (réseau
-// local ou Tailscale), il nous ajoute en retour. Vignette de son écran
+// local, Tailscale ou NetBird), il nous ajoute en retour. Vignette de son écran
 // relue toutes les 5 s et texte à taper chez lui ; le texte lu sur l'écran
 // de ce KVM s'envoie à un autre depuis la sélection de texte de la page KVM.
 
