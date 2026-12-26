@@ -267,7 +267,10 @@ func TestSipeedPairingDeleteNetworkHonorsContextTimeout(t *testing.T) {
 	defer server.Close()
 
 	token, _ := newSipeedCredential(sipeedDeviceTokenBytes)
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	// 1 s (100 ms avant) : la poignée de main TLS du serveur de test
+	// dépassait parfois 100 ms sur la CI du 26/12, la requête n'arrivait
+	// jamais et le test échouait au hasard.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	result := make(chan error, 1)
 	go func() {
@@ -279,7 +282,7 @@ func TestSipeedPairingDeleteNetworkHonorsContextTimeout(t *testing.T) {
 	}()
 	select {
 	case <-started:
-	case <-time.After(time.Second):
+	case <-time.After(3 * time.Second):
 		t.Fatal("DeleteNetwork() request did not reach the server")
 	}
 	select {
@@ -287,7 +290,7 @@ func TestSipeedPairingDeleteNetworkHonorsContextTimeout(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("DeleteNetwork() error = %v, want deadline exceeded", err)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(3 * time.Second):
 		t.Fatal("DeleteNetwork() did not stop after its context timed out")
 	}
 }

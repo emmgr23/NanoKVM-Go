@@ -567,14 +567,16 @@ func TestLocalAPILogoutReconcilesTimeoutFromLoggedOutPrefs(t *testing.T) {
 	defer server.Close()
 
 	client := NewLocalClient()
-	client.commandTimeout = 100 * time.Millisecond
+	// 500 ms (100 avant) : sur la CI chargée du 26/12, la requête de
+	// réconciliation dépassait 100 ms et le test échouait au hasard.
+	client.commandTimeout = 500 * time.Millisecond
 	client.localAPI = newLocalAPIClientWithDial(dialToTCP(server.Listener.Addr().String()))
 
 	started := time.Now()
 	if err := client.Logout(); err != nil {
 		t.Fatalf("Logout() error = %v", err)
 	}
-	if elapsed := time.Since(started); elapsed > time.Second {
+	if elapsed := time.Since(started); elapsed > 3*time.Second {
 		t.Fatalf("Logout() reconciliation took %s", elapsed)
 	}
 

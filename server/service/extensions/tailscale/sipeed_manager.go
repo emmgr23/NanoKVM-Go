@@ -514,14 +514,23 @@ func (manager *sipeedManager) waitConnected(
 	client sipeedManagedLocalClient,
 ) (*TsStatus, string, error) {
 	deadline := manager.deps.now().Add(manager.deps.connectTimeout)
-	for {
+	// Rigel (26/12) : aussi un nombre d'essais au plus. Le boîtier n'a pas de
+	// pile et son horloge saute au démarrage ; avec une horloge qui recule
+	// (ou figée, comme dans les tests), la boucle tournait sans fin : sur la
+	// CI, une goroutine oubliée prenait 2 cœurs et faisait échouer au hasard
+	// les tests à 100 ms de délai.
+	essais := 1
+	if manager.deps.connectPoll > 0 {
+		essais += int(manager.deps.connectTimeout / manager.deps.connectPoll)
+	}
+	for n := 1; ; n++ {
 		status, err := client.Status()
 		if err == nil && status.BackendState == "Running" {
 			if ipv4 := tailscaleStatusIPv4(status); ipv4 != "" {
 				return status, ipv4, nil
 			}
 		}
-		if !manager.deps.now().Before(deadline) {
+		if !manager.deps.now().Before(deadline) || n >= essais {
 			return nil, "", errors.New("managed tailscale connection timed out")
 		}
 		if err := manager.deps.wait(ctx, manager.deps.connectPoll); err != nil {
