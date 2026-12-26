@@ -43,6 +43,14 @@ stayed on the Sipeed logo after being plugged in, and only unplugging it again
 brought it back. Nothing was left to tell why: the kernel's messages are lost
 at each reset.
 
+**The freeze on the logo is not fixed yet: its cause has not been found.**
+What Orion changes is that the KVM no longer stays frozen. If the server and
+the screen app are not ready 120 s after power on, Orion restarts the KVM by
+itself (3 times at most in a row) and writes what was blocking to the kernel
+log, which is kept for the next start and shown in **About**. On 26 Dec 2026
+a start froze on the logo on the developer's KVM: Orion restarted it after
+120 s, with no one touching it, and it came back online.
+
 Orion was written first, to make those starts visible and to get out of them
 alone. What it has caught since then, on that KVM:
 
@@ -168,8 +176,9 @@ removed from **Settings, About, Orion base**.
 - **Start-up guard.** If the Rigel server and the screen app are not ready
   120 s after power on, the KVM writes what it is waiting for (including the
   processes stuck on the disk) to the kernel log and restarts, 3 times at most
-  in a row. Checked in test mode and on normal starts (ready in 15 to 19 s);
-  not yet seen on a real stuck start.
+  in a row. Normal starts are ready in 15 to 19 s. Seen on a real stuck start
+  on 26 Dec 2026: the KVM restarted by itself after 120 s and came back
+  online.
 - **Boot that stops early.** A boot that stops before the system starts
   restarts after 3 s; one that cannot start the system repairs the file system
   and tries again. In place, not yet seen on a real failure.
@@ -266,9 +275,10 @@ notch at a time.
 **iPad.** Portrait or landscape; the panel follows the screen and keeps the
 controls under the thumbs, so most of the screen stays for the computer.
 
-**iPhone Duo.** A laptop mode: with the iPhone half folded, the computer
-screen is on the top half and a MacBook style keyboard and trackpad on the
-bottom half.
+**iPhone Duo.** Half folded, it becomes a small laptop: the computer on the
+top half, a keyboard and a trackpad on the bottom half. Unfolded, the computer
+takes the whole screen, and with Mac Screen Sharing all the Mac's displays show
+at once, stacked or side by side.
 
 **Mac.** The same app on the Mac: it controls a KVM box or a VNC computer from
 a window, and it is also what lets an iPhone or an iPad control this Mac with
@@ -289,6 +299,9 @@ installed, or its App Store page if not.
 <p align="center">
   <img src="docs/assets/kvm-remote/panel.webp" alt="One panel for every action, next to the screen" width="49%">
   <img src="docs/assets/kvm-remote/ipad.webp" alt="KVM Remote on iPad, portrait or landscape" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/kvm-remote/iphone-duo.webp" alt="KVM Remote on iPhone Duo: laptop mode with keyboard and trackpad, full screen, all displays at once" width="100%">
 </p>
 <p align="center">
   <img src="docs/assets/kvm-remote/iphone.webp" alt="KVM Remote on iPhone: control panel, actions menu, own shortcuts, VNC, adding a device" width="100%">
