@@ -730,7 +730,7 @@ void maj_appliquer(const materiel::Etat &e)
 	hdmi_choisir(e.hdmi);
 	usb_choisir(e.usb);
 	ssh_choisir(e.ssh_actif, e.ssh_lu);
-	distance_choisir(e.distance);
+	distance_choisir(e.distance, e.netbird);
 	maj_disponible(e.maj_dispo);
 	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat);
 }
@@ -1434,6 +1434,8 @@ int main(int argc, char **argv)
 		journal(Niveau::INFO, "ssh", "%s", etat.ssh_lu ? (etat.ssh_actif ? "active" : "inactive") : "unknown");
 		journal(Niveau::INFO, "distance", "tailscale \"%s\" %s %s", etat.distance.etat.c_str(),
 			etat.distance.ip.c_str(), etat.distance.nom.c_str());
+		journal(Niveau::INFO, "distance", "netbird \"%s\" %s %s", etat.netbird.etat.c_str(),
+			etat.netbird.ip.c_str(), etat.netbird.nom.c_str());
 		// Mesure : valeurs brutes de la puce HDMI au démarrage.
 		journal(Niveau::INFO, "hdmi", "status \"%s\", %d x %d at %d fps: %s", etat.hdmi_statut.c_str(),
 			etat.hdmi.largeur, etat.hdmi.hauteur, etat.hdmi.ips, etat.hdmi.signal ? "signal" : "no signal");

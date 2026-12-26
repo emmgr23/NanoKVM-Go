@@ -454,6 +454,17 @@ lv_obj_t *page_ordinateur_demo() { return page_etat(page_ordinateur); }
 lv_obj_t *page_usb_demo() { return page_etat(page_usb); }
 lv_obj_t *page_ssh_demo() { return page_etat(page_ssh); }
 lv_obj_t *page_distance_demo() { return page_etat(page_distance); }
+// Remote access with NetBird next to Tailscale, then NetBird alone.
+lv_obj_t *page_netbird(lv_obj_t *(*f)(), const Distance &tailscale)
+{
+	distance_choisir(tailscale, Distance { "Running", "100.91.0.25", "kvm-8fbf.netbird.cloud" });
+	lv_obj_t *s = f();
+	distance_choisir({});
+	return s;
+}
+lv_obj_t *page_distance_deux() { return page_netbird(page_distance, Distance { "Running", "100.87.54.46", "kvm-8fbf" }); }
+lv_obj_t *page_distance_netbird() { return page_netbird(page_distance, {}); }
+lv_obj_t *page_accueil_netbird() { return page_netbird(page_accueil, {}); }
 // Page Écran au niveau de l'économiseur et du thème (y 200 : 168 px de défilement).
 lv_obj_t *page_ecran_themes()
 {
@@ -1484,6 +1495,9 @@ int main(int argc, char **argv)
 			rendre(page_ssh_demo, d, "22_ssh");
 			rendre(page_distance_demo, d, "23_distance");
 			rendre(page_distance, d, "23_distance_vide");
+			rendre(page_distance_deux, d, "23_distance_deux");
+			rendre(page_distance_netbird, d, "23_distance_netbird");
+			rendre(page_accueil_netbird, d, "1_accueil_netbird");
 			rendre(page_accueil_tableau, d, "1_accueil_tableau");
 			rendre(page_ecran_themes, d, "10_ecran_themes");
 			rendre(page_accueil_clair, d, "1_accueil_clair");

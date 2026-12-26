@@ -126,6 +126,33 @@ int main()
 	verifier(di.etat == "Running" && di.ip == "100.87.54.46" && di.nom == "kvm-8fbf", "Tailscale lu");
 	ecrire(ts, "\t\t\n");
 	verifier(materiel::distance_lire(ts.c_str()).etat.empty(), "Tailscale absent : état vide");
+	// Remote access: which VPNs the screen shows, and the one on the home row.
+	{
+		const Distance aucun, ts_ok { "Running", "100.87.54.46", "kvm" }, ts_login { "NeedsLogin", "", "kvm" },
+			ts_stop { "Stopped", "", "kvm" }, nb_ok { "Running", "100.91.0.25", "kvm.netbird.cloud" },
+			nb_stop { "Stopped", "", "" };
+		Acces a[2];
+		auto montre = [&](const Distance &t, const Distance &n) {
+			std::string s;
+			const int nb = acces_distants(t, n, a);
+			for (int i = 0; i < nb; ++i)
+				s += std::string(a[i].nom) + " ";
+			return s + ": " + acces_principal(t, n).nom;
+		};
+		verifier(montre(aucun, aucun) == "Tailscale : Tailscale", "no VPN: Tailscale as before");
+		verifier(montre(ts_login, aucun) == "Tailscale : Tailscale", "Tailscale alone, login needed");
+		verifier(montre(ts_ok, aucun) == "Tailscale : Tailscale", "Tailscale alone");
+		verifier(montre(aucun, nb_ok) == "NetBird : NetBird", "NetBird alone");
+		verifier(montre(ts_login, nb_ok) == "NetBird : NetBird", "Tailscale never logged in: NetBird only");
+		verifier(montre(ts_ok, nb_ok) == "Tailscale NetBird : Tailscale", "both connected: Tailscale first");
+		verifier(montre(ts_stop, nb_ok) == "Tailscale NetBird : NetBird", "home row shows the connected one");
+		verifier(montre(ts_ok, nb_stop) == "Tailscale NetBird : Tailscale", "NetBird down: still listed");
+		verifier(montre(ts_stop, nb_stop) == "Tailscale NetBird : Tailscale", "both down: Tailscale first");
+		const std::string nbf = dossier + "/netbird";
+		const std::string long_nom = std::string(240, 'a') + ".netbird.cloud";
+		ecrire(nbf, ("Running\t100.91.0.25\t" + long_nom + "\n").c_str());
+		verifier(materiel::distance_lire(nbf.c_str()).nom == long_nom, "a full-length NetBird name is not cut");
+	}
 
 	// Numéro du build écrit par la CI (02/12).
 	verifier(materiel::build_depuis("{\"build\":24,\"commit\":\"a1b2c3d\",\"version\":\"0.2.7\"}\n") == "24 · a1b2c3d",

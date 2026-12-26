@@ -157,8 +157,25 @@ void ssh_choisir(bool actif, bool lu)
 	g_ssh_actif = actif;
 	g_ssh_lu = lu;
 }
-Distance g_distance;
-void distance_choisir(const Distance &d) { g_distance = d; }
+Distance g_distance, g_netbird;
+void distance_choisir(const Distance &tailscale, const Distance &netbird)
+{
+	g_distance = tailscale;
+	g_netbird = netbird;
+}
+// State of a VPN as words, and as the colour of its dot.
+static const char *texte_reseau(const std::string &e)
+{
+	if (e.empty())
+		return tr(T::NON_INSTALLE);
+	if (e == "NeedsLogin" || e == "NeedsMachineAuth")
+		return tr(T::CONNEXION_REQUISE);
+	return tr(e == "Running" ? T::CONNECTE : T::DECONNECTE);
+}
+static int point_reseau(const std::string &e)
+{
+	return e == "Running" ? 1 : e == "NeedsLogin" || e == "NeedsMachineAuth" ? 2 : 0;
+}
 // Notification de mise à jour : version annoncée, instant du premier
 // affichage, fermée (touchée ou page Mises à jour ouverte). Montrée 8 s, assez
 // pour la lire deux fois ; l'accueil peut se reconstruire entre-temps (heure,
@@ -1030,18 +1047,14 @@ void accueil_complet(lv_obj_t *s)
 		remote = Ligne { &ic_phone_s, vert(), tr(T::CONNECTE), nom_appareil(), true, texte(), Action::OUVRIR_APPAREILS };
 	else if (!g_appareils.empty())
 		remote = Ligne { &ic_phone_s, texte3(), "KVM Remote", nombre, false, texte2(), Action::OUVRIR_APPAREILS };
-	// Tailscale : son adresse quand il est connecté, sinon son état.
-	const std::string &e = g_distance.etat;
-	const bool ts = e == "Running" && !g_distance.ip.empty();
-	const char *ts_etat = e.empty()                                     ? tr(T::NON_INSTALLE)
-			      : e == "NeedsLogin" || e == "NeedsMachineAuth" ? tr(T::CONNEXION_REQUISE)
-			      : e == "Running"                               ? tr(T::CONNECTE)
-									     : tr(T::DECONNECTE);
+	// Remote access: the address of the connected VPN, else its state.
+	const Acces acces = acces_principal(g_distance, g_netbird);
+	const bool vpn = acces.d->etat == "Running" && !acces.d->ip.empty();
 	const Ligne lignes[3] = {
 		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte(), Action::OUVRIR_WIFI },
 		remote,
-		{ &ic_globe_s, ts ? vert() : texte3(), "Tailscale", ts ? g_distance.ip.c_str() : ts_etat, false,
-		  ts ? texte() : texte2(), Action::OUVRIR_DISTANCE },
+		{ &ic_globe_s, vpn ? vert() : texte3(), acces.nom, vpn ? acces.d->ip.c_str() : texte_reseau(acces.d->etat),
+		  false, vpn ? texte() : texte2(), Action::OUVRIR_DISTANCE },
 	};
 	const int32_t f = lv_font_get_line_height(F_600_13());
 	for (int i = 0; i < 3; ++i) {
@@ -1336,9 +1349,9 @@ lv_obj_t *page_reglages()
 		// seul le Wi-Fi a un vrai point d'état (connecté = un réseau connu).
 		const bool eteinte = !g_d.demo && tuiles[i].action == rien;
 		// Points d'état sur le boîtier : Wi-Fi associé, ordinateur relié en
-		// USB, SSH actif, Tailscale connecté.
+		// USB, SSH actif, Tailscale ou NetBird connecté.
 		const bool reel = (i == 0 && !vide(g_d.ssid)) || (i == 1 && g_usb.hote) || (i == 2 && g_ssh_actif) ||
-				  (i == 6 && g_distance.etat == "Running");
+				  (i == 6 && acces_principal(g_distance, g_netbird).d->etat == "Running");
 		const bool actif = g_d.demo ? tuiles[i].actif : reel;
 		// Icône et nom recentrés dans la hauteur de la tuile (+4 px en portrait).
 		const int32_t dy = (th - 56) / 2;
@@ -2210,27 +2223,28 @@ lv_obj_t *page_ssh()
 	return page_infos(tr(T::T_SSH), l, 2, tr(T::REGLER_WEB));
 }
 
-// DISTANCE : Tailscale, l'accès au boîtier hors de la maison.
+// DISTANCE : Tailscale and NetBird, the ways to the box away from home.
 lv_obj_t *page_distance()
 {
-	const std::string &e = g_distance.etat;
-	const char *etat = tr(T::NON_INSTALLE);
-	int point_etat = 0;
-	if (e == "Running") {
-		etat = tr(T::CONNECTE);
-		point_etat = 1;
-	} else if (e == "NeedsLogin" || e == "NeedsMachineAuth") {
-		etat = tr(T::CONNEXION_REQUISE);
-		point_etat = 2;
-	} else if (!e.empty()) {
-		etat = tr(T::DECONNECTE);
+	Acces a[2];
+	if (acces_distants(g_distance, g_netbird, a) == 1) {
+		const Distance &d = *a[0].d;
+		const Info l[3] = {
+			{ a[0].nom, texte_reseau(d.etat), point_reseau(d.etat) },
+			{ tr(T::ADRESSE), d.ip.empty() ? "-" : d.ip.c_str(), -1 },
+			{ tr(T::NOM_RESEAU), d.nom.empty() ? "-" : d.nom.c_str(), -1 },
+		};
+		return page_infos(tr(T::T_DISTANCE), l, 3, tr(T::REGLER_WEB));
 	}
-	const Info l[3] = {
-		{ "Tailscale", etat, point_etat },
-		{ tr(T::ADRESSE), g_distance.ip.empty() ? "-" : g_distance.ip.c_str(), -1 },
-		{ tr(T::NOM_RESEAU), g_distance.nom.empty() ? "-" : g_distance.nom.c_str(), -1 },
-	};
-	return page_infos(tr(T::T_DISTANCE), l, 3, tr(T::REGLER_WEB));
+	// Both: for each, the address (or the state) and the name.
+	Info l[4];
+	for (int i = 0; i < 2; ++i) {
+		const Distance &d = *a[i].d;
+		const bool connecte = d.etat == "Running" && !d.ip.empty();
+		l[2 * i] = { a[i].nom, connecte ? d.ip.c_str() : texte_reseau(d.etat), point_reseau(d.etat) };
+		l[2 * i + 1] = { tr(T::NOM_RESEAU), d.nom.empty() ? "-" : d.nom.c_str(), -1 };
+	}
+	return page_infos(tr(T::T_DISTANCE), l, 4, tr(T::REGLER_WEB));
 }
 
 
