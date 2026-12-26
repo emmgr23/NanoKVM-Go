@@ -65,6 +65,14 @@ var versionCache struct {
 func latestCached(fresh bool) (string, *Latest, error) {
 	versionCache.Lock()
 	defer versionCache.Unlock()
+	// Automatic checks off: only a check started by hand (fresh) may ask the
+	// update server, anything else gets what that last check found.
+	if !fresh && !AutoCheckEnabled() {
+		if versionCache.err == nil && versionCache.latest != nil {
+			return versionCache.current, versionCache.latest, nil
+		}
+		return currentVersionForVersion(), nil, errNotChecked
+	}
 	if !fresh && !versionCache.at.IsZero() && time.Since(versionCache.at) < versionCacheTTL &&
 		(versionCache.err == nil || errors.Is(versionCache.err, ErrNoRelease)) {
 		return versionCache.current, versionCache.latest, versionCache.err
@@ -75,11 +83,19 @@ func latestCached(fresh bool) (string, *Latest, error) {
 	return current, latest, err
 }
 
+// forgetLatest : the update server or channel changed, what was found there is
+// no longer an answer.
+func forgetLatest() {
+	versionCache.Lock()
+	defer versionCache.Unlock()
+	versionCache.at, versionCache.latest, versionCache.err = time.Time{}, nil, nil
+}
+
 func (s *Service) GetVersion(c *gin.Context) {
 	var rsp proto.Response
 
 	currentVersion, latest, err := latestCached(c.Query("fresh") == "1")
-	if errors.Is(err, ErrNoRelease) {
+	if errors.Is(err, ErrNoRelease) || errors.Is(err, errNotChecked) {
 		// Aucune version publiée : rien de plus récent que l'installée. La page
 		// des mises à jour affiche « à jour » au lieu d'une erreur rouge.
 		rsp.OkRspWithData(c, &proto.GetVersionRsp{Current: currentVersion, Latest: currentVersion})

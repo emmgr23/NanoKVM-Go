@@ -19,6 +19,7 @@ import { client } from '@/lib/websocket.ts';
 import { PageHeader } from '@/components/rigel/page.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
+import { AutoCheck } from './auto-check.tsx';
 import { Backup } from './backup.tsx';
 import {
   createAuthoritativeStatusRefresh,
@@ -32,7 +33,8 @@ import {
   recoverRejectedStatusPoll,
   shouldReleaseSettingsLockOnUnmount,
   subscribeAuthoritativeUpdateHints,
-  updateErrorTranslationKey
+  updateErrorTranslationKey,
+  versionPageStatus
 } from './model.ts';
 import { Preview } from './preview.tsx';
 import { UpdateServer } from './server.tsx';
@@ -50,6 +52,7 @@ type PageStatus =
   | 'updating'
   | 'outdated'
   | 'latest'
+  | 'unchecked'
   | 'query-failed'
   | 'failed'
   | 'succeeded';
@@ -68,6 +71,17 @@ const initialUpdateStatus: ApplicationUpdateStatus = {
   startedAt: '',
   updatedAt: ''
 };
+
+// Unknown counts as off: the server then answers without asking anyone, and the
+// page offers to check.
+async function isAutoCheckEnabled(): Promise<boolean> {
+  try {
+    const rsp = await api.getAutoCheck();
+    return rsp.code === 0 && rsp.data.enabled;
+  } catch {
+    return false;
+  }
+}
 
 export const Update = ({ setIsLocked }: UpdateProps) => {
   const { t } = useTranslation();
@@ -188,8 +202,10 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
     );
   }, []);
 
+  // byHand: the user asked for this check. Otherwise (opening the page, a changed
+  // setting) it only goes out while automatic checks are on.
   const checkForUpdates = useCallback(
-    async (requestGeneration = generationRef.current) => {
+    async (requestGeneration = generationRef.current, byHand = false) => {
       if (
         requestGeneration !== generationRef.current ||
         busyRef.current ||
@@ -203,7 +219,8 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
       setPageStatus('loading');
 
       try {
-        const rsp = await api.getVersion(true);
+        const fresh = byHand || (await isAutoCheckEnabled());
+        const rsp = await api.getVersion(fresh);
         if (
           !mountedRef.current ||
           requestGeneration !== generationRef.current ||
@@ -221,7 +238,13 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
 
         const hasUpdate = isNewerVersion(latest, current);
         setTipMsg(hasUpdate ? t('settings.update.available') : '');
-        setPageStatus(hasUpdate ? 'outdated' : 'latest');
+        setPageStatus(versionPageStatus(hasUpdate, fresh));
+        if (byHand) {
+          rigelApi
+            .getUpstream(true)
+            .then((u) => u.code === 0 && setUpstream(u.data as rigelApi.Upstream))
+            .catch(() => {});
+        }
       } catch {
         if (
           !mountedRef.current ||
@@ -244,6 +267,8 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
     },
     [t]
   );
+
+  const checkByHand = () => void checkForUpdates(generationRef.current, true);
 
   const applyStatus = useCallback(
     (next: ApplicationUpdateStatus, requestGeneration: number) => {
@@ -799,6 +824,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         </div>
       )}
 
+      <AutoCheck disabled={isBusy} onChange={() => void checkForUpdates()} />
       <Preview
         checkForUpdates={() => void checkForUpdates()}
         disabled={isBusy || isUpdateServerPending}
@@ -868,8 +894,26 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
               </>
             }
             extra={[
-              <Button key="confirm" disabled={isBusy} onClick={() => void checkForUpdates()}>
+              <Button key="confirm" disabled={isBusy} onClick={checkByHand}>
                 {t('settings.update.title')}
+              </Button>
+            ]}
+          />
+        )}
+
+        {pageStatus === 'unchecked' && (
+          <Result
+            status="info"
+            title={`Rigel ${RIGEL_VERSION}${rigelBuild ? ` · build ${rigelBuild.build}` : ''}`}
+            subTitle={
+              <>
+                <div>{t('settings.rigelKvm.basedOn', { version: currentVersion })}</div>
+                <div>{t('settings.update.autoCheckOff')}</div>
+              </>
+            }
+            extra={[
+              <Button key="check" type="primary" disabled={isBusy} onClick={() => checkByHand()}>
+                {t('settings.update.checkNow')}
               </Button>
             ]}
           />
@@ -927,7 +971,9 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
                 key="retry"
                 loading={isAcknowledgingTerminal}
                 disabled={isBusy}
-                onClick={() => void resetTerminalStatus()}
+                onClick={() =>
+                  pageStatus === 'query-failed' ? checkByHand() : void resetTerminalStatus()
+                }
               >
                 {t('settings.update.retry')}
               </Button>

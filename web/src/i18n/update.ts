@@ -24,6 +24,10 @@ type UpdateMessages = {
   continue: string;
   updateFailedTitle: string;
   retry: string;
+  autoCheck: string;
+  autoCheckDesc: string;
+  autoCheckOff: string;
+  checkNow: string;
   phases: {
     idle: string;
     downloading: string;
@@ -103,6 +107,11 @@ const en: UpdateMessages = {
   continue: 'Continue',
   updateFailedTitle: 'Update not installed',
   retry: 'Check again',
+  autoCheck: 'Automatic update check',
+  autoCheckDesc:
+    'Look for new Rigel and Sipeed versions on a schedule and when this page is opened.',
+  autoCheckOff: 'Automatic checks are off.',
+  checkNow: 'Check now',
   phases: {
     idle: 'Ready',
     downloading: 'Downloading the update…',
@@ -151,6 +160,10 @@ const zh: UpdateMessages = {
   continue: '继续',
   updateFailedTitle: '更新未安装',
   retry: '重新检查',
+  autoCheck: '自动检查更新',
+  autoCheckDesc: '定期以及打开此页面时查找新的 Rigel 和 Sipeed 版本。',
+  autoCheckOff: '自动检查已关闭。',
+  checkNow: '立即检查',
   phases: {
     idle: '就绪',
     downloading: '正在下载更新…',
@@ -199,6 +212,10 @@ const zh_tw: UpdateMessages = {
   continue: '繼續',
   updateFailedTitle: '更新未安裝',
   retry: '重新檢查',
+  autoCheck: '自動檢查更新',
+  autoCheckDesc: '定期以及開啟此頁面時查找新的 Rigel 和 Sipeed 版本。',
+  autoCheckOff: '自動檢查已關閉。',
+  checkNow: '立即檢查',
   phases: {
     idle: '就緒',
     downloading: '正在下載更新…',
@@ -249,6 +266,11 @@ const de: UpdateMessages = {
   continue: 'Weiter',
   updateFailedTitle: 'Aktualisierung nicht installiert',
   retry: 'Erneut prüfen',
+  autoCheck: 'Automatische Update-Prüfung',
+  autoCheckDesc:
+    'Regelmäßig und beim Öffnen dieser Seite nach neuen Versionen von Rigel und Sipeed suchen.',
+  autoCheckOff: 'Die automatische Prüfung ist aus.',
+  checkNow: 'Jetzt prüfen',
   phases: {
     idle: 'Bereit',
     downloading: 'Aktualisierung wird heruntergeladen…',
@@ -300,6 +322,11 @@ const fr: UpdateMessages = {
   continue: 'Continuer',
   updateFailedTitle: 'Mise à jour non installée',
   retry: 'Vérifier à nouveau',
+  autoCheck: 'Vérification automatique des mises à jour',
+  autoCheckDesc:
+    'Chercher les nouvelles versions de Rigel et de Sipeed régulièrement et à l’ouverture de cette page.',
+  autoCheckOff: 'La vérification automatique est désactivée.',
+  checkNow: 'Vérifier maintenant',
   phases: {
     idle: 'Prêt',
     downloading: 'Téléchargement de la mise à jour…',
@@ -351,6 +378,10 @@ const es: UpdateMessages = {
   continue: 'Continuar',
   updateFailedTitle: 'Actualización no instalada',
   retry: 'Comprobar de nuevo',
+  autoCheck: 'Comprobación automática de actualizaciones',
+  autoCheckDesc: 'Buscar nuevas versiones de Rigel y Sipeed periódicamente y al abrir esta página.',
+  autoCheckOff: 'La comprobación automática está desactivada.',
+  checkNow: 'Comprobar ahora',
   phases: {
     idle: 'Listo',
     downloading: 'Descargando la actualización…',
@@ -401,6 +432,11 @@ const it: UpdateMessages = {
   continue: 'Continua',
   updateFailedTitle: 'Aggiornamento non installato',
   retry: 'Controlla di nuovo',
+  autoCheck: 'Controllo automatico degli aggiornamenti',
+  autoCheckDesc:
+    'Cerca nuove versioni di Rigel e Sipeed periodicamente e all’apertura di questa pagina.',
+  autoCheckOff: 'Il controllo automatico è disattivato.',
+  checkNow: 'Controlla ora',
   phases: {
     idle: 'Pronto',
     downloading: 'Download dell’aggiornamento…',
@@ -450,6 +486,11 @@ const ja: UpdateMessages = {
   continue: '続行',
   updateFailedTitle: '更新はインストールされませんでした',
   retry: 'もう一度確認',
+  autoCheck: '更新の自動確認',
+  autoCheckDesc:
+    'Rigel と Sipeed の新しいバージョンを定期的に、またこのページを開いたときに確認します。',
+  autoCheckOff: '自動確認はオフです。',
+  checkNow: '今すぐ確認',
   phases: {
     idle: '準備完了',
     downloading: '更新をダウンロードしています…',
@@ -499,6 +540,10 @@ const ko: UpdateMessages = {
   continue: '계속',
   updateFailedTitle: '업데이트가 설치되지 않음',
   retry: '다시 확인',
+  autoCheck: '자동 업데이트 확인',
+  autoCheckDesc: '새 Rigel 및 Sipeed 버전을 주기적으로, 그리고 이 페이지를 열 때 확인합니다.',
+  autoCheckOff: '자동 확인이 꺼져 있습니다.',
+  checkNow: '지금 확인',
   phases: {
     idle: '준비됨',
     downloading: '업데이트 다운로드 중…',
@@ -548,6 +593,10 @@ const ru: UpdateMessages = {
   continue: 'Продолжить',
   updateFailedTitle: 'Обновление не установлено',
   retry: 'Проверить снова',
+  autoCheck: 'Автоматическая проверка обновлений',
+  autoCheckDesc: 'Искать новые версии Rigel и Sipeed по расписанию и при открытии этой страницы.',
+  autoCheckOff: 'Автоматическая проверка выключена.',
+  checkNow: 'Проверить сейчас',
   phases: {
     idle: 'Готово',
     downloading: 'Загрузка обновления…',
@@ -597,6 +646,11 @@ const uk: UpdateMessages = {
   continue: 'Продовжити',
   updateFailedTitle: 'Оновлення не встановлено',
   retry: 'Перевірити знову',
+  autoCheck: 'Автоматична перевірка оновлень',
+  autoCheckDesc:
+    'Шукати нові версії Rigel і Sipeed за розкладом і під час відкриття цієї сторінки.',
+  autoCheckOff: 'Автоматичну перевірку вимкнено.',
+  checkNow: 'Перевірити зараз',
   phases: {
     idle: 'Готово',
     downloading: 'Завантаження оновлення…',
@@ -647,6 +701,11 @@ const nl: UpdateMessages = {
   continue: 'Doorgaan',
   updateFailedTitle: 'Update niet geïnstalleerd',
   retry: 'Opnieuw controleren',
+  autoCheck: 'Automatisch op updates controleren',
+  autoCheckDesc:
+    'Regelmatig en bij het openen van deze pagina zoeken naar nieuwe versies van Rigel en Sipeed.',
+  autoCheckOff: 'Automatisch controleren is uitgeschakeld.',
+  checkNow: 'Nu controleren',
   phases: {
     idle: 'Gereed',
     downloading: 'Update downloaden…',
@@ -697,6 +756,10 @@ const pl: UpdateMessages = {
   continue: 'Kontynuuj',
   updateFailedTitle: 'Aktualizacja nie została zainstalowana',
   retry: 'Sprawdź ponownie',
+  autoCheck: 'Automatyczne sprawdzanie aktualizacji',
+  autoCheckDesc: 'Szukaj nowych wersji Rigel i Sipeed okresowo oraz po otwarciu tej strony.',
+  autoCheckOff: 'Automatyczne sprawdzanie jest wyłączone.',
+  checkNow: 'Sprawdź teraz',
   phases: {
     idle: 'Gotowe',
     downloading: 'Pobieranie aktualizacji…',
@@ -747,6 +810,11 @@ const da: UpdateMessages = {
   continue: 'Fortsæt',
   updateFailedTitle: 'Opdateringen blev ikke installeret',
   retry: 'Kontrollér igen',
+  autoCheck: 'Automatisk søgning efter opdateringer',
+  autoCheckDesc:
+    'Søg efter nye versioner af Rigel og Sipeed med faste mellemrum, og når denne side åbnes.',
+  autoCheckOff: 'Automatisk søgning er slået fra.',
+  checkNow: 'Søg nu',
   phases: {
     idle: 'Klar',
     downloading: 'Downloader opdateringen…',
@@ -798,6 +866,10 @@ const nb: UpdateMessages = {
   continue: 'Fortsett',
   updateFailedTitle: 'Oppdateringen ble ikke installert',
   retry: 'Kontroller på nytt',
+  autoCheck: 'Automatisk søk etter oppdateringer',
+  autoCheckDesc: 'Se etter nye versjoner av Rigel og Sipeed jevnlig og når denne siden åpnes.',
+  autoCheckOff: 'Automatisk søk er slått av.',
+  checkNow: 'Søk nå',
   phases: {
     idle: 'Klar',
     downloading: 'Laster ned oppdateringen…',
@@ -848,6 +920,10 @@ const id: UpdateMessages = {
   continue: 'Lanjutkan',
   updateFailedTitle: 'Pembaruan tidak dipasang',
   retry: 'Periksa lagi',
+  autoCheck: 'Pemeriksaan pembaruan otomatis',
+  autoCheckDesc: 'Cari versi baru Rigel dan Sipeed secara berkala dan saat halaman ini dibuka.',
+  autoCheckOff: 'Pemeriksaan otomatis dimatikan.',
+  checkNow: 'Periksa sekarang',
   phases: {
     idle: 'Siap',
     downloading: 'Mengunduh pembaruan…',
@@ -897,6 +973,10 @@ const vi: UpdateMessages = {
   continue: 'Tiếp tục',
   updateFailedTitle: 'Chưa cài đặt bản cập nhật',
   retry: 'Kiểm tra lại',
+  autoCheck: 'Tự động kiểm tra bản cập nhật',
+  autoCheckDesc: 'Tìm phiên bản Rigel và Sipeed mới theo định kỳ và khi mở trang này.',
+  autoCheckOff: 'Tự động kiểm tra đã tắt.',
+  checkNow: 'Kiểm tra ngay',
   phases: {
     idle: 'Sẵn sàng',
     downloading: 'Đang tải bản cập nhật xuống…',
@@ -945,6 +1025,10 @@ const th: UpdateMessages = {
   continue: 'ดำเนินการต่อ',
   updateFailedTitle: 'ไม่ได้ติดตั้งอัปเดต',
   retry: 'ตรวจสอบอีกครั้ง',
+  autoCheck: 'ตรวจหาการอัปเดตอัตโนมัติ',
+  autoCheckDesc: 'ตรวจหาเวอร์ชันใหม่ของ Rigel และ Sipeed เป็นระยะและเมื่อเปิดหน้านี้',
+  autoCheckOff: 'ปิดการตรวจสอบอัตโนมัติอยู่',
+  checkNow: 'ตรวจสอบเดี๋ยวนี้',
   phases: {
     idle: 'พร้อม',
     downloading: 'กำลังดาวน์โหลดอัปเดต…',
@@ -995,6 +1079,11 @@ const hu: UpdateMessages = {
   continue: 'Folytatás',
   updateFailedTitle: 'A frissítés nem települt',
   retry: 'Újraellenőrzés',
+  autoCheck: 'Frissítések automatikus keresése',
+  autoCheckDesc:
+    'A Rigel és a Sipeed új verzióinak keresése rendszeresen és az oldal megnyitásakor.',
+  autoCheckOff: 'Az automatikus keresés ki van kapcsolva.',
+  checkNow: 'Keresés most',
   phases: {
     idle: 'Kész',
     downloading: 'Frissítés letöltése…',
@@ -1044,6 +1133,10 @@ const cz: UpdateMessages = {
   continue: 'Pokračovat',
   updateFailedTitle: 'Aktualizace nebyla nainstalována',
   retry: 'Zkontrolovat znovu',
+  autoCheck: 'Automatická kontrola aktualizací',
+  autoCheckDesc: 'Hledat nové verze Rigel a Sipeed pravidelně a při otevření této stránky.',
+  autoCheckOff: 'Automatická kontrola je vypnutá.',
+  checkNow: 'Zkontrolovat nyní',
   phases: {
     idle: 'Připraveno',
     downloading: 'Stahování aktualizace…',

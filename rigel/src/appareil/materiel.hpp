@@ -83,7 +83,8 @@ std::string build_lire(const char *chemin = "/kvmapp/server/web/rigel-build.json
 std::string orion_lire(const char *chemin = "/var/lib/rigel/orion/version");
 // « courante<TAB>disponible<TAB>taille » écrit par le serveur ; taille 0 avec
 // rien de disponible : la vérification a échoué. Faux si le fichier manque
-// (serveur pas encore passé, 2 min après le démarrage).
+// (serveur pas encore passé, 2 min après le démarrage). Size -1 with nothing
+// available: automatic update checks are off.
 bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, long long &taille, bool &hors_ligne);
 // « installing » ou « error » (serveur) ; AUCUN si absent.
 MajEtat maj_etat_fichier(const char *chemin);

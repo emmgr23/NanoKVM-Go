@@ -70,6 +70,11 @@ int main()
 	std::fclose(f);
 	verifier(materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl) && dispo.empty() && hl,
 		 "vérification impossible : hors ligne");
+	f = std::fopen(fmaj.c_str(), "w");
+	std::fprintf(f, "0.3.0\t\t-1\n");
+	std::fclose(f);
+	verifier(materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl) && dispo.empty() && !hl && taille < 0,
+		 "automatic checks off: not offline");
 	const std::string fetat = dossier + "/etat";
 	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::AUCUN, "pas d'installation");
 	verifier(materiel::maj_demander(fetat.c_str()), "fichier de demande créé");

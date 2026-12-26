@@ -1,5 +1,12 @@
 import type { ApplicationUpdatePhase, ApplicationUpdateStatus } from '@/api/application.ts';
 
+// asked: the server was allowed to ask the update server. Without that, "nothing
+// newer" is not an answer, so the page offers to check instead.
+export function versionPageStatus(hasUpdate: boolean, asked: boolean) {
+  if (hasUpdate) return 'outdated';
+  return asked ? 'latest' : 'unchecked';
+}
+
 const busyPhases = new Set<ApplicationUpdatePhase>([
   'downloading',
   'uploading',

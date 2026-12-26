@@ -1376,6 +1376,17 @@
    "uk": "Немає зв’язку з GitHub",
    "ja": "GitHub に接続できません"
   },
+  "MAJ_SANS_VERIF": {
+   "en": "Automatic checks are off",
+   "fr": "Vérification automatique désactivée",
+   "es": "Comprobación automática desactivada",
+   "zh": "自动检查已关闭",
+   "pt": "Verificação automática desativada",
+   "de": "Automatische Prüfung ist aus",
+   "ru": "Автопроверка выключена",
+   "uk": "Автоперевірку вимкнено",
+   "ja": "自動確認はオフです"
+  },
   "UNITE_MO": {
    "en": "MB",
    "fr": "Mo",

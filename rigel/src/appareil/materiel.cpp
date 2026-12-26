@@ -372,7 +372,8 @@ bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, 
 	courante = ligne;
 	dispo = t1 + 1;
 	taille = std::atoll(t2 + 1);
-	hors_ligne = dispo.empty() && taille <= 0;
+	// Size 0: the check failed. Negative: automatic checks are off.
+	hors_ligne = dispo.empty() && taille == 0;
 	return true;
 }
 

@@ -52,6 +52,7 @@ func (s *Service) SetPreview(c *gin.Context) {
 		}
 	}
 
+	forgetLatest()
 	rsp.OkRsp(c)
 	log.Debugf("set preview updates state: %t", req.Enable)
 }

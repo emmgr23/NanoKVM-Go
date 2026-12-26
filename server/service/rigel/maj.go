@@ -17,7 +17,8 @@ import (
 // l'écran « courante<TAB>disponible<TAB>taille » dans FichierMaj ; disponible
 // est vide quand rien de plus récent n'est publié. L'écran demande
 // l'installation en créant DemandeMaj ; l'état de l'installation va dans
-// EtatMaj (« installing » ou « error »).
+// EtatMaj (« installing » ou « error »). Size -1 with nothing available: the
+// automatic checks are switched off (see Automatique).
 
 var (
 	FichierMaj = "/run/rigel/maj"
@@ -47,6 +48,9 @@ type VeilleMaj struct {
 	// latest.json, application.ErrNoRelease) : ce n'est pas une panne, la
 	// vérification suivante attend la période normale.
 	AucuneRelease func(error) bool
+	// Automatique : false while automatic update checks are switched off (nil:
+	// on). A check started by hand (VerifierBientot) still runs.
+	Automatique func() bool
 	// Noter écrit dans le journal de Rigel (vue Live de l'app et de la page
 	// web) : le serveur de Sipeed ne garde que ses erreurs (niveau du
 	// journal par défaut, mesuré le 01/12 : aucune ligne Info ni Warn).
@@ -160,6 +164,22 @@ func (v *VeilleMaj) Verifier() time.Duration {
 	return periodeVerifMaj
 }
 
+func (v *VeilleMaj) automatique() bool { return v.Automatique == nil || v.Automatique() }
+
+// sansVerification : automatic checks are off. Keeps an update found by hand
+// for the installed version, otherwise tells the screen that nothing is being
+// checked (size -1), so that it claims neither "up to date" nor "offline".
+func (v *VeilleMaj) sansVerification() {
+	courante := v.Courante()
+	if b, err := os.ReadFile(FichierMaj); err == nil {
+		champs := strings.Split(string(b), "\t")
+		if len(champs) == 3 && champs[0] == courante && champs[1] != "" {
+			return
+		}
+	}
+	_ = ecrireAtomique(FichierMaj, []byte(courante+"\t\t-1\n"))
+}
+
 // Lancer : vérifie au démarrage puis périodiquement, et surveille chaque
 // seconde la demande d'installation venue de l'écran.
 func (v *VeilleMaj) Lancer(ctx context.Context) {
@@ -174,7 +194,11 @@ func (v *VeilleMaj) Lancer(ctx context.Context) {
 			_ = os.Remove(FichierMaj)
 		}
 	}
+	automatique := v.automatique()
 	prochaine := time.Now().Add(premiereVerifMaj)
+	if !automatique {
+		prochaine = time.Now()
+	}
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
 	bientot := v.canal()
@@ -185,8 +209,17 @@ func (v *VeilleMaj) Lancer(ctx context.Context) {
 		case <-bientot:
 			prochaine = time.Now().Add(v.Verifier())
 		case maintenant := <-t.C:
+			// The switch was changed: act on it now.
+			if a := v.automatique(); a != automatique {
+				automatique, prochaine = a, maintenant
+			}
 			if !maintenant.Before(prochaine) {
-				prochaine = maintenant.Add(v.Verifier())
+				if automatique {
+					prochaine = maintenant.Add(v.Verifier())
+				} else {
+					v.sansVerification()
+					prochaine = maintenant.Add(periodeVerifMaj)
+				}
 			}
 			if _, err := os.Stat(DemandeMaj); err == nil {
 				_ = os.Remove(DemandeMaj)

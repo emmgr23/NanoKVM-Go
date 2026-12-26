@@ -16,6 +16,14 @@ type GetPreviewRsp struct {
 	Enabled bool `json:"enabled"`
 }
 
+type GetAutoCheckRsp struct {
+	Enabled bool `json:"enabled"`
+}
+
+type SetAutoCheckReq struct {
+	Enable bool `validate:"omitempty"`
+}
+
 type GetApplicationRegionRsp struct {
 	Region             ApplicationRegion `json:"region"`
 	CloudCleanupFailed bool              `json:"cloudCleanupFailed,omitempty"`

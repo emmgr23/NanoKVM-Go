@@ -19,6 +19,8 @@ func applicationRouter(r *gin.Engine) {
 	api.POST("/application/update/status/acknowledge", service.AcknowledgeUpdateStatus)
 	api.GET("/application/update/server", service.GetUpdateServer)
 	api.POST("/application/update/server", service.SetUpdateServer)
+	api.GET("/application/update/auto-check", service.GetAutoCheck)
+	api.POST("/application/update/auto-check", service.SetAutoCheck)
 	api.GET("/application/signature-verification", service.GetSignatureVerification)
 	api.POST("/application/signature-verification", service.SetSignatureVerification)
 	api.GET("/application/region", service.GetRegion)
