@@ -37,11 +37,12 @@ runs there but has not been checked step by step, or on other setups yet.
 | Feature | Status |
 | --- | --- |
 | Rigel touchscreen interface, in 9 languages, with a switch back to Sipeed's | tested |
-| Home screen in three zones: HDMI, address and KVM Remote, a bar to the settings | tested |
+| Home screen: the computer on one line, then address, KVM Remote and Tailscale, each its own touch target, and a bar to the settings | tested |
 | Wi-Fi chosen on the screen: list of networks, phone-style keypad for the password, return to the previous network if the password is wrong | tested |
 | Saved Wi-Fi networks: connect without typing the password again, forget a network | beta |
 | Name of the device on the cable (MacBook Pro, iPad, iPhone, Windows PC) | tested |
 | Pairing QR code for the KVM Remote app, with the KVM certificate checked | tested |
+| Update notice on the screen, installed with one touch | tested |
 
 ### Web page
 
@@ -76,6 +77,14 @@ runs there but has not been checked step by step, or on other setups yet.
 <p align="center">
   <img src="docs/assets/rigel/settings-automations.webp" alt="Rigel settings, Automations page: macros and screen watchers" width="49%">
   <img src="docs/assets/rigel/settings-about.webp" alt="Rigel settings, About page: version, diagnostic and Orion base" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/rigel/settings-mac-link.webp" alt="Rigel settings, Mac link page: Remote Login, the command to paste in Terminal, clipboard and files" width="49%">
+  <img src="docs/assets/rigel/settings-usb-drives.webp" alt="Rigel settings, USB page: extra virtual drives, each with its own image" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/rigel/settings-fleet.webp" alt="Rigel settings, KVM fleet page: other Rigel KVMs in one list" width="49%">
+  <img src="docs/assets/rigel/settings-report.webp" alt="Rigel settings, Log page: report a problem on GitHub" width="49%">
 </p>
 
 ## Orion base
@@ -163,11 +172,35 @@ the computer.
 
 ## KVM Remote app
 
-Rigel works fully from its web page; no app is needed. The pairing QR code on
-the KVM screen opens
-[KVM Remote](https://apps.apple.com/us/app/kvm/id6825457720) for iPhone, iPad
-and Mac if it is installed, or its App Store page if not. KVM Remote is a
-separate, paid app by the same developer.
+Rigel works fully from its web page; no app is needed.
+
+[KVM Remote](https://apps.apple.com/us/app/kvm/id6825457720) is a separate app
+by the same developer, for iPhone, iPad and Mac (on the App Store as *Remote
+Desktop: VNC, KVM, Mac*). It controls a Mac or a PC in three ways:
+
+- **Through a KVM box**: NanoKVM, PiKVM, TinyPilot or BliKVM. It works even
+  when the computer is asleep or locked.
+- **Through VNC**: Mac Screen Sharing, or a VNC server on Windows or Linux.
+- **With the KVM app for Mac**, no box at all: the Mac shows up on the iPhone
+  and iPad through iCloud.
+
+It has a touch control panel next to the screen, your own shortcuts for macOS,
+Windows and Linux, a full keyboard with esc, tab, Command and Option, and for a
+Mac: wake, unlock with Face ID, and switching between up to four displays.
+
+It is free on your home network, after a 7-day trial of everything. KVM Pro, a
+one-time purchase, adds remote access through the built-in Tailscale.
+
+With Rigel, the pairing QR code on the KVM screen opens KVM Remote if it is
+installed, or its App Store page if not.
+
+<p align="center">
+  <img src="docs/assets/kvm-remote/devices.webp" alt="KVM Remote on iPhone, iPad and Mac" width="49%">
+  <img src="docs/assets/kvm-remote/connect.webp" alt="Three ways to connect: a KVM box, VNC, or the KVM app for Mac" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/kvm-remote/iphone.webp" alt="KVM Remote on iPhone: control panel, actions menu, own shortcuts, VNC, adding a device" width="100%">
+</p>
 
 <p align="center">
   <img src="docs/assets/rigel/guide.webp" alt="Rigel guide in the web settings" width="70%">
@@ -186,8 +219,11 @@ Sipeed's original README: [docs/sipeed](docs/sipeed/README.md).
 
 ## Reporting a problem
 
-Open an issue on this repository with what you did, what you expected, and the
-log from **Settings, Log**.
+In the KVM web page, **Settings, Log, Report a problem**: write what happened,
+and GitHub opens with the issue filled in (Rigel version, and if you want
+today's warnings and errors with IP and MAC addresses removed). You need a
+GitHub account; issues are public. You can also open an
+[issue](https://github.com/emmgr23/NanoKVM-Go/issues) yourself.
 
 ## License
 
