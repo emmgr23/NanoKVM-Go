@@ -13,6 +13,10 @@ import (
 // « Stopped »...).
 var FichierTailscale = "/run/rigel/tailscale"
 
+// FichierNetBird has the same line format for NetBird. A file of its own keeps
+// an older screen program working with a newer server, and the reverse.
+var FichierNetBird = "/run/rigel/netbird"
+
 // 10 s : un changement d'état se voit vite, pour une requête locale peu chère.
 const periodeTailscale = 10 * time.Second
 
@@ -31,13 +35,18 @@ func LigneTailscale(etat, ip, nom string) string {
 }
 
 func EcrireTailscale(ctx context.Context, lire func() (string, string, string)) {
+	EcrireReseau(ctx, FichierTailscale, lire)
+}
+
+// EcrireReseau keeps one VPN's line up to date in fichier until ctx ends.
+func EcrireReseau(ctx context.Context, fichier string, lire func() (string, string, string)) {
 	t := time.NewTicker(periodeTailscale)
 	defer t.Stop()
 	derniere := ""
 	for {
 		l := LigneTailscale(lire())
 		if l != derniere {
-			if ecrireAtomique(FichierTailscale, []byte(l)) == nil {
+			if ecrireAtomique(fichier, []byte(l)) == nil {
 				derniere = l
 			}
 		}

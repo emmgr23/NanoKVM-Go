@@ -22,6 +22,7 @@ import (
 	"NanoKVM-Server/service/application"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/disposition"
+	"NanoKVM-Server/service/extensions/netbird"
 	"NanoKVM-Server/service/extensions/tailscale"
 	"NanoKVM-Server/service/hid"
 	"NanoKVM-Server/service/inputrouter"
@@ -48,6 +49,15 @@ func rigelRouter(r *gin.Engine) {
 			}
 		}
 		return "", ""
+	}
+	// NetBird, next to Tailscale: an address for the app and a line for the screen.
+	nb := netbird.DefaultService()
+	service.NetBird = func() (string, string) {
+		state, ip, name := nb.RemoteAccess(context.Background())
+		if state != "Running" {
+			return "", ""
+		}
+		return ip, name
 	}
 
 	api := r.Group("/api/rigel").Use(middleware.CheckToken())
@@ -149,6 +159,9 @@ func rigelRouter(r *gin.Engine) {
 			}
 		}
 		return st.BackendState, ip, st.Self.HostName
+	})
+	go rigel.EcrireReseau(context.Background(), rigel.FichierNetBird, func() (string, string, string) {
+		return nb.RemoteAccess(context.Background())
 	})
 	// Fuseau horaire automatique : tourne tant que le serveur tourne.
 	go service.Fuseau.Lancer(context.Background())

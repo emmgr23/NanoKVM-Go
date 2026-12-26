@@ -58,7 +58,7 @@ const (
 )
 
 // PlagesPermises : adresses que l'AC a le droit de certifier. Réseaux privés
-// (RFC 1918), Tailscale (100.64.0.0/10), liens locaux, boucle locale, et
+// (RFC 1918), Tailscale et NetBird (100.64.0.0/10), liens locaux, boucle locale, et
 // adresses IPv6 locales (fc00::/7, fe80::/10).
 var PlagesPermises = mustPlages(
 	"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
