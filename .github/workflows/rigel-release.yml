@@ -8,8 +8,10 @@ run-name: Rigel ${{ github.event.release.tag_name }}
 # server/service/application/service.go), donc la release la plus récente est
 # proposée sur leur écran dans les 6 h.
 #
-# Paquet NON SIGNÉ : les boîtiers doivent avoir coupé « Update signature
-# verification », comme pour installer Rigel la première fois.
+# Signing: once support/keys/rigel*.pub.pem is committed, the bundle is signed
+# with the secret RIGEL_SIGNING_KEY of the environment rigel-release and the
+# release fails without it. Until then it is published unsigned and devices
+# need "Update signature verification" off. See support/keys/README.md.
 
 on:
   release:
@@ -51,8 +53,51 @@ jobs:
       ref: ${{ github.event.release.tag_name }}
       version: ${{ needs.check.outputs.version }}
 
-  publish:
+  sign:
     needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: rigel-release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nanokvm-go-${{ env.VERSION }}-armv7-unsigned
+          path: build
+      - name: Build the device verifier
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE/server:/src:ro" \
+            --volume "$RUNNER_TEMP:/work" \
+            --workdir /src \
+            --env CGO_ENABLED=0 --env GOFLAGS=-buildvcs=false \
+            --env GOCACHE=/tmp/gocache --env GOMODCACHE=/tmp/gomod \
+            golang:1.26.5-bookworm \
+            go build -o /work/nanokvm-update-verify ./cmd/nanokvm-update-verify
+      # The key is visible to this step only.
+      - name: Sign the update bundle
+        env:
+          RIGEL_SIGNING_KEY: ${{ secrets.RIGEL_SIGNING_KEY }}
+          NANOKVM_UPDATE_VERIFIER: ${{ runner.temp }}/nanokvm-update-verify
+        run: ci/scripts/rigel_sign_release.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nanokvm-go-${{ env.VERSION }}-rigel-release
+          path: |
+            build/update/nanokvm-go_${{ env.VERSION }}.tar.gz
+            build/update/latest.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: [check, sign]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -64,12 +109,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: nanokvm-go-${{ needs.check.outputs.version }}-armv7-unsigned
+          name: nanokvm-go-${{ needs.check.outputs.version }}-rigel-release
           path: paquet
       - name: Contrôle du latest.json
         run: |
           ls -lR paquet
-          test -s "paquet/build/update/nanokvm-go_${VERSION}.tar.gz" || test -s "paquet/update/nanokvm-go_${VERSION}.tar.gz"
+          test -s "paquet/nanokvm-go_${VERSION}.tar.gz"
           latest="$(find paquet -name latest.json | head -n 1)"
           archive="$(find paquet -name "nanokvm-go_${VERSION}.tar.gz" | head -n 1)"
           python3 - "$latest" "$archive" "$VERSION" <<'PY'

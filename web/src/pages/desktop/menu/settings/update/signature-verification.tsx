@@ -7,6 +7,7 @@ import * as authApi from '@/api/auth.ts';
 import { useAuthRateLimit } from '@/hooks/useAuthRateLimit.ts';
 
 import { SensitiveActionModal } from '../account/sensitive-action-modal.tsx';
+import { SipeedTrust } from './sipeed-trust.tsx';
 
 type SignatureVerificationProps = {
   disabled: boolean;
@@ -45,6 +46,7 @@ export const SignatureVerification = ({ disabled, onBusyChange }: SignatureVerif
   const [controlError, setControlError] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const rateLimit = useAuthRateLimit();
+  const [isSipeedTrustBusy, setIsSipeedTrustBusy] = useState(false);
 
   const isBusy = isStatusLoading || isGateLoading || isVerifying || pendingEnabled !== null;
 
@@ -81,8 +83,8 @@ export const SignatureVerification = ({ disabled, onBusyChange }: SignatureVerif
   }, [t]);
 
   useEffect(() => {
-    onBusyChange(isBusy);
-  }, [isBusy, onBusyChange]);
+    onBusyChange(isBusy || isSipeedTrustBusy);
+  }, [isBusy, isSipeedTrustBusy, onBusyChange]);
 
   useEffect(() => () => onBusyChange(false), [onBusyChange]);
 
@@ -225,6 +227,8 @@ export const SignatureVerification = ({ disabled, onBusyChange }: SignatureVerif
           onChange={requestChange}
         />
       </div>
+
+      <SipeedTrust disabled={disabled || isBusy} onBusyChange={setIsSipeedTrustBusy} />
 
       <SensitiveActionModal
         open={pendingEnabled !== null}

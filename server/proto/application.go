@@ -46,6 +46,17 @@ type SetUpdateSignatureVerificationReq struct {
 	Challenge string `json:"challenge"`
 }
 
+// Rigel: whether Sipeed-signed application packages are accepted too.
+type GetSipeedTrustRsp struct {
+	Enabled   bool `json:"enabled"`
+	Available bool `json:"available"`
+}
+
+type SetSipeedTrustReq struct {
+	Enabled   *bool  `json:"enabled"`
+	Challenge string `json:"challenge"`
+}
+
 type AcknowledgeApplicationUpdateStatusReq struct {
 	OperationID string `json:"operationId" validate:"required"`
 }

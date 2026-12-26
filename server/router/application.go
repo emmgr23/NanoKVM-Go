@@ -21,6 +21,8 @@ func applicationRouter(r *gin.Engine) {
 	api.POST("/application/update/server", service.SetUpdateServer)
 	api.GET("/application/signature-verification", service.GetSignatureVerification)
 	api.POST("/application/signature-verification", service.SetSignatureVerification)
+	api.GET("/application/sipeed-trust", service.GetSipeedTrust)
+	api.POST("/application/sipeed-trust", service.SetSipeedTrust)
 	api.GET("/application/region", service.GetRegion)
 	api.POST("/application/region", service.SetRegion)
 	api.POST("/application/features/sync", service.SyncServerFeatures)

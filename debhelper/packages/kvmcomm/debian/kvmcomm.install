@@ -17,3 +17,4 @@ rootfs/usr/bin/* usr/bin/
 ../../../build/nano_ocr_app kvmcomm/ocr/
 ../../../build/nanokvm-update-verify usr/bin/
 ../../../build/update-keys.json usr/share/nanokvm/
+../../../build/rigel-update-keys.json usr/share/nanokvm/

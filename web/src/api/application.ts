@@ -113,6 +113,27 @@ export function acknowledgeUpdateStatus(
   >;
 }
 
+// Rigel: whether Sipeed-signed update packages are accepted too.
+export type SipeedTrustStatus = {
+  enabled: boolean;
+  available: boolean;
+};
+
+export function getSipeedTrust(): Promise<ApplicationResponse<SipeedTrustStatus>> {
+  return http.get('/api/application/sipeed-trust') as Promise<
+    ApplicationResponse<SipeedTrustStatus>
+  >;
+}
+
+export function setSipeedTrust(
+  enabled: boolean,
+  challenge: string
+): Promise<ApplicationResponse<SipeedTrustStatus>> {
+  return http.post('/api/application/sipeed-trust', { enabled, challenge }) as Promise<
+    ApplicationResponse<SipeedTrustStatus>
+  >;
+}
+
 export function getSignatureVerification(): Promise<
   ApplicationResponse<SignatureVerificationStatus>
 > {
