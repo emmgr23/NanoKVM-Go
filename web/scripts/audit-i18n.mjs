@@ -349,6 +349,7 @@ function loadLocaleFiles() {
   const appMessages = loadTsModule(path.join(i18nRoot, 'apps.ts'));
   const fullscreenMessages = loadTsModule(path.join(i18nRoot, 'fullscreen.ts'));
   const updateMessages = loadTsModule(path.join(i18nRoot, 'update.ts'));
+  const sipeedTrustMessages = loadTsModule(path.join(i18nRoot, 'sipeed-trust.ts'));
   const portalMessages = loadTsModule(path.join(i18nRoot, 'portal.ts'));
   const inputProfileMessages = loadTsModule(path.join(i18nRoot, 'input-profile.ts'));
   const onboardingMessages = loadTsModule(path.join(i18nRoot, 'onboarding.ts'));
@@ -405,7 +406,8 @@ function loadLocaleFiles() {
           ...withFullscreen.settings,
           update: {
             ...withFullscreen.settings.update,
-            ...updateMessages(language)
+            ...updateMessages(language),
+            sipeedTrust: sipeedTrustMessages(language)
           }
         }
       };

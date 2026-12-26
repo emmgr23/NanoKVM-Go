@@ -330,7 +330,7 @@ func runApplicationUpdateWorker(job applicationUpdateJob, deps applicationUpdate
 	}
 	var keys updateverify.KeyRing
 	if !job.SkipSignatureVerification {
-		keys, err = deps.loadKeyRing(job.KeyRingPath)
+		keys, err = applicationKeyRing(deps.loadKeyRing, job.KeyRingPath)
 		if err != nil {
 			return fail(UpdateErrorSignatureInvalid, err)
 		}

@@ -17,6 +17,7 @@ import screenTimelapseRetentionLocaleMessages from './retention.ts';
 import rigelAppsMessages from './rigel-apps.ts';
 import rigelKvmMessages from './rigel-kvm.ts';
 import settingsGroupMessages from './settings-groups.ts';
+import sipeedTrustMessages from './sipeed-trust.ts';
 import themeMessages from './theme.ts';
 import screenTimelapseRecordingMessages from './timelapse-recording.ts';
 import updateMessages from './update.ts';
@@ -99,7 +100,11 @@ function withUpdateMessages(language: string, resource: ResourceLanguage): Resou
       ...translation,
       settings: {
         ...settings,
-        update: { ...existingUpdate, ...updateMessages(language) }
+        update: {
+          ...existingUpdate,
+          ...updateMessages(language),
+          sipeedTrust: sipeedTrustMessages(language)
+        }
       }
     }
   } as ResourceLanguage;

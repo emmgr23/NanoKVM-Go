@@ -214,6 +214,13 @@ Rigel packages are not signed with Sipeed's key.
 notice when a new one is out. Sipeed's online updates are never offered, so an
 official update cannot replace Rigel by surprise.
 
+Once Rigel releases are signed, leave **Update signature verification** on: only
+the first signed release needs it off. A KVM running a signed release accepts
+packages signed with Rigel's keys only. To accept Sipeed's signed packages too,
+turn on **Accept Sipeed-signed updates** just below (or create
+`/etc/kvm/rigel_trust_sipeed_updates` on the KVM). System firmware from Sipeed
+is verified as before.
+
 Rigel follows Sipeed: Sipeed's changes are merged into Rigel and a new Rigel
 release is published on top of them. Installing Sipeed's package directly
 removes Rigel; download the Rigel firmware and your settings first if you do.
@@ -237,7 +244,9 @@ update** with the downloaded firmware (signature verification off), then
 ## Go back to the official firmware
 
 1. **Settings, About, Orion base**, remove Orion.
-2. **Settings, Updates**, **Offline update** with Sipeed's official package.
+2. **Settings, Updates**, **Offline update** with Sipeed's official package. If
+   signature verification is on and Rigel is signed, first turn on **Accept
+   Sipeed-signed updates**.
 3. Turn **Update signature verification** back on.
 
 Rigel's files under `/var/lib/rigel` stay on the KVM but are not used by

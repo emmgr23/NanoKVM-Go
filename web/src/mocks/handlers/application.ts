@@ -115,6 +115,23 @@ export function createApplicationHandlers(origin: string, state: MockState, hubs
       state.application.signatureVerificationEnabled = enabled;
       return ok({ enabled });
     }),
+    http.get(`${origin}/api/application/sipeed-trust`, () =>
+      ok({ enabled: state.application.sipeedTrusted, available: true })
+    ),
+    http.post(`${origin}/api/application/sipeed-trust`, async ({ request }) => {
+      const body = await readJsonObject(request);
+      const enabled = readBoolean(body, 'enabled');
+      const challenge = readString(body, 'challenge');
+      const current = { enabled: state.application.sipeedTrusted, available: true };
+      if (enabled === null) return fail(-1, 'invalid parameters', current);
+      if (challenge === null || challenge !== state.auth.updateSignatureVerificationChallenge) {
+        return fail(-3, 'sensitive action verification required', current);
+      }
+
+      state.auth.updateSignatureVerificationChallenge = null;
+      state.application.sipeedTrusted = enabled;
+      return ok({ enabled, available: true });
+    }),
     http.get(`${origin}/api/application/preview`, () =>
       ok({ enabled: state.application.previewEnabled })
     ),

@@ -39,3 +39,35 @@ To confirm a file matches its private key:
     openssl pkey -in <private-key>.pem -pubout | diff - nanokvm-go-release.pub.pem
 
 The private keys never belong in this repository.
+
+## Rigel release keys
+
+Rigel releases are signed with keys of their own, `rigel*.pub.pem` in this
+directory. None is committed yet, so releases are unsigned until the Rigel
+maintainer adds one. Sipeed's keys stay pinned because system firmware is
+verified against the same ring, but application packages need a Rigel
+signature unless the device's owner turns on **Accept Sipeed-signed updates**
+(Settings, Updates), which creates `/etc/kvm/rigel_trust_sipeed_updates`.
+
+Activate signing, on the maintainer's own machine. First create the environment
+`rigel-release` (repository Settings, Environments) and give it a required
+reviewer: without one, anyone who can publish a release gets it signed. Keep
+both private keys out of the repository; only the first one goes to GitHub.
+
+```bash
+openssl genpkey -algorithm ed25519 -out rigel-release.pem
+openssl genpkey -algorithm ed25519 -out rigel-spare.pem
+openssl pkey -in rigel-release.pem -pubout -out support/keys/rigel-release.pub.pem
+openssl pkey -in rigel-spare.pem -pubout -out support/keys/rigel-spare.pub.pem
+gh secret set RIGEL_SIGNING_KEY --env rigel-release < rigel-release.pem
+```
+
+Store `rigel-spare.pem` offline, then commit the two public keys. From that
+commit on a release fails if it cannot be signed.
+
+To rotate, or if the release key leaked: put `rigel-spare.pem` into the secret,
+delete `rigel-release.pub.pem`, add the public half of a new spare and release.
+Every device that installed a signed release already trusts the spare. A leaked
+key stays trusted on a device until it installs a release without it. With only
+one key, first publish a release signed by the old key that adds the new one;
+devices that skip it must switch signature verification off once.
