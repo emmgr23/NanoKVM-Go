@@ -95,6 +95,15 @@ type Fuseau struct {
 	mu sync.Mutex
 }
 
+// reglerFuseauSysteme sets the system time zone, as Sipeed's web page does.
+func reglerFuseauSysteme(zone string) error {
+	out, err := exec.Command("timedatectl", "set-timezone", zone).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
 func NouveauFuseau(dossierJournal string) *Fuseau {
 	return &Fuseau{
 		FichierMode: FichierModeFuseau,
@@ -102,14 +111,8 @@ func NouveauFuseau(dossierJournal string) *Fuseau {
 		Sources:     SourcesParDefaut,
 		Client:      &http.Client{Timeout: delaiService},
 		Actuel:      fuseauSysteme,
-		Appliquer: func(zone string) error {
-			out, err := exec.Command("timedatectl", "set-timezone", zone).CombinedOutput()
-			if err != nil {
-				return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
-			}
-			return nil
-		},
-		Noter: func(niveau, message string) { NoterJournal(dossierJournal, "fuseau", niveau, message) },
+		Appliquer:   reglerFuseauSysteme,
+		Noter:       func(niveau, message string) { NoterJournal(dossierJournal, "fuseau", niveau, message) },
 	}
 }
 

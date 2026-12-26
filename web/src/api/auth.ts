@@ -207,7 +207,8 @@ export type SensitiveActionName =
   | 'screen_timelapse_playback'
   | 'set_screen_timelapse_retention'
   | 'trigger_screen_timelapse_cleanup'
-  | 'update_signature_verification';
+  | 'update_signature_verification'
+  | 'restore_settings';
 
 export function verifySensitiveAction(
   action: SensitiveActionName,

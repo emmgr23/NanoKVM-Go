@@ -72,6 +72,7 @@ const (
 	SensitiveActionSetScreenTimelapseRetention   = "set_screen_timelapse_retention"
 	SensitiveActionTriggerScreenTimelapseCleanup = "trigger_screen_timelapse_cleanup"
 	SensitiveActionUpdateSignatureVerification   = "update_signature_verification"
+	SensitiveActionRestoreSettings               = "restore_settings"
 	sensitiveActionChallengeTTL                  = 5 * time.Minute
 	mcpAuthorizationTTL                          = sensitiveActionChallengeTTL
 	screenTimelapsePlaybackAuthorizationTTL      = sensitiveActionChallengeTTL
@@ -227,7 +228,8 @@ func validSensitiveAction(action string) bool {
 		SensitiveActionScreenTimelapsePlayback,
 		SensitiveActionSetScreenTimelapseRetention,
 		SensitiveActionTriggerScreenTimelapseCleanup,
-		SensitiveActionUpdateSignatureVerification:
+		SensitiveActionUpdateSignatureVerification,
+		SensitiveActionRestoreSettings:
 		return true
 	default:
 		return false
@@ -270,7 +272,8 @@ func isProtectionSensitiveAction(action string) bool {
 		SensitiveActionScreenTimelapsePlayback,
 		SensitiveActionSetScreenTimelapseRetention,
 		SensitiveActionTriggerScreenTimelapseCleanup,
-		SensitiveActionUpdateSignatureVerification:
+		SensitiveActionUpdateSignatureVerification,
+		SensitiveActionRestoreSettings:
 		return true
 	default:
 		return false

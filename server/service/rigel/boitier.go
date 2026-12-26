@@ -7,11 +7,14 @@ package rigel
 // Bluetooth (mesure M12 : le noyau 4.19 de Sipeed l'expose-t-il ?).
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -280,7 +283,11 @@ func EtatBoitier() map[string]any {
 // 4 (25/12) : le réseau USB. Emm avait réinitialisé son boîtier le 22/12 ;
 // sa sauvegarde ne gardait pas ce réglage, l'écran n'a plus jamais montré
 // « MacBook Pro » (dernier nom vu le 19/12 à 15:41).
-const versionSauvegarde = 4
+// 5: the device settings set by hand after a reflash, see boitier_reglages.go.
+const versionSauvegarde = 5
+
+// tailleMaxSauvegarde is the largest settings file a restore reads.
+const tailleMaxSauvegarde = 1 << 20
 
 // Le réseau USB (fonction ncm du gadget), drapeau de Sipeed lu par usbdev.sh.
 func fichierReseauUSB() string { return filepath.Join(DossierBoot, "usb.ncm") }
@@ -310,6 +317,7 @@ type Sauvegarde struct {
 	Barre     []string          `json:"toolbar,omitempty"`
 	Lecteurs  int               `json:"extra_drives,omitempty"`
 	ReseauUSB bool              `json:"usb_network,omitempty"`
+	ReglagesBoitier
 }
 
 func lireCleValeur(chemin string) map[string]string {
@@ -364,51 +372,63 @@ func Exporter() Sauvegarde {
 	}
 	_, err := os.Stat(fichierReseauUSB())
 	s.ReseauUSB = err == nil
+	s.ReglagesBoitier = lireReglagesBoitier(s.Fuseau == "manual")
 	return s
+}
+
+// valider checks every part of a file, so that a refused file writes nothing.
+func (s *Sauvegarde) valider() error {
+	if s.Version < 1 || s.Version > versionSauvegarde {
+		return fmt.Errorf("not a Rigel settings file (version 1 to %d expected)", versionSauvegarde)
+	}
+	if s.Lecteurs < 0 || s.Lecteurs > MaxLecteurs {
+		return errors.New("number of extra drives not accepted")
+	}
+	for k, v := range s.Ecran {
+		if re := clesEcran[k]; re == nil || !re.MatchString(v) {
+			return fmt.Errorf("screen setting %q not accepted", k)
+		}
+	}
+	if s.Fuseau != "" && s.Fuseau != "auto" && s.Fuseau != "manual" {
+		return errors.New("time zone mode must be auto or manual")
+	}
+	for _, x := range s.Services {
+		if !reService.MatchString(x) {
+			return fmt.Errorf("service id %q not accepted", x)
+		}
+	}
+	if s.UserMac != "" && !reUserMac.MatchString(s.UserMac) {
+		return errors.New("Mac user not accepted")
+	}
+	if s.Confiance != "" && s.Confiance != "lecture" && s.Confiance != "approuve" && s.Confiance != "autonome" {
+		return errors.New("AI trust level not accepted")
+	}
+	if err := ValiderMacros(s.Macros); err != nil {
+		return err
+	}
+	if err := ValiderScenarios(s.Scenarios); err != nil {
+		return err
+	}
+	if err := ValiderGuetteurs(s.Guetteurs); err != nil {
+		return err
+	}
+	for i := range s.Taches {
+		if err := ValiderTache(&s.Taches[i]); err != nil {
+			return fmt.Errorf("task %s: %w", s.Taches[i].Nom, err)
+		}
+	}
+	if s.Version >= 5 {
+		return s.ReglagesBoitier.valider()
+	}
+	return nil
 }
 
 // Restaurer : chaque partie vérifiée avant d'écrire quoi que ce soit ; la
 // clé SSH du Mac et son empreinte ne sont pas touchées (seul l'utilisateur
 // change). Rend la liste de ce qui a été restauré.
 func Restaurer(s Sauvegarde) ([]string, error) {
-	if s.Version < 1 || s.Version > versionSauvegarde {
-		return nil, fmt.Errorf("not a Rigel settings file (version 1 to %d expected)", versionSauvegarde)
-	}
-	if s.Lecteurs < 0 || s.Lecteurs > MaxLecteurs {
-		return nil, errors.New("number of extra drives not accepted")
-	}
-	for k, v := range s.Ecran {
-		if re := clesEcran[k]; re == nil || !re.MatchString(v) {
-			return nil, fmt.Errorf("screen setting %q not accepted", k)
-		}
-	}
-	if s.Fuseau != "" && s.Fuseau != "auto" && s.Fuseau != "manual" {
-		return nil, errors.New("time zone mode must be auto or manual")
-	}
-	for _, x := range s.Services {
-		if !reService.MatchString(x) {
-			return nil, fmt.Errorf("service id %q not accepted", x)
-		}
-	}
-	if s.UserMac != "" && !reUserMac.MatchString(s.UserMac) {
-		return nil, errors.New("Mac user not accepted")
-	}
-	if s.Confiance != "" && s.Confiance != "lecture" && s.Confiance != "approuve" && s.Confiance != "autonome" {
-		return nil, errors.New("AI trust level not accepted")
-	}
-	if err := ValiderMacros(s.Macros); err != nil {
+	if err := s.valider(); err != nil {
 		return nil, err
-	}
-	if err := ValiderScenarios(s.Scenarios); err != nil {
-		return nil, err
-	}
-	if err := ValiderGuetteurs(s.Guetteurs); err != nil {
-		return nil, err
-	}
-	for i := range s.Taches {
-		if err := ValiderTache(&s.Taches[i]); err != nil {
-			return nil, fmt.Errorf("task %s: %w", s.Taches[i].Nom, err)
-		}
 	}
 	var faits []string
 	if len(s.Ecran) > 0 {
@@ -498,6 +518,13 @@ func Restaurer(s Sauvegarde) ([]string, error) {
 		}
 		faits = append(faits, "usb_network")
 	}
+	if s.Version >= 5 {
+		reglages, err := s.ReglagesBoitier.restaurer(s.Fuseau == "manual")
+		faits = append(faits, reglages...)
+		if err != nil {
+			return faits, err
+		}
+	}
 	DefaultActivite.Noter("sauvegarde", "info", "settings restored: "+strings.Join(faits, ", "))
 	return faits, nil
 }
@@ -518,8 +545,35 @@ func ecrireFichierDossier(chemin string, b []byte) error {
 	return ecrireAtomique(chemin, b)
 }
 
-// RoutesBoitier : diagnostic, état, sauvegarde.
-func RoutesBoitier(api gin.IRoutes) {
+// lireSauvegarde decodes a settings file and the confirmation sent with it.
+// From version 5 on, anything unknown refuses the file.
+func lireSauvegarde(r io.Reader) (Sauvegarde, string, error) {
+	type demande struct {
+		Sauvegarde
+		Challenge string `json:"challenge"`
+	}
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return Sauvegarde{}, "", errors.New("invalid settings file")
+	}
+	var d demande
+	if err := json.Unmarshal(b, &d); err != nil {
+		return Sauvegarde{}, "", errors.New("invalid settings file")
+	}
+	if d.Version >= 5 {
+		d = demande{}
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&d); err != nil {
+			return Sauvegarde{}, "", fmt.Errorf("invalid settings file: %w", err)
+		}
+	}
+	return d.Sauvegarde, d.Challenge, nil
+}
+
+// RoutesBoitier : diagnostic, état, sauvegarde. autoriser checks the password
+// or two-factor confirmation of a restore; without it every restore is refused.
+func RoutesBoitier(api gin.IRoutes, autoriser func(c *gin.Context, challenge string) error) {
 	api.GET("/diagnostic", func(c *gin.Context) {
 		var rsp proto.Response
 		rsp.OkRspWithData(c, Diagnostic(c.Request.Context()))
@@ -534,15 +588,26 @@ func RoutesBoitier(api gin.IRoutes) {
 	})
 	api.POST("/backup", func(c *gin.Context) {
 		var rsp proto.Response
-		var s Sauvegarde
-		if err := c.ShouldBindJSON(&s); err != nil {
-			rsp.ErrRsp(c, -1, "invalid settings file")
+		refuser := func(code int, err error) {
+			NoterJournal(DefaultDir, "reglages", "warn", "settings restore refused: "+err.Error())
+			rsp.ErrRsp(c, code, err.Error())
+		}
+		s, challenge, err := lireSauvegarde(http.MaxBytesReader(c.Writer, c.Request.Body, tailleMaxSauvegarde))
+		if err == nil {
+			err = s.valider()
+		}
+		if err != nil {
+			refuser(-1, err)
+			return
+		}
+		// Only a file that would be accepted uses up the confirmation.
+		if autoriser == nil || autoriser(c, challenge) != nil {
+			refuser(-3, errors.New("sensitive action verification required"))
 			return
 		}
 		faits, err := Restaurer(s)
 		if err != nil {
-			NoterJournal(DefaultDir, "reglages", "warn", "settings restore refused: "+err.Error())
-			rsp.ErrRsp(c, -1, err.Error())
+			refuser(-1, err)
 			return
 		}
 		// 18/12 : la restauration ne laissait aucune trace au journal.

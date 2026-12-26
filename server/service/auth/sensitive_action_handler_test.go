@@ -273,6 +273,34 @@ func TestVerifyUpdateSignatureVerificationIsCodeOnlyWhenTOTPEnabled(t *testing.T
 	assertAuthCode(t, rsp, 0)
 }
 
+func TestVerifyRestoreSettingsNeedsPasswordOrCode(t *testing.T) {
+	setupAuthHandlerTest(t)
+	service := NewService()
+
+	_, rsp := performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action: SensitiveActionRestoreSettings,
+	}, "admin")
+	assertAuthCode(t, rsp, -2)
+
+	ctx, rsp := performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action:   SensitiveActionRestoreSettings,
+		Password: "secret",
+	}, "admin")
+	assertAuthCode(t, rsp, 0)
+	data := decodeAuthData[proto.VerifySensitiveActionRsp](t, rsp)
+	if !consumeSensitiveActionChallenge(data.Challenge, "admin", SensitiveActionRestoreSettings, sensitiveOperationSessionKey(ctx), ctx.ClientIP(), ctx.Request.UserAgent()) {
+		t.Fatal("returned restore_settings challenge was not consumable")
+	}
+
+	// With two-factor authentication on, the code alone confirms.
+	enableTOTPForSensitiveActionTest(t)
+	_, rsp = performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action: SensitiveActionRestoreSettings,
+		Code:   currentTestTOTPCode(t),
+	}, "admin")
+	assertAuthCode(t, rsp, 0)
+}
+
 func TestVerifyUpdateSignatureVerificationIsPasswordOnlyWhenTOTPDisabled(t *testing.T) {
 	setupAuthHandlerTest(t)
 	service := NewService()
