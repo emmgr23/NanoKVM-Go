@@ -491,6 +491,11 @@ func Restaurer(s Sauvegarde) ([]string, error) {
 		if err := ecrireOuEffacer(fichierReseauUSB(), s.ReseauUSB, ""); err != nil {
 			return faits, err
 		}
+		// Le choix restauré compte comme un choix : usbdev.sh ne remet plus
+		// la carte réseau par défaut (usb.ncm.choisi, 26/12).
+		if err := ecrireOuEffacer(fichierReseauUSB()+".choisi", true, ""); err != nil {
+			return faits, err
+		}
 		faits = append(faits, "usb_network")
 	}
 	DefaultActivite.Noter("sauvegarde", "info", "settings restored: "+strings.Join(faits, ", "))

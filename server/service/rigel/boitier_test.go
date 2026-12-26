@@ -111,6 +111,9 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	if _, err := os.Stat(f("usb.ncm")); err != nil {
 		t.Fatal("réseau USB pas restauré")
 	}
+	if _, err := os.Stat(f("usb.ncm.choisi")); err != nil {
+		t.Fatal("choix du réseau USB pas marqué : usbdev.sh le remettrait par défaut")
+	}
 	// Une sauvegarde de version 3 ne touche pas au réseau USB.
 	v3 := s
 	v3.Version, v3.ReseauUSB = 3, false

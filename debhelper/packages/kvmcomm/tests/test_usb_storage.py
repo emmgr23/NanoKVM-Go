@@ -138,5 +138,33 @@ start_dhcp_service() { echo "dhcp:$1" >> "$STORAGE_TEST_LOG"; }
                 self.assertEqual(self.events(), [])
 
 
+
+class DefaultNetworkTests(unittest.TestCase):
+    """Rigel 26/12 : carte réseau virtuelle active par défaut, une seule fois."""
+
+    def run_block(self, boot):
+        source = SCRIPT.read_text()
+        bloc = source.split("# debut-reseau-par-defaut", 1)[1].split("# fin-reseau-par-defaut", 1)[0]
+        bloc = bloc.replace("/boot/", str(boot) + "/")
+        subprocess.run(["bash", "-c", bloc], check=True)
+
+    def test_default_then_choice_respected(self):
+        with tempfile.TemporaryDirectory() as d:
+            boot = Path(d)
+            self.run_block(boot)
+            self.assertTrue((boot / "usb.ncm").exists())
+            self.assertTrue((boot / "usb.ncm.choisi").exists())
+            # L'utilisateur la coupe : elle reste coupée.
+            (boot / "usb.ncm").unlink()
+            self.run_block(boot)
+            self.assertFalse((boot / "usb.ncm").exists())
+
+    def test_rndis_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            boot = Path(d)
+            (boot / "usb.rndis").touch()
+            self.run_block(boot)
+            self.assertFalse((boot / "usb.ncm").exists())
+
 if __name__ == "__main__":
     unittest.main()

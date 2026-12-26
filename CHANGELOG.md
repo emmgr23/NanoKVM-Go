@@ -3,6 +3,18 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.4 - 2026-12-26
+
+- The virtual network card on the USB cable is on by default, once: the KVM
+  screen needs it to show the name of the computer, and the Mac link needs it.
+  After that, the switch in Settings, USB decides, and a restored settings
+  backup counts as a choice.
+- No more "Mac unreachable" alert while the USB network is off: the cable is
+  connected, only the network is missing. A failed Mac command now says that
+  the USB network is off instead of "no computer seen on the USB cable".
+- The log no longer repeats an old kernel stop (the 20/12 panic) after a plain
+  unplug: only new crash logs give a cause. Older ones stay readable in About.
+
 ## Rigel 0.3.3 - 2026-12-26
 
 - Slimmer computer card on the KVM home screen (56 px instead of 120 in

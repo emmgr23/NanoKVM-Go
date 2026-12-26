@@ -566,6 +566,17 @@ hid_start() {
         ln -s functions/SourceSink.0 configs/c.2
     fi
 
+    # Rigel (26/12) : carte réseau virtuelle active par défaut. Sans elle,
+    # l'écran ne montre pas le nom de l'ordinateur et le lien Mac ne passe
+    # pas ; Emm l'avait perdue en remettant le boîtier à zéro le 22/12. Une
+    # seule fois : ensuite son interrupteur (page web, USB) décide.
+    # debut-reseau-par-defaut
+    if [ ! -e /boot/usb.ncm.choisi ]; then
+        [ -e /boot/usb.rndis ] || touch /boot/usb.ncm
+        touch /boot/usb.ncm.choisi
+    fi
+    # fin-reseau-par-defaut
+
     if [ -e /boot/usb.rndis ]; then
         mkdir -p functions/rndis.usb0
         echo e0 > functions/rndis.usb0/class
