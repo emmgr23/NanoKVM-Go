@@ -978,6 +978,6 @@ export const motsClesReglages: Record<string, string> = {
   account: '2FA TOTP password logout',
   update: 'firmware OTA backup restore',
   journal: 'log reports',
-  advanced: 'static IP DHCP USB ID swap reboot flash',
+  advanced: 'static IP DHCP USB ID swap reboot flash syslog log forwarding',
   about: 'version Orion diagnostic storage GitHub'
 };

@@ -17,6 +17,7 @@ import screenTimelapseRetentionLocaleMessages from './retention.ts';
 import rigelAppsMessages from './rigel-apps.ts';
 import rigelKvmMessages from './rigel-kvm.ts';
 import settingsGroupMessages from './settings-groups.ts';
+import syslogMessages from './syslog.ts';
 import themeMessages from './theme.ts';
 import screenTimelapseRecordingMessages from './timelapse-recording.ts';
 import updateMessages from './update.ts';
@@ -206,6 +207,19 @@ function withInputProfileMessages(language: string, resource: ResourceLanguage):
   } as ResourceLanguage;
 }
 
+function withSyslogMessages(language: string, resource: ResourceLanguage): ResourceLanguage {
+  const source = resource as unknown as TranslationObject;
+  const translation = asTranslationObject(source.translation);
+  const settings = asTranslationObject(translation.settings);
+  return {
+    ...source,
+    translation: {
+      ...translation,
+      settings: { ...settings, syslog: syslogMessages(language) }
+    }
+  } as ResourceLanguage;
+}
+
 function getResources(): Resource {
   const resources: Resource = {};
 
@@ -239,6 +253,7 @@ function getResources(): Resource {
           )
         )
       );
+      resources[moduleName] = withSyslogMessages(moduleName, resources[moduleName]);
     }
   }
 
