@@ -175,6 +175,14 @@ static void *fil_compte(void *arg)
 			fsync(fileno(f));
 			fclose(f);
 			rename(tmp, COMPTE);
+			// 27/12 : le démarrage bloqué a relu 1 alors que les démarrages
+			// réussis de la veille devaient l'avoir remis à 0. Le renommage
+			// n'est sûr sur le disque qu'après la synchro du dossier.
+			int d = open("/var/lib/rigel/orion", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+			if (d >= 0) {
+				fsync(d);
+				close(d);
+			}
 		}
 	}
 	__atomic_store_n(&fil_fini, 1, __ATOMIC_SEQ_CST);
@@ -269,9 +277,10 @@ static void kmsg_programmes(void)
 	kmsg_liste("programs", liste);
 }
 
-// « systemctl list-jobs » dans un enfant, 5 s au plus : si systemd lui même
-// ne répond plus, on le dit au lieu d'attendre.
-static void kmsg_taches(void)
+// Une commande dans un enfant, 5 s au plus : si systemd lui même ne répond
+// plus, on le dit au lieu d'attendre. La sortie (8 Ko au plus, une ligne par
+// élément) part dans la mémoire de plantage, lignes jointes par « ; ».
+static void kmsg_commande(const char *titre, char *const argv[])
 {
 	int p[2];
 	if (pipe(p) != 0)
@@ -287,7 +296,7 @@ static void kmsg_taches(void)
 		dup2(p[1], 2);
 		close(p[0]);
 		alarm(5);
-		execl("/bin/systemctl", "systemctl", "list-jobs", "--no-pager", "--no-legend", (char *)NULL);
+		execv(argv[0], argv);
 		_exit(127);
 	}
 	close(p[1]);
@@ -318,14 +327,39 @@ static void kmsg_taches(void)
 		usleep(10000);
 	if (w == 0) {
 		kill(pid, SIGKILL);
-		kmsg("orion-garde: systemd jobs: systemctl did not answer within 5 s");
+		kmsg("orion-garde: %s: no answer within 5 s", titre);
 		return;
 	}
-	// Une ligne par tâche : « 123 nanokvm-go.service start running ».
 	for (char *c = sortie; *c; ++c)
 		if (*c == '\n')
 			*c = ';';
-	kmsg_liste("systemd jobs", sortie);
+	kmsg_liste(titre, sortie);
+}
+
+// 27/12 : à 120 s, systemd n'avait aucune tâche et seuls journald, udevd,
+// resolved et ce gardien tournaient (rien sur le disque). Il manquait ce que
+// systemd en disait : son état, les unités en échec ou en cours, et ses
+// derniers messages, qui sont dans le journal en mémoire (/run) puisque le
+// vidage vers le disque n'a jamais lieu sur un démarrage bloqué.
+static void kmsg_systemd(void)
+{
+	char *const taches[] = { "/bin/systemctl", "list-jobs", "--no-pager", "--no-legend", NULL };
+	kmsg_commande("systemd jobs", taches);
+	char *const etat[] = { "/bin/systemctl", "is-system-running", NULL };
+	kmsg_commande("systemd state", etat);
+	char *const unites[] = { "/bin/systemctl", "list-units", "--all", "--no-pager", "--no-legend", "--plain",
+				 "--state=failed,activating,deactivating,reloading", NULL };
+	kmsg_commande("systemd units failed or in progress", unites);
+	// 40 lignes : de quoi voir la fin de la séquence de démarrage sans
+	// dépasser les 8 Ko lus (une ligne fait 80 à 150 octets).
+	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "_PID=1",
+				  NULL };
+	kmsg_commande("systemd log", journal);
+	// Sans les messages du noyau : les lignes de ce gardien y passent aussi,
+	// et le journal les renverrait en boucle (essai du 27/12).
+	char *const alertes[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "25", "-p",
+				  "warning", "_TRANSPORT=syslog", "_TRANSPORT=journal", "_TRANSPORT=stdout", NULL };
+	kmsg_commande("warnings", alertes);
 }
 
 static void kmsg_disque(void)
@@ -412,7 +446,7 @@ int main(int argc, char **argv)
 	kmsg("orion-garde: waiting on disk (D state): %s", bloques[0] ? bloques : "none");
 	kmsg_disque();
 	kmsg_programmes();
-	kmsg_taches();
+	kmsg_systemd();
 	if (relances >= MAX_RELANCES) {
 		kmsg("orion-garde: %d restarts in a row already, not restarting again", relances);
 		return 1;
