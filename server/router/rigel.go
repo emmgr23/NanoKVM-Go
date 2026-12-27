@@ -231,7 +231,7 @@ func rigelRouter(r *gin.Engine) {
 	// Texte de l'écran (F1), macros, scénarios, guetteurs (F2, A1, A2), suivi
 	// des versions de Sipeed (04/12).
 	api.POST("/screen-text", applis.Pont.HandlerTexteEcran) // {x, y, w, h} en fractions
-	rigel.RoutesBoitier(api)                                // diagnostic, état, sauvegarde (ex apps)
+	rigel.RoutesBoitier(api, confirmerRestauration)         // diagnostic, état, sauvegarde (ex apps)
 	automates := rigel.NouveauxAutomates(applis.Pont, applis.Pont.Alertes)
 	automates.Routes(api)
 	go automates.Boucle(context.Background())
@@ -405,6 +405,12 @@ func rigelRouter(r *gin.Engine) {
 // ligneTestClavier : lettres échangées en AZERTY, chiffres, accents, touches
 // mortes et symboles avec Option ; tapée dans un champ de texte du Mac.
 const ligneTestClavier = "azqwm AZQWM 0123456789 éèàçù êëî @#&$*%?!.,;:/=+-_()[]{}<>|\\ \"'"
+
+// confirmerRestauration checks the password or two-factor confirmation that a
+// settings restore needs, as for other security settings.
+func confirmerRestauration(c *gin.Context, challenge string) error {
+	return auth.VerifySensitiveActionChallenge(c, challenge, auth.SensitiveActionRestoreSettings)
+}
 
 // branchePontApplis : image, clavier du MCP de Sipeed (paquet ai) pour les
 // applications qui les déclarent. Mêmes délais que les outils du MCP : 30 ms

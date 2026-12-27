@@ -1,11 +1,16 @@
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Input } from 'antd';
 import { DownloadIcon, HardDriveDownloadIcon, UploadIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import * as authApi from '@/api/auth.ts';
 import { fetchCredentials } from '@/api/media.ts';
 import * as api from '@/api/rigel.ts';
 import { feedback } from '@/lib/feedback.tsx';
+import { useAuthRateLimit } from '@/hooks/useAuthRateLimit.ts';
 import { Card } from '@/components/rigel/surfaces.tsx';
+
+import { SensitiveActionModal } from '../account/sensitive-action-modal.tsx';
 
 // Sauvegarde des réglages de Rigel (04/12, ancienne app « Settings
 // Backup ») : écran, fuseau, services, utilisateur du Mac, confiance de
@@ -14,6 +19,11 @@ import { Card } from '@/components/rigel/surfaces.tsx';
 //
 // Bloc 079 (11/12) : la copie du firmware Rigel installé, à télécharger
 // pour tout remettre si un autre firmware le remplace (demande d'Emm).
+//
+// A restore asks for the password, or the two-factor code when that is on: it
+// changes security settings.
+
+type Pending = { file: string; settings: Record<string, unknown>; twoFactor: boolean };
 
 const buttonClass =
   'box-border inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-solid border-neutral-700/60 bg-neutral-800/60 px-3.5 font-[inherit] text-[13px] font-medium text-neutral-200 hover:border-neutral-500 disabled:cursor-default disabled:opacity-50';
@@ -23,6 +33,11 @@ export const Backup = () => {
   const k = (key: string, o?: Record<string, unknown>) => t(`settings.rigelKvm.${key}`, o);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Pending>();
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const rateLimit = useAuthRateLimit();
   const [firmware, setFirmware] = useState<api.FirmwareBackup>();
 
   useEffect(() => {
@@ -74,18 +89,89 @@ export const Backup = () => {
     URL.revokeObjectURL(a.href);
   }
 
-  async function restore(e: ChangeEvent<HTMLInputElement>) {
+  function close() {
+    setPending(undefined);
+    setPassword('');
+    setCode('');
+    setError('');
+    rateLimit.clear();
+  }
+
+  async function choose(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    let settings: unknown;
+    try {
+      settings = JSON.parse(await file.text());
+    } catch {
+      settings = undefined;
+    }
+    if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) {
+      feedback.error(k('backupBad'));
+      return;
+    }
     setBusy(true);
     try {
-      const settings = JSON.parse(await file.text());
-      const rsp = await api.restoreBackup(settings);
-      if (rsp.code !== 0) feedback.error(rsp.msg);
-      else
-        feedback.success(k('backupRestored', { list: (rsp.data.restored as string[]).join(', ') }));
+      // Which credential the server takes depends on 2FA, so ask it first.
+      const rsp = await authApi.getTwoFactorStatus();
+      const status = rsp.data as authApi.TwoFactorStatus | undefined;
+      if (rsp.code !== 0 || typeof status?.enabled !== 'boolean') {
+        feedback.error(rsp.msg);
+        return;
+      }
+      close();
+      setPending({
+        file: file.name,
+        settings: settings as Record<string, unknown>,
+        twoFactor: status.enabled
+      });
     } catch {
+      feedback.error(t('auth.verificationFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restore() {
+    if (!pending || busy || rateLimit.isLocked) return;
+    const { settings, twoFactor } = pending;
+    if (twoFactor ? !code.trim() : !password) return;
+    setBusy(true);
+    setError('');
+    try {
+      const verified = await authApi.verifySensitiveAction(
+        'restore_settings',
+        twoFactor ? undefined : password,
+        twoFactor ? code.trim() : ''
+      );
+      const data = verified.data as authApi.SensitiveActionData | undefined;
+      if (verified.code !== 0 || !data?.challenge) {
+        setPassword('');
+        setCode('');
+        const limit = authApi.getAuthRateLimitData(verified);
+        if (limit) rateLimit.lock(limit);
+        setError(t('auth.verificationFailed'));
+        return;
+      }
+      const rsp = await api.restoreBackup({ ...settings, challenge: data.challenge });
+      close();
+      if (rsp.code !== 0) {
+        feedback.error(rsp.msg);
+        return;
+      }
+      const list = (rsp.data.restored as string[]).join(', ');
+      // Two sentences on two lines, and long enough to read the second one.
+      feedback.success(
+        <span>
+          {k('backupRestored', { list })}
+          <br />
+          {k('backupRestart')}
+        </span>,
+        10
+      );
+    } catch {
+      close();
       feedback.error(k('backupBad'));
     } finally {
       setBusy(false);
@@ -127,9 +213,43 @@ export const Backup = () => {
           type="file"
           accept="application/json,.json"
           className="hidden"
-          onChange={(e) => void restore(e)}
+          onChange={(e) => void choose(e)}
         />
       </div>
+      <SensitiveActionModal
+        open={pending !== undefined}
+        title={k('backupRestore')}
+        description={k('backupConfirm', { file: pending?.file ?? '' })}
+        confirmText={k('backupRestore')}
+        requirePassword={!pending?.twoFactor}
+        password={password}
+        onPasswordChange={setPassword}
+        error={
+          rateLimit.isLocked
+            ? t('settings.account.authRateLimited', { seconds: rateLimit.retryAfter })
+            : error
+        }
+        isLoading={busy}
+        isLocked={rateLimit.isLocked}
+        onSubmit={() => void restore()}
+        onCancel={() => {
+          if (!busy) close();
+        }}
+        submitDisabled={pending?.twoFactor === true && !code.trim()}
+        extra={
+          pending?.twoFactor ? (
+            <Input
+              autoFocus
+              value={code}
+              autoComplete="one-time-code"
+              placeholder={t('settings.account.authCodeOrRecoveryCode')}
+              disabled={busy || rateLimit.isLocked}
+              onChange={(event) => setCode(event.target.value)}
+              onPressEnter={() => void restore()}
+            />
+          ) : undefined
+        }
+      />
     </Card>
   );
 };

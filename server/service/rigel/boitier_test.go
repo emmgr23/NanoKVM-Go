@@ -55,6 +55,7 @@ func TestDiagnosticLocal(t *testing.T) {
 // Sauvegarde puis restauration : la clé SSH reste, le PIN n'est pas sauvé,
 // une valeur refusée n'écrit rien.
 func TestSauvegardeAllerRetour(t *testing.T) {
+	newDeviceSandbox(t) // the device settings must not touch this machine
 	d := t.TempDir()
 	anciens := []string{FichierReglagesEcran, cheminFuseau, FichierServicesActifs, FichierConfigMac, FichierConfiance, FichierMacros, FichierScenarios, FichierGuetteurs, FichierTaches}
 	defer func() {
@@ -80,8 +81,8 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	if s.Ecran["pin"] != "" || s.Ecran["theme"] != "2" || s.UserMac != "emm" || len(s.Macros) != 1 || s.Confiance != "approuve" {
 		t.Fatalf("%+v", s)
 	}
-	if s.Version != 4 || s.Lecteurs != 2 || len(s.Barre) != 2 || !s.ReseauUSB {
-		t.Fatalf("version 4 : %+v", s)
+	if s.Version != 5 || s.Lecteurs != 2 || len(s.Barre) != 2 || !s.ReseauUSB {
+		t.Fatalf("version 5 : %+v", s)
 	}
 	os.Remove(FichierMacros)
 	os.Remove(f("rigel.luns"))

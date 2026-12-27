@@ -234,7 +234,17 @@ In **Settings, Updates, Settings backup**:
   lost if the KVM's system is reflashed.
 - **Save to a file**: all Rigel settings in one JSON file (screen, time zone,
   services, Mac user, AI trust, macros, scenarios, watchers, tasks, toolbar,
-  number of extra drives). No password and no key are saved.
+  number of extra drives) and the KVM's own settings (host name, web title,
+  keyboard layout, HTTPS only, mouse jiggler, shortcuts and leader key,
+  Wake-on-LAN list, USB identity and names, pointer mode). No password and no
+  key are saved.
+- **Restore a file**: asks for your password, or the two-factor code when that
+  is on. The whole file is checked first: one value that is not accepted, or an
+  unknown key in a file saved by this version, and nothing is changed. A KVM
+  setting the file does not list goes back to its default (host name and time
+  zone stay). Restart the KVM afterwards: HTTPS only, the mouse jiggler, the
+  USB settings and the host name are read at start-up. A file saved by this
+  version is refused by Rigel 0.3.5 and older.
 
 To put everything back after another firmware replaced Rigel: **Offline
 update** with the downloaded firmware (signature verification off), then
