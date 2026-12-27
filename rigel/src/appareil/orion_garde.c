@@ -277,39 +277,42 @@ static void kmsg_programmes(void)
 	kmsg_liste("programs", liste);
 }
 
-// Une commande dans un enfant, 5 s au plus : si systemd lui même ne répond
-// plus, on le dit au lieu d'attendre. La sortie (8 Ko au plus, une ligne par
-// élément) part dans la mémoire de plantage, lignes jointes par « ; ».
-static void kmsg_commande(const char *titre, char *const argv[])
+static void kmsg_systemd_court(void);
+
+// Une commande dans un enfant, « secondes » au plus : si systemd lui même ne
+// répond plus, on le dit au lieu d'attendre. Rend le code de sortie, ou -1
+// si elle n'a pas fini à temps. La sortie (taille - 1 octets au plus) va
+// dans « sortie ».
+static int executer(char *const argv[], int secondes, char *sortie, size_t taille)
 {
+	sortie[0] = 0;
 	int p[2];
 	if (pipe(p) != 0)
-		return;
+		return -1;
 	pid_t pid = fork();
 	if (pid < 0) {
 		close(p[0]);
 		close(p[1]);
-		return;
+		return -1;
 	}
 	if (pid == 0) {
 		dup2(p[1], 1);
 		dup2(p[1], 2);
 		close(p[0]);
-		alarm(5);
+		alarm((unsigned)secondes);
 		execv(argv[0], argv);
 		_exit(127);
 	}
 	close(p[1]);
 	fcntl(p[0], F_SETFL, O_NONBLOCK);
-	static char sortie[8192];
 	size_t n = 0;
 	int fini = 0;
-	// 60 x 100 ms = 6 s : un peu plus que l'alarme de l'enfant.
-	for (int i = 0; i < 60 && !fini; ++i) {
-		ssize_t r = read(p[0], sortie + n, sizeof sortie - 1 - n);
+	// Pas de 100 ms, une seconde de plus que l'alarme de l'enfant.
+	for (int i = 0; i < (secondes + 1) * 10 && !fini; ++i) {
+		ssize_t r = read(p[0], sortie + n, taille - 1 - n);
 		if (r > 0) {
 			n += (size_t)r;
-			if (n >= sizeof sortie - 1)
+			if (n >= taille - 1)
 				break;
 			continue;
 		}
@@ -327,6 +330,17 @@ static void kmsg_commande(const char *titre, char *const argv[])
 		usleep(10000);
 	if (w == 0) {
 		kill(pid, SIGKILL);
+		waitpid(pid, &st, 0);
+		return -1;
+	}
+	return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+// 8 Ko lus par commande : une ligne de journal fait 80 à 150 octets.
+static void kmsg_commande(const char *titre, char *const argv[])
+{
+	static char sortie[8192];
+	if (executer(argv, 5, sortie, sizeof sortie) < 0 && sortie[0] == 0) {
 		kmsg("orion-garde: %s: no answer within 5 s", titre);
 		return;
 	}
@@ -336,11 +350,81 @@ static void kmsg_commande(const char *titre, char *const argv[])
 	kmsg_liste(titre, sortie);
 }
 
+// 27/12 : à 120 s, systemd n'avait aucune tâche et n'avait lancé ni l'heure,
+// ni le réseau, ni le serveur, ni l'écran. À mi-chemin (60 s, 3,5 fois un
+// démarrage normal de 17 s), si systemd n'a plus rien à faire alors que la
+// cible multi-user n'est pas atteinte, on lui redemande de l'atteindre : si
+// cela suffit, le boîtier démarre sans redémarrer, et sa réponse dit
+// pourquoi il s'était arrêté s'il refuse.
+#define RELANCE_CIBLE_S 60
+static void relancer_cible(void)
+{
+	static char sortie[4096];
+	char *const actif[] = { "/bin/systemctl", "is-active", "multi-user.target", NULL };
+	executer(actif, 5, sortie, sizeof sortie);
+	if (!strncmp(sortie, "active", 6))
+		return;
+	char etat_cible[64];
+	snprintf(etat_cible, sizeof etat_cible, "%.*s", (int)strcspn(sortie, "\n"), sortie);
+	char *const taches[] = { "/bin/systemctl", "list-jobs", "--no-pager", "--no-legend", NULL };
+	int r = executer(taches, 5, sortie, sizeof sortie);
+	if (r < 0 || sortie[0]) {
+		kmsg("orion-garde: %d s: multi-user.target %s, systemd still has jobs, left alone", RELANCE_CIBLE_S,
+		     etat_cible);
+		return;
+	}
+	kmsg("orion-garde: %d s: multi-user.target %s and systemd has no jobs, asking systemd to start it",
+	     RELANCE_CIBLE_S, etat_cible);
+	kmsg_systemd_court();
+	char *const demarrer[] = { "/bin/systemctl", "start", "--no-block", "multi-user.target", NULL };
+	r = executer(demarrer, 10, sortie, sizeof sortie);
+	for (char *c = sortie; *c; ++c)
+		if (*c == '\n')
+			*c = ';';
+	kmsg("orion-garde: systemctl start multi-user.target: exit %d %s", r, sortie);
+}
+
+// 27/12 : le journal d'un démarrage bloqué reste en mémoire (/run), car le
+// service qui le copie sur le disque n'est jamais lancé. On le copie avant de
+// relancer : 3 démarrages bloqués gardés au plus (le journal en mémoire fait
+// au plus 10 % de /run, soit environ 17 Mo).
+#define DOSSIER_BLOQUES "/var/lib/rigel/orion/bloques"
+static void garder_journal(void)
+{
+	static char sortie[2048];
+	mkdir(DOSSIER_BLOQUES, 0755);
+	char *const vieux[] = { "/bin/sh", "-c",
+				"cd " DOSSIER_BLOQUES " && ls -1t | tail -n +3 | while read d; do rm -rf -- \"$d\"; done",
+				NULL };
+	executer(vieux, 10, sortie, sizeof sortie);
+	char dest[256];
+	snprintf(dest, sizeof dest, DOSSIER_BLOQUES "/%ld", (long)time(NULL));
+	// Sans « -a » : les droits étendus du journal ne passent pas sur la carte
+	// (« Operation not supported », essai du 27/12) et cp sortait en erreur.
+	char *const copier[] = { "/bin/cp", "-R", "--preserve=timestamps", "/run/log/journal", dest, NULL };
+	// 20 s : copier 17 Mo sur la carte prend moins de 2 s quand elle va bien.
+	int r = executer(copier, 20, sortie, sizeof sortie);
+	if (r == 0)
+		kmsg("orion-garde: journal of this start saved to %s", dest);
+	else
+		kmsg("orion-garde: journal not saved (exit %d): %.300s", r, sortie);
+}
+
 // 27/12 : à 120 s, systemd n'avait aucune tâche et seuls journald, udevd,
 // resolved et ce gardien tournaient (rien sur le disque). Il manquait ce que
 // systemd en disait : son état, les unités en échec ou en cours, et ses
 // derniers messages, qui sont dans le journal en mémoire (/run) puisque le
 // vidage vers le disque n'a jamais lieu sur un démarrage bloqué.
+// Version courte, à mi-chemin : l'état et les derniers messages de systemd.
+static void kmsg_systemd_court(void)
+{
+	char *const etat[] = { "/bin/systemctl", "is-system-running", NULL };
+	kmsg_commande("systemd state", etat);
+	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "_PID=1",
+				  NULL };
+	kmsg_commande("systemd log", journal);
+}
+
 static void kmsg_systemd(void)
 {
 	char *const taches[] = { "/bin/systemctl", "list-jobs", "--no-pager", "--no-legend", NULL };
@@ -428,12 +512,24 @@ int main(int argc, char **argv)
 	// garde relancé à la main), depuis maintenant.
 	const double debut = depuis_allumage();
 	const double limite = (essai || debut >= delai) ? debut + delai : delai;
+	int cible_relancee = 0;
 	while (depuis_allumage() < limite) {
 		if (pret()) {
 			kmsg("orion-garde: start-up complete after %.1f s", depuis_allumage());
 			if (relances)
 				(void)compte(0);
+			// systemd note tout au démarrage (orion-journal.conf, niveau
+			// debug) ; une fois démarré, le niveau normal suffit.
+			if (!essai) {
+				static char sortie[512];
+				char *const niveau[] = { "/bin/systemctl", "log-level", "info", NULL };
+				executer(niveau, 5, sortie, sizeof sortie);
+			}
 			return 0;
+		}
+		if (!cible_relancee && depuis_allumage() >= limite - delai + RELANCE_CIBLE_S * delai / DELAI_S) {
+			cible_relancee = 1;
+			relancer_cible();
 		}
 		sleep(1);
 	}
@@ -447,6 +543,7 @@ int main(int argc, char **argv)
 	kmsg_disque();
 	kmsg_programmes();
 	kmsg_systemd();
+	garder_journal();
 	if (relances >= MAX_RELANCES) {
 		kmsg("orion-garde: %d restarts in a row already, not restarting again", relances);
 		return 1;

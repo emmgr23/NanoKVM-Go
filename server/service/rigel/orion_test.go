@@ -18,6 +18,8 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 	ancMasques, ancRecharger := masquesOrion, rechargerSystemd
 	ancChrony, ancActif, ancRelanceSvc := FichierChronyOrion, serviceActif, relancerService
 	FichierChronyOrion = filepath.Join(d, "etc/systemd/chrony.service.d/orion.conf")
+	ancJournal := FichierJournalOrion
+	FichierJournalOrion = filepath.Join(d, "etc/systemd/system.conf.d/orion-journal.conf")
 	ancCache := FichiersCacheOrion
 	FichiersCacheOrion = []string{filepath.Join(d, "etc/systemd/tailscaled.service.d/orion-cache.conf"), filepath.Join(d, "etc/systemd/kvmcomm.service.d/orion-cache.conf")}
 	serviceActif = func(string) bool { return true }
@@ -48,6 +50,7 @@ func preparerOrion(t *testing.T, dtb []byte) (func(), *int) {
 		relancerSystemd = ancRelance
 		masquesOrion, rechargerSystemd = ancMasques, ancRecharger
 		FichierChronyOrion, serviceActif, relancerService = ancChrony, ancActif, ancRelanceSvc
+		FichierJournalOrion = ancJournal
 		FichiersCacheOrion = ancCache
 	}, &relances
 }
@@ -172,6 +175,9 @@ func TestOrionPoseDepuisSipeedPuisRetrait(t *testing.T) {
 	if e := LireEtatOrion(); e.Version != "1" || e.Dtb != "orion" {
 		t.Fatalf("état %+v", e)
 	}
+	if b, _ := os.ReadFile(FichierJournalOrion); !bytes.Equal(b, confJournalOrion) {
+		t.Fatalf("orion-journal.conf %q", b)
+	}
 	if err := o.Retirer(); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +187,7 @@ func TestOrionPoseDepuisSipeedPuisRetrait(t *testing.T) {
 	if _, err := os.Stat(FichierChienGardeOrion); err == nil {
 		t.Fatal("réglage gardé après retrait")
 	}
-	for _, f := range append([]string{FichierChronyOrion}, FichiersCacheOrion...) {
+	for _, f := range append([]string{FichierChronyOrion, FichierJournalOrion}, FichiersCacheOrion...) {
 		if _, err := os.Stat(f); err == nil {
 			t.Fatalf("%s gardé après retrait", f)
 		}
@@ -573,5 +579,23 @@ func TestOrionHorloge(t *testing.T) {
 	o.poserHorloge()
 	if len(relances) != 1 {
 		t.Fatalf("restarted while running: %v", relances)
+	}
+}
+
+// 27/12 : niveau debug de systemd au démarrage, posé une fois, retiré avec
+// Orion.
+func TestOrionJournal(t *testing.T) {
+	fin, _ := preparerOrion(t, nil)
+	defer fin()
+	o := &Orion{}
+	o.poserJournal()
+	b, err := os.ReadFile(FichierJournalOrion)
+	if err != nil || !bytes.Equal(b, confJournalOrion) || !bytes.Contains(b, []byte("\nLogLevel=debug\n")) {
+		t.Fatalf("drop-in %q %v", b, err)
+	}
+	st1, _ := os.Stat(FichierJournalOrion)
+	o.poserJournal()
+	if st2, _ := os.Stat(FichierJournalOrion); !st2.ModTime().Equal(st1.ModTime()) {
+		t.Fatal("rewritten although unchanged")
 	}
 }

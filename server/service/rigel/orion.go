@@ -37,6 +37,13 @@ var dtbOrion []byte
 //go:embed orion/orion-watchdog.conf
 var confOrion []byte
 
+//go:embed orion/orion-journal.conf
+var confJournalOrion []byte
+
+// FichierJournalOrion : niveau debug de systemd pendant le démarrage
+// (orion/orion-journal.conf), lu au démarrage suivant.
+var FichierJournalOrion = "/etc/systemd/system.conf.d/orion-journal.conf"
+
 // Noyau Orion 1 (19/12) : le noyau 4.19.125 de Sipeed recompilé avec la
 // configuration du Go (« sipeed_nanoagent », wiki Sipeed) et l'initramfs de
 // Sipeed extrait octet pour octet de leur image (étape 0, démarrée le 19/12 :
@@ -218,7 +225,21 @@ func (o *Orion) Poser() error {
 	}
 	o.poserMasques()
 	o.poserHorloge()
+	o.poserJournal()
 	return nil
+}
+
+// poserJournal : sert au démarrage suivant, pas de relance de systemd.
+func (o *Orion) poserJournal() {
+	if b, err := os.ReadFile(FichierJournalOrion); err == nil && bytes.Equal(b, confJournalOrion) {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(FichierJournalOrion), 0o755)
+	if err := ecrireVerifie(FichierJournalOrion, confJournalOrion, 0o644); err != nil {
+		o.noter("warn", "orion: systemd start-up log level not set: "+err.Error())
+		return
+	}
+	o.noter("info", "orion: systemd logs every start-up step from the next start")
 }
 
 // L'horloge (23/12) : le boîtier n'a pas de pile, il démarre chaque fois au
@@ -369,6 +390,7 @@ func (o *Orion) Retirer() error {
 	if err := ecrireVerifie(FichierDtb, sipeed, 0o644); err != nil {
 		return err
 	}
+	_ = os.Remove(FichierJournalOrion)
 	if err := os.Remove(FichierChienGardeOrion); err == nil {
 		_ = relancerSystemd()
 	}
