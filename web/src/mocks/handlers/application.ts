@@ -8,9 +8,21 @@ import type { MockState } from '../state.ts';
 
 export function createApplicationHandlers(origin: string, state: MockState, hubs: MockHubs) {
   return [
-    http.get(`${origin}/api/application/version`, () =>
-      ok({ current: state.application.current, latest: state.application.latest })
+    http.get(`${origin}/api/application/version`, ({ request }) => {
+      // As on the device: with automatic checks off, only fresh=1 asks.
+      const { current, latest, autoCheckEnabled } = state.application;
+      const asked = autoCheckEnabled || new URL(request.url).searchParams.get('fresh') === '1';
+      return ok({ current, latest: asked ? latest : current });
+    }),
+    http.get(`${origin}/api/application/update/auto-check`, () =>
+      ok({ enabled: state.application.autoCheckEnabled })
     ),
+    http.post(`${origin}/api/application/update/auto-check`, async ({ request }) => {
+      const enable = readBoolean(await readJsonObject(request), 'enable');
+      if (enable === null) return fail(-1, 'invalid arguments');
+      state.application.autoCheckEnabled = enable;
+      return ok(null);
+    }),
     http.get(`${origin}/api/application/update/server`, () =>
       ok({ server: state.application.updateServer })
     ),

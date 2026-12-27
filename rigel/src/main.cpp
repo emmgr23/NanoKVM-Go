@@ -403,6 +403,14 @@ lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
 lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
 lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
 lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
+// Automatic checks off and nothing found by hand (size -1).
+lv_obj_t *page_maj_sans_verif()
+{
+	maj_infos("0.3.0", -1, false, MajEtat::AUCUN);
+	lv_obj_t *s = page_maj();
+	maj_infos("", 0, false, MajEtat::AUCUN);
+	return s;
+}
 // Dispositions de l'accueil Horloge et Tableau de bord, avec des valeurs
 // comme sur le Go+ d'Emm (mémoire mesurée le 01/12 : 349 436 ko ; le reste
 // est un exemple).
@@ -1498,6 +1506,7 @@ int main(int argc, char **argv)
 			rendre(page_maj_hors_ligne, d, "9_mises_a_jour_hors_ligne");
 			rendre(page_maj_en_cours, d, "9_mises_a_jour_en_cours");
 			rendre(page_maj_echec, d, "9_mises_a_jour_echec");
+			rendre(page_maj_sans_verif, d, "9_mises_a_jour_sans_verif");
 			rendre(page_ecran, d, "10_ecran");
 			rendre(page_a_propos_demo, d, "11_a_propos");
 			rendre(page_basculer, d, "12_basculer");

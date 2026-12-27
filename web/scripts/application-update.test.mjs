@@ -630,3 +630,25 @@ test('WebSocket events fetch authoritative status and keyboard activation is saf
     /if \(operationIdRef\.current\) \{\s*previousOperationIdRef\.current = operationIdRef\.current;/
   );
 });
+
+test('a version check nobody asked for stays on the device while automatic checks are off', () => {
+  assert.equal(model.versionPageStatus(true, true), 'outdated');
+  assert.equal(model.versionPageStatus(true, false), 'outdated');
+  assert.equal(model.versionPageStatus(false, true), 'latest');
+  assert.equal(model.versionPageStatus(false, false), 'unchecked');
+  assert.match(page, /const fresh = byHand \|\| \(await isAutoCheckEnabled\(\)\);/);
+  assert.match(page, /await api\.getVersion\(fresh\)/);
+  assert.match(page, /if \(byHand\)[\s\S]*?rigelApi\s*\.getUpstream\(true\)/);
+  assert.match(page, /pageStatus === 'unchecked'[\s\S]*?checkByHand\(\)/);
+  assert.match(page, /pageStatus === 'query-failed'\s*\?\s*checkByHand\(\)/);
+});
+
+test('the automatic check switch uses its own endpoint and re-reads the page state', () => {
+  const autoCheck = source('src/pages/desktop/menu/settings/update/auto-check.tsx');
+
+  assert.match(api, /http\.get\('\/api\/application\/update\/auto-check'\)/);
+  assert.match(api, /http\.post\('\/api\/application\/update\/auto-check', \{\s*enable\s*\}\)/);
+  assert.match(autoCheck, /if \(disabled \|\| isLoading\) return/);
+  assert.match(autoCheck, /onChange\(\)/);
+  assert.match(page, /<AutoCheck[\s\S]*?disabled=\{isBusy\}/);
+});

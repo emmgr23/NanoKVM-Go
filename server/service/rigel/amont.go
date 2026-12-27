@@ -35,6 +35,9 @@ var (
 // requête de 200 octets.
 const periodeAmont = 12 * time.Hour
 
+// With automatic checks off, how often the loop looks at the switch again.
+const regardAmont = time.Minute
+
 type EtatAmont struct {
 	Base     string `json:"base"`
 	Derniere string `json:"latest"`
@@ -47,8 +50,21 @@ type EtatAmont struct {
 type Amont struct {
 	Alertes *Alertes
 	Client  *http.Client
-	mu      sync.Mutex
-	etat    EtatAmont
+	// Automatique : false while automatic update checks are switched off (nil: on).
+	Automatique func() bool
+	mu          sync.Mutex
+	etat        EtatAmont
+}
+
+func (m *Amont) automatique() bool { return m.Automatique == nil || m.Automatique() }
+
+// tour : one scheduled turn; returns the delay before the next one.
+func (m *Amont) tour(ctx context.Context) time.Duration {
+	if !m.automatique() {
+		return regardAmont
+	}
+	m.Verifier(ctx)
+	return periodeAmont
 }
 
 func NouvelAmont(a *Alertes) *Amont {
@@ -134,13 +150,16 @@ func (m *Amont) Boucle(ctx context.Context) {
 			return
 		case <-t.C:
 		}
-		m.Verifier(ctx)
-		attente = periodeAmont
+		attente = m.tour(ctx)
 	}
 }
 
-// Handler : GET /api/rigel/upstream.
+// Handler : GET /api/rigel/upstream. With automatic checks off, ?fresh=1 (a
+// check started by hand) is the only way this state gets refreshed.
 func (m *Amont) Handler(c *gin.Context) {
 	var rsp proto.Response
+	if c.Query("fresh") == "1" && !m.automatique() {
+		m.Verifier(context.Background())
+	}
 	rsp.OkRspWithData(c, m.Etat())
 }

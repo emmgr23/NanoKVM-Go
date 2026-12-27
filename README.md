@@ -214,6 +214,12 @@ Rigel packages are not signed with Sipeed's key.
 notice when a new one is out. Sipeed's online updates are never offered, so an
 official update cannot replace Rigel by surprise.
 
+The KVM looks for new versions by itself: GitHub for Rigel releases (every
+hour, and when the web page is opened) and Sipeed's server for theirs (every
+12 hours). **Settings, Updates, Automatic update check** switches all of this
+off: the KVM then asks only when you check by hand on that page. Online and
+offline updates work as before.
+
 Rigel follows Sipeed: Sipeed's changes are merged into Rigel and a new Rigel
 release is published on top of them. Installing Sipeed's package directly
 removes Rigel; download the Rigel firmware and your settings first if you do.

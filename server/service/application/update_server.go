@@ -35,6 +35,7 @@ func (s *Service) SetUpdateServer(c *gin.Context) {
 		rsp.ErrRsp(c, -2, "save update server failed")
 		return
 	}
+	forgetLatest()
 	rsp.OkRspWithData(c, &proto.GetUpdateServerRsp{Server: server})
 }
 

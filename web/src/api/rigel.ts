@@ -410,8 +410,10 @@ export type Upstream = {
   checked_at: number;
   error?: string;
 };
-export function getUpstream() {
-  return http.get('/api/rigel/upstream');
+// fresh: a check started by hand. The server asks Sipeed for it only while the
+// automatic checks are off.
+export function getUpstream(fresh = false) {
+  return http.get('/api/rigel/upstream', fresh ? { fresh: 1 } : undefined);
 }
 
 // Diagnostic, état et sauvegarde du boîtier (passés des apps au firmware, 04/12).

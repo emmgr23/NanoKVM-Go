@@ -108,8 +108,9 @@ func rigelRouter(r *gin.Engine) {
 	// demande de l'écran par le même chemin que le bouton de la page web.
 	appli := application.NewService(tailscale.DefaultService())
 	veille := &rigel.VeilleMaj{
-		Courante: func() string { return rigel.VersionAComparer(application.CurrentVersion()) },
-		Derniere: application.DerniereVersion,
+		Courante:    func() string { return rigel.VersionAComparer(application.CurrentVersion()) },
+		Derniere:    application.DerniereVersion,
+		Automatique: application.AutoCheckEnabled,
 		AucuneRelease: func(err error) bool {
 			return errors.Is(err, application.ErrNoRelease)
 		},
@@ -235,6 +236,7 @@ func rigelRouter(r *gin.Engine) {
 	automates.Routes(api)
 	go automates.Boucle(context.Background())
 	amont := rigel.NouvelAmont(applis.Pont.Alertes)
+	amont.Automatique = application.AutoCheckEnabled
 	api.GET("/upstream", amont.Handler)
 	go amont.Boucle(context.Background())
 	// Bloc 075 (04/12) : Bluetooth HID, lecteurs supplémentaires, mises à

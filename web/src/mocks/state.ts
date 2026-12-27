@@ -163,6 +163,7 @@ export type MockState = {
     /** Mirrors /etc/kvm/server-feature.json `features.tailscale_cn.enabled`. */
     tailscaleCnEnabled: boolean;
     previewEnabled: boolean;
+    autoCheckEnabled: boolean;
     updateServer: string;
     signatureVerificationEnabled: boolean;
     update: ApplicationUpdateStatus;
@@ -400,6 +401,7 @@ export function createMockState(): MockState {
       region: 'cn',
       tailscaleCnEnabled: true,
       previewEnabled: false,
+      autoCheckEnabled: true,
       updateServer: '',
       signatureVerificationEnabled: true,
       nextOperation: 1,

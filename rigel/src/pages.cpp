@@ -2419,8 +2419,11 @@ lv_obj_t *page_maj()
 		}
 	} else {
 		const bool hors_ligne = g_maj_hors_ligne;
-		icone(c2, hors_ligne ? &ic_x : &ic_check, hors_ligne ? texte3() : vert(), 14, 37);
-		lv_obj_t *t = texte_(c2, tr(hors_ligne ? T::MAJ_HORS_LIGNE : T::A_JOUR), F_600_13(), texte(), 40, 36);
+		const bool sans_verif = g_maj_taille < 0; // automatic checks are off
+		icone(c2, hors_ligne ? &ic_x : sans_verif ? &ic_refresh_s : &ic_check,
+		      hors_ligne || sans_verif ? texte3() : vert(), 14, 37);
+		const T message = hors_ligne ? T::MAJ_HORS_LIGNE : sans_verif ? T::MAJ_SANS_VERIF : T::A_JOUR;
+		lv_obj_t *t = texte_(c2, tr(message), F_600_13(), texte(), 40, 36);
 		lv_obj_set_width(t, w - 40 - 14);
 		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
 	}

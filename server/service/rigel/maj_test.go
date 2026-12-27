@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -169,4 +170,78 @@ func TestVerifierBientot(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("l'écran n'a pas vérifié dans la seconde")
+}
+
+// Automatic checks off: nothing is asked on a schedule, the screen is told so
+// (size -1); a check by hand still works, and switching back checks at once.
+func TestLancerSansVerificationAutomatique(t *testing.T) {
+	d := t.TempDir()
+	aF, aD, aE := FichierMaj, DemandeMaj, EtatMaj
+	FichierMaj, DemandeMaj, EtatMaj = filepath.Join(d, "maj"), filepath.Join(d, "dem"), filepath.Join(d, "etat")
+	t.Cleanup(func() { FichierMaj, DemandeMaj, EtatMaj = aF, aD, aE })
+
+	var auto atomic.Bool
+	var demandes atomic.Int32
+	v := &VeilleMaj{
+		Automatique: auto.Load,
+		Courante:    func() string { return "0.3.5" },
+		Derniere: func() (string, int64, error) {
+			demandes.Add(1)
+			return "0.3.5", 100, nil
+		},
+	}
+	attendre := func(contenu string) {
+		t.Helper()
+		var b []byte
+		for i := 0; i < 150; i++ {
+			if b, _ = os.ReadFile(FichierMaj); string(b) == contenu {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatalf("fichier : %q, attendu %q", b, contenu)
+	}
+	ctx, fin := context.WithCancel(context.Background())
+	arrete := make(chan struct{})
+	go func() { v.Lancer(ctx); close(arrete) }()
+	defer func() { fin(); <-arrete }()
+
+	attendre("0.3.5\t\t-1\n")
+	time.Sleep(1200 * time.Millisecond)
+	if n := demandes.Load(); n != 0 {
+		t.Fatalf("%d demandes sans rien avoir demandé", n)
+	}
+	v.VerifierBientot()
+	attendre("0.3.5\t\t100\n")
+	auto.Store(true)
+	attendre("0.3.5\t\t100\n")
+	for i := 0; i < 150 && demandes.Load() < 2; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := demandes.Load(); n != 2 {
+		t.Fatalf("après retour en automatique : %d demandes", n)
+	}
+	auto.Store(false)
+	attendre("0.3.5\t\t-1\n")
+}
+
+// An update found by hand stays announced while automatic checks are off.
+func TestSansVerificationGardeAnnonce(t *testing.T) {
+	d := t.TempDir()
+	ancien := FichierMaj
+	FichierMaj = filepath.Join(d, "maj")
+	t.Cleanup(func() { FichierMaj = ancien })
+	v := &VeilleMaj{Courante: func() string { return "0.3.5" }}
+
+	_ = os.WriteFile(FichierMaj, []byte("0.3.5\t0.3.6\t34282480\n"), 0o644)
+	v.sansVerification()
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.3.5\t0.3.6\t34282480\n" {
+		t.Fatalf("annonce perdue : %q", b)
+	}
+	// Made for another installed version: no longer true.
+	v.Courante = func() string { return "0.3.6" }
+	v.sansVerification()
+	if b, _ := os.ReadFile(FichierMaj); string(b) != "0.3.6\t\t-1\n" {
+		t.Fatalf("annonce périmée : %q", b)
+	}
 }

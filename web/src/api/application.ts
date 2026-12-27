@@ -70,6 +70,19 @@ export function getVersion(fresh = false) {
   return http.get('/api/application/version', fresh ? { fresh: 1 } : undefined);
 }
 
+// Automatic update checks: scheduled ones and the one on loading this page.
+export function getAutoCheck(): Promise<ApplicationResponse<{ enabled: boolean }>> {
+  return http.get('/api/application/update/auto-check') as Promise<
+    ApplicationResponse<{ enabled: boolean }>
+  >;
+}
+
+export function setAutoCheck(enable: boolean): Promise<ApplicationResponse<null>> {
+  return http.post('/api/application/update/auto-check', { enable }) as Promise<
+    ApplicationResponse<null>
+  >;
+}
+
 // update application to latest version
 export function update(): Promise<ApplicationResponse<ApplicationUpdateStatus | null>> {
   return http.request({
