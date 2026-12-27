@@ -882,15 +882,15 @@
    "ja": "デバイスをリセットしますか？"
   },
   "REINIT_AIDE": {
-   "en": "Erases Wi-Fi, USB network, settings, web account, SSH, Tailscale, USB drives and AI memory. Root password: sipeed.",
-   "fr": "Efface Wi-Fi, réseau USB, réglages, compte web, SSH, Tailscale, lecteurs USB et mémoire IA. Mot de passe root : sipeed.",
-   "es": "Borra Wi-Fi, red USB, ajustes, cuenta web, SSH, Tailscale, unidades USB y memoria IA. Contraseña root: sipeed.",
-   "zh": "清除 Wi-Fi、USB 网络、设置、网页账户、SSH、Tailscale、USB 驱动器和 AI 记忆\nroot 密码：sipeed",
-   "pt": "Apaga Wi-Fi, rede USB, definições, conta web, SSH, Tailscale, unidades USB e memória IA. Senha root: sipeed.",
-   "de": "Löscht WLAN, USB-Netz, Einstellungen, Webkonto, SSH, Tailscale, USB-Laufwerke und KI-Speicher. Root-Passwort: sipeed.",
-   "ru": "Стирает Wi-Fi, сеть USB, настройки, веб-аккаунт, SSH, Tailscale, USB-диски и память ИИ. Пароль root: sipeed.",
-   "uk": "Стирає Wi-Fi, мережу USB, налаштування, вебобліковий запис, SSH, Tailscale, USB-диски та пам’ять ШІ. Пароль root: sipeed.",
-   "ja": "消去：Wi-Fi USBネットワーク 設定 Webアカウント SSH Tailscale USBドライブ AIメモリ\nroot パスワード：sipeed"
+   "en": "Erases Wi-Fi, USB network, settings, web account, SSH, Tailscale, NetBird, USB drives and AI memory. Root password: sipeed.",
+   "fr": "Efface Wi-Fi, réseau USB, réglages, compte web, SSH, Tailscale, NetBird, lecteurs USB et mémoire IA. Mot de passe root : sipeed.",
+   "es": "Borra Wi-Fi, red USB, ajustes, cuenta web, SSH, Tailscale, NetBird, unidades USB y memoria IA. Contraseña root: sipeed.",
+   "zh": "清除 Wi-Fi、USB 网络、设置、网页账户、SSH、Tailscale、NetBird、USB 驱动器和 AI 记忆\nroot 密码：sipeed",
+   "pt": "Apaga Wi-Fi, rede USB, definições, conta web, SSH, Tailscale, NetBird, unidades USB e memória IA. Senha root: sipeed.",
+   "de": "Löscht WLAN, USB-Netz, Einstellungen, Webkonto, SSH, Tailscale, NetBird, USB-Laufwerke und KI-Speicher. Root-Passwort: sipeed.",
+   "ru": "Стирает Wi-Fi, сеть USB, настройки, веб-аккаунт, SSH, Tailscale, NetBird, USB-диски и память ИИ. Пароль root: sipeed.",
+   "uk": "Стирає Wi-Fi, мережу USB, налаштування, вебобліковий запис, SSH, Tailscale, NetBird, USB-диски та пам’ять ШІ. Пароль root: sipeed.",
+   "ja": "消去：Wi-Fi USBネットワーク 設定 Webアカウント SSH Tailscale NetBird USBドライブ AIメモリ\nroot パスワード：sipeed"
   },
   "REINIT_GARDE": {
    "en": "Rigel and Orion stay.",

@@ -47,7 +47,7 @@ struct Etat {
 	// Gadget USB, SSH, Tailscale (pages USB, SSH et Distance).
 	Usb usb;
 	bool ssh_actif = false, ssh_lu = false;
-	Distance distance;
+	Distance distance, netbird; // Tailscale and NetBird
 	// Entrée HDMI et l'état brut de la puce (pour le journal).
 	Hdmi hdmi;
 	std::string hdmi_statut;

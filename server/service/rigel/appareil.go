@@ -44,6 +44,7 @@ type appareilReq struct {
 // Rend {known} (la fiche existe encore : sinon l'app sait qu'elle a été oubliée)
 // et l'adresse Tailscale du boîtier quand il est sur un réseau Tailscale, pour
 // que l'app la range seule comme adresse à distance : {tailscale: {ip, host}}.
+// A connected NetBird is reported the same way: {netbird: {ip, host}}.
 func (s *Service) Appareil(c *gin.Context) {
 	var req appareilReq
 	var rsp proto.Response
@@ -55,6 +56,11 @@ func (s *Service) Appareil(c *gin.Context) {
 	if s.Tailscale != nil {
 		if ip, hote := s.Tailscale(); ip != "" {
 			data["tailscale"] = gin.H{"ip": ip, "host": hote}
+		}
+	}
+	if s.NetBird != nil {
+		if ip, name := s.NetBird(); ip != "" {
+			data["netbird"] = gin.H{"ip": ip, "host": name}
 		}
 	}
 	rsp.OkRspWithData(c, data)

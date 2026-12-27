@@ -529,7 +529,7 @@ Distance distance_lire(const char *chemin)
 	FILE *f = std::fopen(chemin, "r");
 	if (!f)
 		return d;
-	char l[256] = {};
+	char l[512] = {}; // state, address and a DNS name of up to 253 bytes
 	const bool lu = std::fgets(l, sizeof l, f) != nullptr;
 	std::fclose(f);
 	if (!lu)
@@ -597,6 +597,7 @@ Etat lire()
 	e.hdmi = hdmi_lire("/proc/lt7911_info", e.hdmi_statut);
 	e.usb = usb_lire("/sys/kernel/config/usb_gadget/g0", "/sys/class/udc");
 	e.distance = distance_lire("/run/rigel/tailscale");
+	e.netbird = distance_lire("/run/rigel/netbird");
 	// Une ligne de 4 x 64 octets au plus (noms DNS de 63 octets) plus les
 	// deux champs affichés : 512 suffit.
 	if (FILE *f = std::fopen("/run/rigel/hote", "r")) {

@@ -103,11 +103,43 @@ void usb_choisir(const Usb &u);
 // SSH : service ssh actif ou non ; lu = l'état a pu être lu.
 void ssh_choisir(bool actif, bool lu);
 // Tailscale (écrit par le serveur) : état de tailscaled, adresse, nom.
+// NetBird has a file of its own with the same three fields.
 struct Distance {
 	std::string etat, ip, nom;
 	bool operator==(const Distance &) const = default;
 };
-void distance_choisir(const Distance &d);
+void distance_choisir(const Distance &tailscale, const Distance &netbird = {});
+
+// Remote access VPNs the screen shows: Tailscale and NetBird when in use,
+// Tailscale alone ("not set up") when neither is. A Tailscale that was never
+// logged in is not in use next to NetBird.
+struct Acces {
+	const char *nom;
+	const Distance *d;
+};
+inline int acces_distants(const Distance &tailscale, const Distance &netbird, Acces (&liste)[2])
+{
+	const bool nb = !netbird.etat.empty();
+	const std::string &e = tailscale.etat;
+	const bool sans_compte = e == "NeedsLogin" || e == "NeedsMachineAuth" || e == "NoState";
+	const bool ts = !e.empty() && !(nb && sans_compte);
+	int n = 0;
+	if (ts || !nb)
+		liste[n++] = { "Tailscale", &tailscale };
+	if (nb)
+		liste[n++] = { "NetBird", &netbird };
+	return n;
+}
+// Home row and settings tile: the connected VPN, Tailscale first.
+inline Acces acces_principal(const Distance &tailscale, const Distance &netbird)
+{
+	Acces liste[2];
+	const int n = acces_distants(tailscale, netbird, liste);
+	for (int i = 0; i < n; ++i)
+		if (liste[i].d->etat == "Running")
+			return liste[i];
+	return liste[0];
+}
 // Applications montrées par la page Apps (liste de /kvmcomm/apps, ou démonstration).
 void applis_choisir(const std::vector<Appli> &a);
 
