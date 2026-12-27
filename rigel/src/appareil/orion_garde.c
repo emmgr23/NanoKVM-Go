@@ -55,6 +55,7 @@
 #endif
 
 static int essai = 0; // --essai : tout sauf la relance
+static int panique = 0; // --panique : avec --essai, va quand même jusqu'à la relance par panique
 
 static void kmsg(const char *fmt, ...)
 {
@@ -384,6 +385,17 @@ static void relancer_cible(void)
 	kmsg("orion-garde: systemctl start multi-user.target: exit %d %s", r, sortie);
 }
 
+// Commande « magique » du noyau (/proc/sys/kernel/sysrq vaut 1 sur le Go+).
+static void ecrire_sysrq(char c)
+{
+	int fd = open("/proc/sysrq-trigger", O_WRONLY | O_CLOEXEC);
+	if (fd < 0)
+		return;
+	if (write(fd, &c, 1) < 0) {
+	}
+	close(fd);
+}
+
 // 27/12 : le journal d'un démarrage bloqué reste en mémoire (/run), car le
 // service qui le copie sur le disque n'est jamais lancé. On le copie avant de
 // relancer : 3 démarrages bloqués gardés au plus (le journal en mémoire fait
@@ -420,8 +432,8 @@ static void kmsg_systemd_court(void)
 {
 	char *const etat[] = { "/bin/systemctl", "is-system-running", NULL };
 	kmsg_commande("systemd state", etat);
-	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "_PID=1",
-				  NULL };
+	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "-t",
+				  "systemd", NULL };
 	kmsg_commande("systemd log", journal);
 }
 
@@ -436,8 +448,8 @@ static void kmsg_systemd(void)
 	kmsg_commande("systemd units failed or in progress", unites);
 	// 40 lignes : de quoi voir la fin de la séquence de démarrage sans
 	// dépasser les 8 Ko lus (une ligne fait 80 à 150 octets).
-	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "_PID=1",
-				  NULL };
+	char *const journal[] = { "/bin/journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-q", "-n", "40", "-t",
+				  "systemd", NULL };
 	kmsg_commande("systemd log", journal);
 	// Sans les messages du noyau : les lignes de ce gardien y passent aussi,
 	// et le journal les renverrait en boucle (essai du 27/12).
@@ -498,6 +510,8 @@ int main(int argc, char **argv)
 	for (int i = 1; i < argc; ++i) {
 		if (!strcmp(argv[i], "--essai"))
 			essai = 1;
+		else if (!strcmp(argv[i], "--panique"))
+			panique = 1;
 		else if (!strncmp(argv[i], "--delai=", 8))
 			delai = atoi(argv[i] + 8);
 	}
@@ -524,6 +538,8 @@ int main(int argc, char **argv)
 				static char sortie[512];
 				char *const niveau[] = { "/bin/systemctl", "log-level", "info", NULL };
 				executer(niveau, 5, sortie, sizeof sortie);
+				char *const cible[] = { "/bin/systemctl", "log-target", "journal-or-kmsg", NULL };
+				executer(cible, 5, sortie, sizeof sortie);
 			}
 			return 0;
 		}
@@ -540,10 +556,22 @@ int main(int argc, char **argv)
 	kmsg("orion-garde: start-up not complete after %d s: server %s, screen app %s", delai,
 	     stat(PONT, &st) == 0 ? "ready" : "not ready", ecran_lance(NULL, 0) ? "running" : "not running");
 	kmsg("orion-garde: waiting on disk (D state): %s", bloques[0] ? bloques : "none");
+	// Essai du 27/12 : au niveau debug, chaque appel de systemctl ci-dessous
+	// fait écrire à systemd des dizaines de lignes D-Bus, qui chassaient du
+	// tampon du noyau (64 Ko) tout ce qui précédait. On repasse au niveau
+	// « notice » d'abord : la fin du démarrage reste dans le tampon.
+	{
+		static char sortie[512];
+		char *const niveau[] = { "/bin/systemctl", "log-level", "notice", NULL };
+		executer(niveau, 5, sortie, sizeof sortie);
+	}
 	kmsg_disque();
 	kmsg_programmes();
 	kmsg_systemd();
 	garder_journal();
+	// Tâches bloquées (« w ») : leur pile part dans le tampon du noyau, que
+	// la panique ci-dessous garde en entier.
+	ecrire_sysrq('w');
 	if (relances >= MAX_RELANCES) {
 		kmsg("orion-garde: %d restarts in a row already, not restarting again", relances);
 		return 1;
@@ -554,12 +582,22 @@ int main(int argc, char **argv)
 	ecran_lance(bloques, sizeof bloques);
 	if (bloques[0])
 		kmsg("orion-garde: waiting on disk after the flush: %s", bloques);
-	if (essai) {
+	if (essai && !panique) {
 		kmsg("orion-garde: [test mode] would restart now");
 		return 2;
 	}
-	kmsg("orion-garde: restarting the box");
+	// 27/12 : un redémarrage normal ne garde que les lignes d'erreur de la
+	// console (256 Ko). Une panique fait copier par le noyau tout son tampon
+	// (64 Ko, tous niveaux, donc les décisions de systemd au niveau debug et
+	// les tâches bloquées) dans la mémoire de plantage (dmesg-ramoops), puis
+	// redémarre au bout de 5 s (CONFIG_PANIC_TIMEOUT=5).
+	kmsg("orion-garde: restarting the box (kernel panic on purpose: the whole kernel log is kept)");
 	sleep(1);
+	ecrire_sysrq('c');
+	// Si la panique n'a pas eu lieu (sysrq coupé), redémarrage normal après
+	// 15 s, trois fois le délai de redémarrage de la panique.
+	sleep(15);
+	kmsg("orion-garde: no panic, restarting normally");
 	reboot(RB_AUTOBOOT);
 	return 3;
 }

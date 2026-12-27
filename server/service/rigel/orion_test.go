@@ -341,6 +341,20 @@ func TestAnalyserPlantage(t *testing.T) {
 	if c := analyserPlantage("rien"); c != "" {
 		t.Fatalf("%q", c)
 	}
+	// 27/12 : relance par panique voulue, le dmesg garde tout le tampon.
+	panique := "<6>[13.4] orion-garde: watching start-up\n<3>[120.0] orion-garde: start-up not complete after 120 s: server not ready, screen app not running\n<3>[120.0] orion-garde: waiting on disk (D state): none\n<3>[121.0] orion-garde: restarting the box (kernel panic on purpose: the whole kernel log is kept)\n<0>[122.0] Kernel panic - not syncing: sysrq triggered crash\n"
+	if c := analyserPlantage(panique); c != "start-up stuck (not complete after 120 s: server not ready, screen app not running), restarted by the Orion start-up guard" {
+		t.Fatalf("%q", c)
+	}
+	// Le texte réel du 27/12 : l'oops de sysrq finit en « Fatal exception ».
+	reelle := strings.Replace(panique, "<0>[122.0] Kernel panic - not syncing: sysrq triggered crash", "<6>[121.9] sysrq: Trigger a crash\n<0>[122.0] Kernel panic - not syncing: Fatal exception", 1)
+	if c := analyserPlantage(reelle); !strings.HasPrefix(c, "start-up stuck") {
+		t.Fatalf("%q", c)
+	}
+	// Une panique sysrq sans le gardien reste une panique.
+	if c := analyserPlantage("<0>[5.0] Kernel panic - not syncing: sysrq triggered crash\n"); c != "kernel panic: sysrq triggered crash" {
+		t.Fatalf("%q", c)
+	}
 }
 
 func TestMoyenneEcritures(t *testing.T) {

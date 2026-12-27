@@ -80,7 +80,15 @@ type EtatDiagOrion struct {
 func analyserPlantage(texte string) string {
 	cause, etape := "", ""
 	for _, l := range strings.Split(texte, "\n") {
-		if i := strings.Index(l, "Kernel panic - not syncing: "); i >= 0 && cause == "" {
+		// 27/12 : le gardien relance par une panique voulue (« sysrq
+		// triggered crash ») pour garder tout le tampon du noyau ; ce n'est
+		// pas la cause, la cause est le démarrage bloqué plus bas.
+		// Mesuré le 27/12 sur le Go+ : la panique se dit « Fatal exception »
+		// (l'oops de sysrq passe par panic_on_oops), après « sysrq: Trigger
+		// a crash ».
+		voulue := (strings.Contains(l, "sysrq triggered crash") || strings.Contains(texte, "sysrq: Trigger a crash")) &&
+			strings.Contains(texte, "orion-garde: restarting the box")
+		if i := strings.Index(l, "Kernel panic - not syncing: "); i >= 0 && cause == "" && !voulue {
 			cause = "kernel panic: " + strings.TrimSpace(l[i+len("Kernel panic - not syncing: "):])
 		}
 		if i := strings.Index(l, "orion-init: "); i >= 0 {
