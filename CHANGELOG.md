@@ -3,6 +3,19 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.7 - 2026-12-27
+
+- The systemd journal kept almost nothing from the start of each boot, and
+  sometimes whole days: the Go+ has no clock battery, every boot starts on
+  13 April until the time is set (about 10 s), and with Sipeed's limit of 8
+  journal files the part of the boot dated April was always deleted first.
+  The limit is now 512 MB and 128 files; boots are kept from their first
+  second.
+- systemd's start-up log goes to the journal instead of the kernel buffer,
+  where systemd throttled itself: 2608 lines per boot instead of 607.
+- A stuck start also saves systemd's full state next to its journal (every
+  unit, its state and jobs, and the dependencies of multi-user.target).
+
 ## Rigel 0.3.6 - 2026-12-27
 
 - Contributions from @tioan, thank you:

@@ -420,6 +420,22 @@ static void garder_journal(void)
 		kmsg("orion-garde: journal of this start saved to %s", dest);
 	else
 		kmsg("orion-garde: journal not saved (exit %d): %.300s", r, sortie);
+	// 27/12 : le tout début du démarrage (avant journald, vers 3,7 s) n'est
+	// gardé nulle part, systemd limite lui même ce qu'il écrit dans le noyau
+	// (« Too many messages being logged to kmsg »). L'état complet de systemd
+	// à cet instant le remplace : chaque unité, son état, ses tâches.
+	mkdir(dest, 0755);
+	char cmd[1400];
+	snprintf(cmd, sizeof cmd,
+		 "systemd-analyze dump > %s/systemd-dump.txt 2>&1; "
+		 "systemctl list-units --all --no-pager > %s/units.txt 2>&1; "
+		 "systemctl list-jobs --no-pager > %s/jobs.txt 2>&1; "
+		 "systemctl list-dependencies --all --no-pager multi-user.target > %s/multi-user-deps.txt 2>&1",
+		 dest, dest, dest, dest);
+	char *const etat[] = { "/bin/sh", "-c", cmd, NULL };
+	// 20 s : le vidage fait environ 1 Mo, écrit en moins de 2 s.
+	r = executer(etat, 20, sortie, sizeof sortie);
+	kmsg("orion-garde: systemd state saved next to it (exit %d)", r);
 }
 
 // 27/12 : à 120 s, systemd n'avait aucune tâche et seuls journald, udevd,
@@ -583,14 +599,20 @@ int main(int argc, char **argv)
 	if (bloques[0])
 		kmsg("orion-garde: waiting on disk after the flush: %s", bloques);
 	if (essai && !panique) {
+		// L'essai a baissé le niveau de systemd à « notice » : on remet le
+		// niveau normal d'un boîtier démarré.
+		static char sortie_n[512];
+		char *const niveau[] = { "/bin/systemctl", "log-level", "info", NULL };
+		executer(niveau, 5, sortie_n, sizeof sortie_n);
 		kmsg("orion-garde: [test mode] would restart now");
 		return 2;
 	}
 	// 27/12 : un redémarrage normal ne garde que les lignes d'erreur de la
 	// console (256 Ko). Une panique fait copier par le noyau tout son tampon
-	// (64 Ko, tous niveaux, donc les décisions de systemd au niveau debug et
-	// les tâches bloquées) dans la mémoire de plantage (dmesg-ramoops), puis
-	// redémarre au bout de 5 s (CONFIG_PANIC_TIMEOUT=5).
+	// (64 Ko, tous niveaux : messages du noyau, tâches bloquées, lignes de ce
+	// gardien) dans la mémoire de plantage (dmesg-ramoops), puis redémarre au
+	// bout de 5 s (CONFIG_PANIC_TIMEOUT=5). Les décisions de systemd, elles,
+	// sont dans le journal copié plus haut.
 	kmsg("orion-garde: restarting the box (kernel panic on purpose: the whole kernel log is kept)");
 	sleep(1);
 	ecrire_sysrq('c');
