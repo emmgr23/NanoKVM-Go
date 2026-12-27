@@ -166,6 +166,7 @@ export type MockState = {
     autoCheckEnabled: boolean;
     updateServer: string;
     signatureVerificationEnabled: boolean;
+    sipeedTrusted: boolean;
     update: ApplicationUpdateStatus;
     nextOperation: number;
   };
@@ -404,6 +405,7 @@ export function createMockState(): MockState {
       autoCheckEnabled: true,
       updateServer: '',
       signatureVerificationEnabled: true,
+      sipeedTrusted: false,
       nextOperation: 1,
       update: {
         operationId: '',

@@ -36,6 +36,8 @@ DOCKER_PACKAGE_SCRIPT = ROOT / "debhelper" / "docker" / "trixie" / "build_in_doc
 NANOKVM_GO_INI = SUPPORT_SCRIPTS_DIR / "nanokvm-go.ini"
 UPDATE_VERIFIER = BUILD_DIR / "nanokvm-update-verify"
 UPDATE_KEYRING = BUILD_DIR / "update-keys.json"
+RIGEL_UPDATE_KEYRING_NAME = "rigel-update-keys.json"
+RIGEL_KEYS_DIR = ROOT / "support" / "keys"
 
 BUILD_SEQUENCE = ("libkvm", "kvm_vin", "kvm_ui", "rigel", "nano_ocr", "memfab", "server", "web")
 DPKG_BUILDPACKAGE = ("dpkg-buildpackage", "-d", "-us", "-uc", "-b", "-aarmhf")
@@ -51,6 +53,7 @@ KVMCOMM_INPUT_FILES = (
     BUILD_DIR / "nano_ocr_app",
     UPDATE_VERIFIER,
     UPDATE_KEYRING,
+    BUILD_DIR / RIGEL_UPDATE_KEYRING_NAME,
     KVMCOMM_PACKAGE_DIR / "rootfs" / "usr" / "bin" / "ax_efuse_tool",
     KVMCOMM_PACKAGE_DIR / "rootfs" / "kvmcomm" / "models" / "pp_ocr" / "ch_PP_OCRv3_det_npu.axmodel",
     KVMCOMM_PACKAGE_DIR / "rootfs" / "kvmcomm" / "models" / "pp_ocr" / "ch_PP_OCRv4_rec_npu.axmodel",
@@ -701,6 +704,49 @@ def resolve_trusted_public_keys(
     return trusted_public_keys
 
 
+def rigel_public_keys() -> tuple[Path, ...]:
+    """Rigel's release keys; none until committed (support/keys/README.md)."""
+    return tuple(sorted(RIGEL_KEYS_DIR.glob("rigel*.pub.pem")))
+
+
+def add_rigel_keys(
+    signing_key: Path | None,
+    trusted_public_keys: Sequence[Path],
+    resolved: Sequence[Path],
+) -> Sequence[Path]:
+    """Pin Rigel's keys next to Sipeed's, which system firmware still needs.
+
+    An explicit --trusted-public-key still wins and a throwaway signing key
+    still pins only itself. A build signed by a Rigel key pins everything.
+    """
+    rigel = rigel_public_keys()
+    if trusted_public_keys or not rigel:
+        return resolved
+    if resolved is not trusted_public_keys:
+        return (*resolved, *rigel)
+    if signing_key is None:
+        return resolved
+    signer = public_key_from_private(signing_key)
+    if all(public_key_from_public(path) != signer for path in rigel):
+        return resolved
+    return (*DEFAULT_TRUSTED_PUBLIC_KEYS, *rigel)
+
+
+def write_rigel_keyring(target: str, trusted: Sequence[Path]) -> None:
+    """The part of the ring that may sign application packages by default."""
+    pinned = {public_key_from_public(path) for path in trusted}
+    path = UPDATE_KEYRING.with_name(RIGEL_UPDATE_KEYRING_NAME)
+    write_keyring(
+        None,
+        path,
+        force=True,
+        public_key_paths=[
+            key for key in rigel_public_keys() if public_key_from_public(key) in pinned
+        ],
+    )
+    log(target, f"artifact: {format_path(path)}")
+
+
 def require_complete_official_keys(
     target: str, keyring: Path, allow_partial: bool
 ) -> None:
@@ -740,7 +786,12 @@ def prepare_update_keyring(
     allow_partial_official_keys: bool = False,
 ) -> None:
     UPDATE_KEYRING.parent.mkdir(parents=True, exist_ok=True)
-    resolved = resolve_trusted_public_keys(signing_key, trusted_public_keys)
+    resolved = add_rigel_keys(
+        signing_key,
+        trusted_public_keys,
+        resolve_trusted_public_keys(signing_key, trusted_public_keys),
+    )
+    write_rigel_keyring(target, resolved)
     if resolved is not trusted_public_keys:
         defaults = ", ".join(format_path(path) for path in resolved)
         log(target, f"update trust: defaulting to {defaults}")
