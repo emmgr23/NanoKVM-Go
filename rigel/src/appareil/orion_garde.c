@@ -520,6 +520,18 @@ static void sync_borne(void)
 		kmsg("orion-garde: pending writes still not flushed after 5 s (disk writes stuck)");
 }
 
+// Température de la puce (27/12 : Emm se demande si le blocage n'arrive
+// qu'à froid ; mesurée à chaque démarrage, elle permet de le vérifier).
+static const char *temperature(void)
+{
+	static char t[24];
+	char b[32];
+	if (lire_petit("/sys/class/thermal/thermal_zone0/temp", b, sizeof b) == 0)
+		return "temperature unknown";
+	snprintf(t, sizeof t, "chip %.1f C", atoi(b) / 1000.0);
+	return t;
+}
+
 int main(int argc, char **argv)
 {
 	int delai = DELAI_S;
@@ -535,7 +547,7 @@ int main(int argc, char **argv)
 		kmsg("orion-garde: mlockall failed, the guard may stall with the disk");
 	(void)compte(-1);
 	const int relances = compte_lu < 0 ? 0 : compte_lu;
-	kmsg("orion-garde: watching start-up (%d s limit, %d restarts in a row so far)%s", delai, relances,
+	kmsg("orion-garde: watching start-up (%d s limit, %d restarts in a row so far, %s)%s", delai, relances, temperature(),
 	     essai ? " [test mode]" : "");
 
 	// La limite compte depuis l'allumage. En essai, ou lancé tard (le
@@ -545,7 +557,7 @@ int main(int argc, char **argv)
 	int cible_relancee = 0;
 	while (depuis_allumage() < limite) {
 		if (pret()) {
-			kmsg("orion-garde: start-up complete after %.1f s", depuis_allumage());
+			kmsg("orion-garde: start-up complete after %.1f s (%s)", depuis_allumage(), temperature());
 			if (relances)
 				(void)compte(0);
 			// systemd note tout au démarrage (orion-journal.conf, niveau
@@ -569,8 +581,8 @@ int main(int argc, char **argv)
 	char bloques[600];
 	ecran_lance(bloques, sizeof bloques);
 	struct stat st;
-	kmsg("orion-garde: start-up not complete after %d s: server %s, screen app %s", delai,
-	     stat(PONT, &st) == 0 ? "ready" : "not ready", ecran_lance(NULL, 0) ? "running" : "not running");
+	kmsg("orion-garde: start-up not complete after %d s: server %s, screen app %s (%s)", delai,
+	     stat(PONT, &st) == 0 ? "ready" : "not ready", ecran_lance(NULL, 0) ? "running" : "not running", temperature());
 	kmsg("orion-garde: waiting on disk (D state): %s", bloques[0] ? bloques : "none");
 	// Essai du 27/12 : au niveau debug, chaque appel de systemctl ci-dessous
 	// fait écrire à systemd des dizaines de lignes D-Bus, qui chassaient du

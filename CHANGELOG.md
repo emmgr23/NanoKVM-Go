@@ -15,6 +15,9 @@ and older are Sipeed's.
   where systemd throttled itself: 2608 lines per boot instead of 607.
 - A stuck start also saves systemd's full state next to its journal (every
   unit, its state and jobs, and the dependencies of multi-user.target).
+- Orion's start-up guard writes the chip temperature at every start, when the
+  start is complete and when it is stuck, to check whether the freeze happens
+  only on a cold KVM.
 
 ## Rigel 0.3.6 - 2026-12-27
 
