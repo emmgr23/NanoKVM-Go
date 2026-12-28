@@ -17,7 +17,7 @@ Rigel is not made or supported by Sipeed. It is developed and tested on one
 NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 
 <p align="center">
-  <img src="docs/assets/rigel/touchscreen.webp" alt="Rigel on the NanoKVM Go+ touchscreen: Orion start screen, home, settings, Wi-Fi networks, Wi-Fi password keypad, saved networks" width="100%">
+  <img src="docs/assets/rigel/touchscreen.webp" alt="Rigel on the NanoKVM Go+ touchscreen: Orion start screen, home, settings, update notice, pairing with KVM Remote, paired devices, computer, USB and drives, remote access, AI approval, dashboard home, Wi-Fi keypad" width="100%">
 </p>
 
 ## Contents
@@ -46,10 +46,12 @@ at each reset.
 **The freeze on the logo is not fixed yet: its cause has not been found.**
 What Orion changes is that the KVM no longer stays frozen. If the server and
 the screen app are not ready 120 s after power on, Orion restarts the KVM by
-itself (3 times at most in a row) and writes what was blocking to the kernel
-log, which is kept for the next start and shown in **About**. On 26 Dec 2026
-a start froze on the logo on the developer's KVM: Orion restarted it after
-120 s, with no one touching it, and it came back online.
+itself (3 times at most in a row). On 26 and 27 Dec 2026 a start froze on the
+logo on the developer's KVM: Orion restarted it after 120 s, with no one
+touching it, and it came back online. The 27 Dec record shows that systemd,
+the program that starts all the others, had stopped with nothing left to do
+while only 4 of its services were running. Since Rigel 0.3.7 the next freeze is
+recorded in full (see [Orion base](#orion-base)) so the cause can be found.
 
 Orion was written first, to make those starts visible and to get out of them
 alone. What it has caught since then, on that KVM:
@@ -66,7 +68,7 @@ alone. What it has caught since then, on that KVM:
   it is now restarted when it stops.
 
 Rigel came next: the touchscreen and the web page of Sipeed's firmware work,
-but are hard to use on a 1.6 inch screen and spread over few pages. Rigel
+but are hard to use on the small screen and spread over few pages. Rigel
 rebuilds both, and adds what was missing for daily use: Wi-Fi chosen on the
 screen, updates that undo themselves, several virtual drives, macros, a log
 kept for 3 days, a backup of settings and firmware.
@@ -99,6 +101,8 @@ not wait for a Rigel release.
 | Web settings | Sipeed's pages | one page per setting, search, 21 languages |
 | Updates | Sipeed's releases | Rigel releases, notice on the screen, automatic return if one fails |
 | Damaged system files | not checked | daily fingerprint check of every system file |
+| Systemd journal | 8 files; the start of every boot, dated before the clock is set, deleted first | 512 MB, every boot kept from its first second |
+| Settings backup | | Rigel's and the KVM's own settings in one file, restore asks for the password |
 
 Everything Rigel adds is listed below.
 
@@ -113,11 +117,21 @@ runs there but has not been checked step by step, or on other setups yet.
 | Feature | Status |
 | --- | --- |
 | Rigel touchscreen interface, in 9 languages, with a switch back to Sipeed's | tested |
-| Home screen: the computer on one line, then address, KVM Remote and Tailscale, each its own touch target, and a bar to the settings | tested |
+| Home screen: the computer on one line (name, system, resolution, frame rate), then address, KVM Remote and Tailscale or NetBird, each its own touch target, and a bar to the settings | tested |
+| Other home screens: a dashboard (temperature, processor, memory, uptime, network) or a clock | beta |
+| Settings in one grid: Wi-Fi, USB, SSH, AI, Memory, Display, Remote, Apps, More | tested |
 | Wi-Fi chosen on the screen: list of networks, phone-style keypad for the password, return to the previous network if the password is wrong | tested |
 | Saved Wi-Fi networks: connect without typing the password again, forget a network | beta |
 | Name of the device on the cable (MacBook Pro, iPad, iPhone, Windows PC) | tested |
-| Pairing QR code for the KVM Remote app, with the KVM certificate checked | tested |
+| Computer page: HDMI signal, resolution, frame rate, USB link | beta |
+| USB page: link, keyboard and mouse, USB network, virtual disk and its image, sound | beta |
+| Remote page: Tailscale and NetBird state, address and name | beta |
+| Pairing QR code for the KVM Remote app, with the KVM certificate checked; list of paired devices, each one can be forgotten | tested |
+| AI page: MCP service on or off, trust level (read only, ask, free); when the AI asks to run something, the screen shows it with Allow and Deny | beta |
+| Memory page (Memory Fabric): state, size, last memory | beta |
+| KVM apps started from the screen | beta |
+| Display: brightness, automatic standby, home screen, five themes (dark, anthracite, cyberpunk, neon, light), touch calibration, time zone | beta |
+| Code to lock the settings | beta |
 | Update notice on the screen, installed with one touch | tested |
 
 ### Web page
@@ -125,6 +139,7 @@ runs there but has not been checked step by step, or on other setups yet.
 | Feature | Status |
 | --- | --- |
 | Settings with one page per entry, five groups and a search field, in 21 languages | tested |
+| Rigel guide in the settings, one section per feature | tested |
 | Toolbar you can arrange, with a panel of every tool | tested |
 | Safer mouse (double-click to take control, Esc twice to give it back) | beta |
 | Read text from the screen, on the KVM's own NPU | beta |
@@ -136,6 +151,9 @@ runs there but has not been checked step by step, or on other setups yet.
 | Keyboard layouts for paste and AI typing | beta |
 | More AI (MCP) tools, app test reports written by the AI | beta |
 | KVM fleet (several Rigel KVMs together) | beta |
+| Report a problem: GitHub opens with the issue filled in, addresses removed from the log | beta |
+| Log forwarding to a syslog server (UDP, TCP or TLS), off by default | beta |
+| Switch to stop the automatic update checks | beta |
 
 ### Hardware and system
 
@@ -145,9 +163,10 @@ runs there but has not been checked step by step, or on other setups yet.
 | Bluetooth keyboard and mouse for a second device | beta |
 | Activity log kept on the KVM for 3 days | beta |
 | Updates on trial with automatic return | beta |
-| Settings and firmware backup | beta |
+| Settings and firmware backup; the settings file also holds the KVM's own settings (host name, keyboard layout, shortcuts, Wake-on-LAN list, USB identity), and restoring it asks for the password or the two-factor code | beta |
 | Diagnostic page | beta |
 | Storage check: fingerprint of every system file, daily, read again from the disk before a file is called damaged | beta |
+| Release signing: ready in the build, turned on once a Rigel key is published | not yet active |
 | USB webcam | not possible on the Go+ (its kernel has no USB webcam function) |
 
 <p align="center">
@@ -174,11 +193,27 @@ removed from **Settings, About, Orion base**.
 - **A frozen system restarts by itself** instead of staying on the logo:
   systemd feeds the hardware watchdog. Tested.
 - **Start-up guard.** If the Rigel server and the screen app are not ready
-  120 s after power on, the KVM writes what it is waiting for (including the
-  processes stuck on the disk) to the kernel log and restarts, 3 times at most
-  in a row. Normal starts are ready in 15 to 19 s. Seen on a real stuck start
-  on 26 Dec 2026: the KVM restarted by itself after 120 s and came back
-  online.
+  120 s after power on, the KVM restarts by itself, 3 times at most in a row.
+  Normal starts are ready in 15 to 19 s. Seen on real stuck starts on 26 and
+  27 Dec 2026: the KVM restarted by itself after 120 s and came back online.
+- **A stuck start is recorded in full** (Rigel 0.3.7), so the next one can be
+  explained:
+  - systemd logs every start-up step, then goes back to its normal level once
+    the KVM has started;
+  - at 60 s, if systemd has stopped with nothing left to do, the guard asks it
+    to finish the start-up and notes its answer (the KVM may then start without
+    restarting);
+  - at 120 s the guard notes systemd's state, the units that failed or are
+    still starting, its last messages, the programs waiting on the disk and the
+    chip temperature; it saves the journal of that start and systemd's full
+    state to `/var/lib/rigel/orion/bloques/`;
+  - it then restarts through a deliberate kernel panic, so the whole kernel
+    log is kept in the crash memory as well. **About** shows the cause as a
+    stuck start.
+- **Journal kept from the first second.** The Go+ has no clock battery, so
+  each boot starts on 13 April until the time is set; with Sipeed's limit of 8
+  journal files that part was always deleted first. The limit is now 512 MB.
+- **Chip temperature** written at every start, complete or stuck.
 - **Boot that stops early.** A boot that stops before the system starts
   restarts after 3 s; one that cannot start the system repairs the file system
   and tries again. In place, not yet seen on a real failure.
