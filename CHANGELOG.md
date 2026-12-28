@@ -3,6 +3,17 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.9 - 2026-12-28
+
+- The Wi-Fi retry added in 0.3.8 ran at the same time as Sipeed's wifi.sh
+  instead of after it (wifi.service is a simple service, so systemd starts
+  the next step at once), so it always saw the Wi-Fi as not connected yet.
+  It now waits for wifi.sh to finish, then only acts if the Wi-Fi is still
+  not connected. Tested on a Go+: wifi.sh connected by itself in 5 s, the
+  retry waited 6 s and did nothing.
+- wifi.sh's messages really reach the journal now: the script ignores the
+  DEBUG variable and only writes them with its -d option.
+
 ## Rigel 0.3.8 - 2026-12-28
 
 - Wi-Fi at start-up: on 28 Dec, after a cold start, Sipeed's wifi.sh left
