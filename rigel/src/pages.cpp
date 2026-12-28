@@ -1051,7 +1051,7 @@ void accueil_complet(lv_obj_t *s)
 	const Acces acces = acces_principal(g_distance, g_netbird);
 	const bool vpn = acces.d->etat == "Running" && !acces.d->ip.empty();
 	const Ligne lignes[3] = {
-		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), ou_tiret(g_d.ip), false, texte(), Action::OUVRIR_WIFI },
+		{ &ic_wifi_s, texte3(), tr(T::ADRESSE), vide(g_d.ip) ? tr(T::HORS_RESEAU) : g_d.ip, false, texte(), Action::OUVRIR_WIFI },
 		remote,
 		{ &ic_globe_s, vpn ? vert() : texte3(), acces.nom, vpn ? acces.d->ip.c_str() : texte_reseau(acces.d->etat),
 		  false, vpn ? texte() : texte2(), Action::OUVRIR_DISTANCE },

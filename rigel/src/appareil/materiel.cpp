@@ -576,6 +576,12 @@ Etat lire()
 			const char *n = i->ifa_name;
 			if (!std::strncmp(n, "usb", 3) || !std::strncmp(n, "ncm", 3))
 				continue;
+			// Ni les tunnels : tailscale0 (100.x) et wt0 de NetBird ont déjà
+			// leur ligne. Le 28/12, Wi-Fi non connecté, « Address » montrait
+			// 100.118.67.86, l'adresse Tailscale, comme si c'était le réseau
+			// local : sans réseau local, la ligne doit dire « non connecté ».
+			if (!std::strncmp(n, "tailscale", 9) || !std::strncmp(n, "wt", 2) || !std::strncmp(n, "tun", 3))
+				continue;
 			const int rang = !std::strcmp(n, "wlan0") ? 0 : !std::strcmp(n, "eth0") ? 1 : 2;
 			if (rang < meilleur) {
 				char b[INET_ADDRSTRLEN];

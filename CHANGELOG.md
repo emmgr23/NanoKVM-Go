@@ -3,6 +3,18 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Not released yet
+
+- Wi-Fi at start-up: on 28 Dec, after a cold start, Sipeed's wifi.sh left
+  both saved networks disabled and the KVM had no address on the local
+  network. When Wi-Fi is turned on but wlan0 has no address after
+  wifi.sh, Rigel now runs "wifi.sh on" again, up to 3 times, 10 s apart.
+  wifi.sh now writes its messages to the journal, so the step where it
+  gives up can be read next time.
+- Home screen: without Wi-Fi, "Address" showed the Tailscale address
+  (100.x) as if it were the local network. It now shows "Offline";
+  Tailscale and NetBird keep their own lines.
+
 ## Rigel 0.3.7 - 2026-12-27
 
 - The systemd journal kept almost nothing from the start of each boot, and
