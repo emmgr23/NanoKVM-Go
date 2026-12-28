@@ -17,7 +17,7 @@ Rigel is not made or supported by Sipeed. It is developed and tested on one
 NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 
 <p align="center">
-  <img src="docs/assets/rigel/touchscreen.webp" alt="Rigel on the NanoKVM Go+ touchscreen: Orion start screen, home, settings, update notice, pairing with KVM Remote, paired devices, computer, USB and drives, remote access, AI approval, dashboard home, Wi-Fi keypad" width="100%">
+  <img src="docs/assets/rigel/touchscreen.webp" alt="Screens that only Rigel and Orion have on the NanoKVM Go+ touchscreen: Orion start screen, AI activity on the home screen, AI approval, AI asking for a password, AI trust level, Memory, pairing with KVM Remote, paired devices, alert from the Mac, computer page, one-touch update, Tailscale and NetBird" width="100%">
 </p>
 
 ## Contents
@@ -97,7 +97,6 @@ not wait for a Rigel release.
 | Why a start failed | lost at reset | written to reserved memory, read in **About** |
 | Start script that cannot go on | opens a shell and waits | restarts after 3 s; repairs the file system and tries again |
 | Touchscreen | Sipeed's interface | new interface in 9 languages (Sipeed's one is one switch away) |
-| Wi-Fi from the KVM screen | | list of networks, keypad, saved networks |
 | Web settings | Sipeed's pages | one page per setting, search, 21 languages |
 | Updates | Sipeed's releases | Rigel releases, notice on the screen, automatic return if one fails |
 | Damaged system files | not checked | daily fingerprint check of every system file |
@@ -119,18 +118,15 @@ runs there but has not been checked step by step, or on other setups yet.
 | Rigel touchscreen interface, in 9 languages, with a switch back to Sipeed's | tested |
 | Home screen: the computer on one line (name, system, resolution, frame rate), then address, KVM Remote and Tailscale or NetBird, each its own touch target, and a bar to the settings | tested |
 | Other home screens: a dashboard (temperature, processor, memory, uptime, network) or a clock | beta |
-| Settings in one grid: Wi-Fi, USB, SSH, AI, Memory, Display, Remote, Apps, More | tested |
-| Wi-Fi chosen on the screen: list of networks, phone-style keypad for the password, return to the previous network if the password is wrong | tested |
-| Saved Wi-Fi networks: connect without typing the password again, forget a network | beta |
 | Name of the device on the cable (MacBook Pro, iPad, iPhone, Windows PC) | tested |
+| Banners on the home screen: alerts from the Mac (battery low, reachable again, alert from an app) and a banner while the AI is using the computer | beta |
 | Computer page: HDMI signal, resolution, frame rate, USB link | beta |
 | USB page: link, keyboard and mouse, USB network, virtual disk and its image, sound | beta |
-| Remote page: Tailscale and NetBird state, address and name | beta |
+| Remote page: NetBird beside Tailscale, with state, address and name | beta |
 | Pairing QR code for the KVM Remote app, with the KVM certificate checked; list of paired devices, each one can be forgotten | tested |
 | AI page: MCP service on or off, trust level (read only, ask, free); when the AI asks to run something, the screen shows it with Allow and Deny | beta |
 | Memory page (Memory Fabric): state, size, last memory | beta |
-| KVM apps started from the screen | beta |
-| Display: brightness, automatic standby, home screen, five themes (dark, anthracite, cyberpunk, neon, light), touch calibration, time zone | beta |
+| Display: choice of home screen, five themes (dark, anthracite, cyberpunk, neon, light), touch calibration, time zone | beta |
 | Code to lock the settings | beta |
 | Update notice on the screen, installed with one touch | tested |
 
