@@ -3,7 +3,7 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
-## Not released yet
+## Rigel 0.3.8 - 2026-12-28
 
 - Wi-Fi at start-up: on 28 Dec, after a cold start, Sipeed's wifi.sh left
   both saved networks disabled and the KVM had no address on the local
