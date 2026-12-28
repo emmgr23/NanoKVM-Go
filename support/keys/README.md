@@ -43,8 +43,10 @@ The private keys never belong in this repository.
 ## Rigel release keys
 
 Rigel releases are signed with keys of their own, `rigel*.pub.pem` in this
-directory. None is committed yet, so releases are unsigned until the Rigel
-maintainer adds one. Sipeed's keys stay pinned because system firmware is
+directory: `rigel-release.pub.pem` signs every release (its private half is the
+`RIGEL_SIGNING_KEY` secret of the `rigel-release` environment) and
+`rigel-spare.pub.pem` is the offline spare. Both were added on 28 Dec 2026, so
+every release from 0.3.10 on is signed. Sipeed's keys stay pinned because system firmware is
 verified against the same ring, but application packages need a Rigel
 signature unless the device's owner turns on **Accept Sipeed-signed updates**
 (Settings, Updates), which creates `/etc/kvm/rigel_trust_sipeed_updates`.
