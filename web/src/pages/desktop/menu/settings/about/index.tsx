@@ -12,10 +12,12 @@ import { Diagnostic } from './diagnostic.tsx';
 import { Hostname } from './hostname.tsx';
 import { Information, type Info } from './information.tsx';
 import { Orion } from './orion.tsx';
+import { OtherApps } from './other-apps.tsx';
 
 // À propos refait (01/12) : la marque et la version en tête, les
 // informations en cartes à icône, puis les liens de Rigel. Une seule
-// lecture de /api/vm/info pour l'en-tête et les cartes.
+// lecture de /api/vm/info pour l'en-tête et les cartes. 29/12 : les autres
+// apps d'emmgr en dernier, sous les liens.
 export const About = () => {
   const { t } = useTranslation();
   const [information, setInformation] = useState<Info>();
@@ -67,6 +69,9 @@ export const About = () => {
 
       <SectionLabel>{t('settings.aboutRigel.links')}</SectionLabel>
       <Community />
+
+      <SectionLabel>{t('settings.emmgrApps.title')}</SectionLabel>
+      <OtherApps />
     </>
   );
 };

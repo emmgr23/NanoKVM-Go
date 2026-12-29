@@ -3,6 +3,7 @@ import type { Resource, ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import aboutRigelMessages from './about-rigel.ts';
+import emmgrAppsMessages from './emmgr-apps.ts';
 import appMessages from './apps.ts';
 import devicesMessages from './devices.ts';
 import fullscreenMessages from './fullscreen.ts';
@@ -127,6 +128,7 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         devices: devicesMessages(language),
         groups: settingsGroupMessages(language),
         aboutRigel: aboutRigelMessages(language),
+        emmgrApps: emmgrAppsMessages(language),
         rigelApps: rigelAppsMessages(language),
         mac: { title: settingsGroupMessages(language).titres.mac },
         rigelKvm: rigelKvmMessages(language),

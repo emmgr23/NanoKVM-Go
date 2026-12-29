@@ -34,6 +34,8 @@ NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 - [KVM Remote app](#kvm-remote-app)
 - [Build from source](#build-from-source)
 - [Reporting a problem](#reporting-a-problem)
+- [Discord](#discord)
+- [Other apps by emmgr](#other-apps-by-emmgr)
 - [License](#license)
 
 ## Why this firmware
@@ -385,6 +387,29 @@ and GitHub opens with the issue filled in (Rigel version, and if you want
 today's warnings and errors with IP and MAC addresses removed). You need a
 GitHub account; issues are public. You can also open an
 [issue](https://github.com/emmgr23/NanoKVM-Go/issues) yourself.
+
+## Discord
+
+Questions, ideas and help: [discord.gg/x5nB8EK6FN](https://discord.gg/x5nB8EK6FN).
+The same link is in the KVM web page, **Settings, About**.
+
+## Other apps by emmgr
+
+Also listed in the KVM web page, **Settings, About**.
+
+| App | Runs on | What it does | Get it |
+|---|---|---|---|
+| Remote Desktop | iPhone, iPad, Mac | Controls a Mac or PC through a KVM box, VNC or the Mac app | [App Store](https://apps.apple.com/app/id6825457720) |
+| NabuKey | iPhone, iPad | Keyboard with dictation, correction and translation, and themes to compose | [App Store](https://apps.apple.com/app/id6807318805) |
+| Silim | iPhone, iPad | RSS reader and browser that blocks ads and trackers | [App Store](https://apps.apple.com/app/id6804481963) |
+| Plasma Ball | Mac | Animated 3D plasma ball as a wallpaper | [App Store](https://apps.apple.com/app/id6807157622) |
+| Calib | Mac | Full-screen test patterns to set up a projector, TV or monitor | [App Store](https://apps.apple.com/app/id6832501235) |
+| Synapsdex | Chrome | A panel in X to prepare replies and posts | [Chrome Web Store](https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml) |
+| Gramatix | Mac | Corrects, explains and translates the selected text in any app, with your own API key | [GitHub](https://github.com/emmgr23/Gramatix) |
+| Eko | Mac | Captures the sound of any app or sound card, processes it and sends it on | [GitHub](https://github.com/emmgr23/Eko) |
+| Vigyl | Mac | Shows what enters the Mac, what starts by itself and what talks to the internet | [GitHub](https://github.com/emmgr23/vigyl/releases/latest) |
+
+All of them: [emmgr.dev/apps](https://emmgr.dev/apps/).
 
 ## License
 

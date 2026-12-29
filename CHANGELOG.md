@@ -3,6 +3,16 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Not released yet
+
+- Settings, About: a Discord link (discord.gg/x5nB8EK6FN), and a list of the
+  other apps by emmgr with their store links.
+- Settings, About: the GitHub link pointed to an old repository, and the
+  Guide and FAQ links gave a 404 error. GitHub now opens
+  emmgr23/NanoKVM-Go, Guide opens the guide built into Settings, and the
+  FAQ tile is replaced by Discord.
+- Releases are signed with Rigel's own key from this version on.
+
 ## Rigel 0.3.9 - 2026-12-28
 
 - The Wi-Fi retry added in 0.3.8 ran at the same time as Sipeed's wifi.sh

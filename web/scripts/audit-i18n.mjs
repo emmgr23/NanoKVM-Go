@@ -358,6 +358,7 @@ function loadLocaleFiles() {
   const devicesMessages = loadTsModule(path.join(i18nRoot, 'devices.ts'));
   const groupMessages = loadTsModule(path.join(i18nRoot, 'settings-groups.ts'));
   const aboutRigelMessages = loadTsModule(path.join(i18nRoot, 'about-rigel.ts'));
+  const emmgrAppsMessages = loadTsModule(path.join(i18nRoot, 'emmgr-apps.ts'));
   const rigelAppsMessages = loadTsModule(path.join(i18nRoot, 'rigel-apps.ts'));
   const rigelKvmMessages = loadTsModule(path.join(i18nRoot, 'rigel-kvm.ts'));
   const themeMessages = loadTsModule(path.join(i18nRoot, 'theme.ts'));
@@ -424,6 +425,7 @@ function loadLocaleFiles() {
             devices: devicesMessages(language),
             groups: groupMessages(language),
             aboutRigel: aboutRigelMessages(language),
+            emmgrApps: emmgrAppsMessages(language),
             rigelApps: rigelAppsMessages(language),
             mac: { title: rigelAppsMessages(language).macTitle },
             rigelKvm: rigelKvmMessages(language),
