@@ -3,7 +3,7 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
-## Not released yet
+## Rigel 0.3.10 - 2026-12-29
 
 - Settings, About: a Discord link (discord.gg/x5nB8EK6FN), and a list of the
   other apps by emmgr with their store links.
