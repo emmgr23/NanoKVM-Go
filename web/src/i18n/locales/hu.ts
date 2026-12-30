@@ -276,6 +276,7 @@ const hu = {
       inconsistentVideoMode: 'Lejátszás szünetel. Egy másik videó mód lejátszása folyik.',
       bandwidthWarning:
         'A hálózati sávszélesség elégtelen lehet a jelenlegi videóbeállításokhoz. Próbálja csökkenteni a bitrátát vagy a képkockasebességet.',
+      clickToStartVideo: 'Kattintson bárhová, vagy nyomjon meg egy billentyűt a képernyő megjelenítéséhez.',
       webrtcConnectionFailed:
         'Nem sikerült létrehozni a WebRTC-kapcsolatot. Váltson Direct videómódra.',
       webrtcUnavailable: {

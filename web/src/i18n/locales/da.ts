@@ -274,6 +274,7 @@ const da = {
       inconsistentVideoMode: 'Afspilning sat på pause. En anden videotilstand afspilles.',
       bandwidthWarning:
         'Netværksbåndbredden er muligvis utilstrækkelig til de aktuelle videoindstillinger. Prøv at sænke bithastigheden eller billedhastigheden.',
+      clickToStartVideo: 'Klik et vilkårligt sted, eller tryk på en tast for at vise skærmen.',
       webrtcConnectionFailed:
         'WebRTC-forbindelsen kunne ikke oprettes. Skift til Direct-videotilstand.',
       webrtcUnavailable: {

@@ -27,6 +27,8 @@ export const videoParametersAtom = atom<VideoParameters>({
 export const videoStatusAtom = atom<VideoStatus>(VideoStatus.Normal);
 export const videoBandwidthWarningAtom = atom(false);
 export const webrtcConnectionFailedAtom = atom(false);
+// Vrai quand le navigateur (Brave) a refusé de lancer la vidéo sans geste.
+export const videoLectureBloqueeAtom = atom(false);
 
 export const edidResolutionAtom = atom({ width: 1920, height: 1080 });
 

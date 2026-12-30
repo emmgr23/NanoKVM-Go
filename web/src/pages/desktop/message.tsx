@@ -1,13 +1,14 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { message } from 'antd';
 import { useAtomValue } from 'jotai';
-import { MonitorPauseIcon, MonitorXIcon, VideoOffIcon } from 'lucide-react';
+import { MonitorPauseIcon, MonitorXIcon, MousePointerClickIcon, VideoOffIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { VideoStatus } from '@/types';
 import { LAYER_VIDEO_STATUS_MESSAGE } from '@/lib/layers.ts';
 import {
   videoBandwidthWarningAtom,
+  videoLectureBloqueeAtom,
   videoStatusAtom,
   webrtcConnectionFailedAtom
 } from '@/jotai/screen.ts';
@@ -32,6 +33,7 @@ export const Message = () => {
   const videoStatus = useAtomValue(videoStatusAtom);
   const bandwidthWarning = useAtomValue(videoBandwidthWarningAtom);
   const webrtcConnectionFailed = useAtomValue(webrtcConnectionFailedAtom);
+  const lectureBloquee = useAtomValue(videoLectureBloqueeAtom);
 
   const messageContainerRef = useRef<HTMLDivElement>(null);
   const [messageApi, contextHolder] = message.useMessage({
@@ -42,10 +44,15 @@ export const Message = () => {
 
   useLayoutEffect(() => {
     setMessageVisible(false);
-  }, [t, videoStatus, webrtcConnectionFailed]);
+  }, [t, videoStatus, webrtcConnectionFailed, lectureBloquee]);
 
   useEffect(() => {
-    if (videoStatus === VideoStatus.Normal && !bandwidthWarning && !webrtcConnectionFailed) {
+    if (
+      videoStatus === VideoStatus.Normal &&
+      !bandwidthWarning &&
+      !webrtcConnectionFailed &&
+      !lectureBloquee
+    ) {
       messageApi.destroy(videoMessageKey);
       return;
     }
@@ -56,6 +63,10 @@ export const Message = () => {
     if (webrtcConnectionFailed) {
       icon = <MonitorXIcon size={16} className="text-red-500/80" />;
       content = <div className="pl-2 text-sm">{t('screen.webrtcConnectionFailed')}</div>;
+    } else if (lectureBloquee) {
+      // Brave refuse la lecture sans geste : sans ce message, l'écran reste noir.
+      icon = <MousePointerClickIcon size={16} className="text-yellow-500/80" />;
+      content = <div className="pl-2 text-sm">{t('screen.clickToStartVideo')}</div>;
     } else if (bandwidthWarning && videoStatus === VideoStatus.Normal) {
       icon = <MonitorPauseIcon size={16} className="text-yellow-500/80" />;
       content = <div className="pl-2 text-sm">{t('screen.bandwidthWarning')}</div>;
@@ -102,7 +113,12 @@ export const Message = () => {
       content: <div ref={contentRef}>{content}</div>,
       // The bandwidth hint is a transient nudge: show it for 2s, then stop nagging.
       duration:
-        !webrtcConnectionFailed && bandwidthWarning && videoStatus === VideoStatus.Normal ? 2 : 0,
+        !webrtcConnectionFailed &&
+        !lectureBloquee &&
+        bandwidthWarning &&
+        videoStatus === VideoStatus.Normal
+          ? 2
+          : 0,
       className: 'mt-16',
       style: { visibility: messageVisible ? 'visible' : 'hidden' }
     });
@@ -125,7 +141,15 @@ export const Message = () => {
       viewport?.removeEventListener('resize', scheduleMeasure);
       viewport?.removeEventListener('scroll', scheduleMeasure);
     };
-  }, [bandwidthWarning, messageApi, messageVisible, t, videoStatus, webrtcConnectionFailed]);
+  }, [
+    bandwidthWarning,
+    lectureBloquee,
+    messageApi,
+    messageVisible,
+    t,
+    videoStatus,
+    webrtcConnectionFailed
+  ]);
 
   return (
     <div

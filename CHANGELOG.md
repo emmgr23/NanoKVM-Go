@@ -3,6 +3,17 @@
 Notable changes to NanoKVM-Go, with the newest version first. Versions 0.2.7
 and older are Sipeed's.
 
+## Rigel 0.3.11 - 2026-12-30
+
+- Web page video (WebRTC): the page no longer shows "WebRTC could not
+  connect" at the first cut. When the KVM restarts (after an update, for
+  example) or the network drops, it now rebuilds the connection by itself,
+  5 times over 30 s, and only shows the message if all of them fail. A slow
+  first connection gets 20 s instead of 10.
+- In Brave, the video stayed black until the first click, with no hint:
+  Brave blocks videos from starting by themselves. The page now says
+  "Click anywhere or press a key to show the screen".
+
 ## Rigel 0.3.10 - 2026-12-29
 
 - Settings, About: a Discord link (discord.gg/x5nB8EK6FN), and a list of the

@@ -268,6 +268,7 @@ const vi = {
       inconsistentVideoMode: 'Chơi đã tạm dừng. Một chế độ video khác đang phát.',
       bandwidthWarning:
         'Băng thông mạng có thể không đủ cho cài đặt video hiện tại. Hãy thử giảm tốc độ bit hoặc tốc độ khung hình.',
+      clickToStartVideo: 'Nhấp vào bất kỳ đâu hoặc nhấn một phím để hiển thị màn hình.',
       webrtcConnectionFailed:
         'Không thể thiết lập kết nối WebRTC. Vui lòng chuyển sang chế độ video Direct.',
       webrtcUnavailable: {

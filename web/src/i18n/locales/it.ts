@@ -273,6 +273,7 @@ const it = {
       inconsistentVideoMode: "Riproduzione in pausa. È in riproduzione un'altra modalità video.",
       bandwidthWarning:
         'La larghezza di banda della rete potrebbe non essere sufficiente per le impostazioni video attuali. Prova a ridurre il bitrate o la frequenza dei fotogrammi.',
+      clickToStartVideo: 'Fai clic in un punto qualsiasi o premi un tasto per mostrare lo schermo.',
       webrtcConnectionFailed:
         'Impossibile stabilire la connessione WebRTC. Passa a una modalità video Direct.',
       webrtcUnavailable: {

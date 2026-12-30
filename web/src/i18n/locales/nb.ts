@@ -275,6 +275,7 @@ const nb = {
       inconsistentVideoMode: 'Avspillingen er satt på pause. En annen videomodus spilles av.',
       bandwidthWarning:
         'Nettverksbåndbredden kan være utilstrekkelig for gjeldende videoinnstillinger. Prøv å redusere bithastigheten eller bildefrekvensen.',
+      clickToStartVideo: 'Klikk hvor som helst eller trykk på en tast for å vise skjermen.',
       webrtcConnectionFailed:
         'WebRTC-tilkoblingen kunne ikke opprettes. Bytt til Direct-videomodus.',
       webrtcUnavailable: {

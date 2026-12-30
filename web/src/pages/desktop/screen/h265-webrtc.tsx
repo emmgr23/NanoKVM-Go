@@ -10,7 +10,14 @@ import { handleAuthSessionClose } from '@/lib/auth-session.ts';
 import { lancerVideo } from '@/lib/lancer-video.ts';
 import { clearActiveVideoConnection, setActiveVideoConnection } from '@/lib/rtc-stats.ts';
 import {
+  DELAI_CONNEXION_MS,
+  DELAI_COUPURE_MS,
+  delaiRelance,
+  doitRelancer
+} from '@/lib/webrtc-relance.ts';
+import {
   remoteScreenAspectRatioAtom,
+  videoLectureBloqueeAtom,
   videoParametersAtom,
   videoStatusAtom,
   videoVolumeAtom,
@@ -89,6 +96,10 @@ export const H265Webrtc = () => {
   const videoParameters = useAtomValue(videoParametersAtom);
   const setVideoStatus = useSetAtom(videoStatusAtom);
   const setWebrtcConnectionFailed = useSetAtom(webrtcConnectionFailedAtom);
+  const setLectureBloquee = useSetAtom(videoLectureBloqueeAtom);
+  // Chaque valeur reconstruit la connexion WebRTC (relance automatique).
+  const [tentative, setTentative] = useState(0);
+  const echecsRef = useRef(0);
   const setRemoteScreenAspectRatio = useSetAtom(remoteScreenAspectRatioAtom);
   const [volume, setVolume] = useAtom(videoVolumeAtom);
   const { registerAudioTransport } = useMicrophone();
@@ -122,6 +133,22 @@ export const H265Webrtc = () => {
     setWebrtcConnectionFailed(false);
 
     let disposed = false;
+    let relanceTimer: ReturnType<typeof setTimeout> | undefined;
+    let coupureTimer: ReturnType<typeof setTimeout> | undefined;
+
+    // Reconstruit la connexion après un délai croissant ; le message d'échec
+    // n'apparaît qu'une fois toutes les relances épuisées.
+    const relancer = () => {
+      if (disposed || relanceTimer) return;
+      const echecs = echecsRef.current;
+      if (!doitRelancer(echecs)) {
+        setWebrtcConnectionFailed(true);
+        setIsLoading(false);
+        return;
+      }
+      echecsRef.current = echecs + 1;
+      relanceTimer = setTimeout(() => setTentative((n) => n + 1), delaiRelance(echecs));
+    };
     let unregisterAudioTransport: (() => void) | null = null;
     const audioElement = audioRef.current;
 
@@ -187,19 +214,28 @@ export const H265Webrtc = () => {
 
       if (video.connectionState === 'connected') {
         clearTimeout(loadingTimer);
+        clearTimeout(coupureTimer);
+        coupureTimer = undefined;
+        echecsRef.current = 0;
         setWebrtcConnectionFailed(false);
         setIsLoading(false);
       } else if (video.connectionState === 'failed') {
         clearTimeout(loadingTimer);
-        setWebrtcConnectionFailed(true);
-        setIsLoading(false);
+        relancer();
+      } else if (video.connectionState === 'disconnected' && !coupureTimer) {
+        coupureTimer = setTimeout(() => {
+          coupureTimer = undefined;
+          if (video.connectionState !== 'connected') relancer();
+        }, DELAI_COUPURE_MS);
       }
     };
 
     video.ontrack = (event) => {
       if (videoRef.current && event.track.kind === 'video') {
         videoRef.current.srcObject = new MediaStream([event.track]);
-        lancerVideo(videoRef.current);
+        lancerVideo(videoRef.current, (bloquee) => {
+          if (!disposed) setLectureBloquee(bloquee);
+        });
       }
     };
 
@@ -313,7 +349,9 @@ export const H265Webrtc = () => {
     ws.onclose = (event) => {
       unregisterAudioTransport?.();
       unregisterAudioTransport = null;
-      handleAuthSessionClose(event);
+      // Session expirée ou 2FA : la page gère déjà la suite. Sinon (KVM qui
+      // redémarre, réseau coupé), on relance la vidéo.
+      if (!handleAuthSessionClose(event) && !disposed) relancer();
     };
 
     const heartbeatTimer = setInterval(() => {
@@ -321,9 +359,18 @@ export const H265Webrtc = () => {
     }, 60 * 1000);
 
     const loadingTimer = setTimeout(() => {
-      setWebrtcConnectionFailed(video.connectionState !== 'connected');
-      setIsLoading(false);
-    }, 10 * 1000);
+      if (video.connectionState !== 'connected') relancer();
+    }, DELAI_CONNEXION_MS);
+
+    // Après le message d'échec, revenir sur l'onglet relance une série neuve.
+    const auRetour = () => {
+      if (document.visibilityState !== 'visible' || disposed) return;
+      if (doitRelancer(echecsRef.current) || video.connectionState === 'connected') return;
+      echecsRef.current = 0;
+      setTentative((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', auRetour);
+    window.addEventListener('focus', auRetour);
 
     return () => {
       disposed = true;
@@ -344,10 +391,22 @@ export const H265Webrtc = () => {
 
       clearInterval(heartbeatTimer);
       clearTimeout(loadingTimer);
+      clearTimeout(relanceTimer);
+      clearTimeout(coupureTimer);
+      document.removeEventListener('visibilitychange', auRetour);
+      window.removeEventListener('focus', auRetour);
       setVideoStatus(VideoStatus.Normal);
       setWebrtcConnectionFailed(false);
+      setLectureBloquee(false);
     };
-  }, [registerAudioTransport, setVideoStatus, setVolume, setWebrtcConnectionFailed]);
+  }, [
+    registerAudioTransport,
+    setLectureBloquee,
+    setVideoStatus,
+    setVolume,
+    setWebrtcConnectionFailed,
+    tentative
+  ]);
 
   useLayoutEffect(() => {
     let active = true;
