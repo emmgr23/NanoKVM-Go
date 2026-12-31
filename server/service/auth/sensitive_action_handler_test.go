@@ -597,3 +597,31 @@ func performVerifySensitiveActionRequest(t *testing.T, service *Service, req pro
 	}
 	return ctx, rsp
 }
+
+func TestVerifyOwnCertificateNeedsPasswordOrCode(t *testing.T) {
+	setupAuthHandlerTest(t)
+	service := NewService()
+
+	_, rsp := performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action: SensitiveActionOwnCertificate,
+	}, "admin")
+	assertAuthCode(t, rsp, -2)
+
+	ctx, rsp := performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action:   SensitiveActionOwnCertificate,
+		Password: "secret",
+	}, "admin")
+	assertAuthCode(t, rsp, 0)
+	data := decodeAuthData[proto.VerifySensitiveActionRsp](t, rsp)
+	if consumeSensitiveActionChallenge(data.Challenge, "admin", SensitiveActionRestoreSettings, sensitiveOperationSessionKey(ctx), ctx.ClientIP(), ctx.Request.UserAgent()) {
+		t.Fatal("the confirmation was accepted for another action")
+	}
+
+	// With two-factor authentication on, the code alone confirms.
+	enableTOTPForSensitiveActionTest(t)
+	_, rsp = performVerifySensitiveActionRequest(t, service, proto.VerifySensitiveActionReq{
+		Action: SensitiveActionOwnCertificate,
+		Code:   currentTestTOTPCode(t),
+	}, "admin")
+	assertAuthCode(t, rsp, 0)
+}

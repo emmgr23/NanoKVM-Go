@@ -208,7 +208,8 @@ export type SensitiveActionName =
   | 'set_screen_timelapse_retention'
   | 'trigger_screen_timelapse_cleanup'
   | 'update_signature_verification'
-  | 'restore_settings';
+  | 'restore_settings'
+  | 'own_certificate';
 
 export function verifySensitiveAction(
   action: SensitiveActionName,

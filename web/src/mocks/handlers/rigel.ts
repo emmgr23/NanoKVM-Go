@@ -755,6 +755,15 @@ export function createRigelHandlers(origin: string) {
         file: 'KVM-Rigel-kvm-8fbf.crt'
       })
     ),
+    http.get(`${origin}/api/rigel/certificate/own`, () => ok(ownCertificate)),
+    http.post(`${origin}/api/rigel/certificate/own`, () => {
+      ownCertificate = { ...ownCertificate, ...MOCK_OWN_CERTIFICATE };
+      return ok(ownCertificate);
+    }),
+    http.post(`${origin}/api/rigel/certificate/own/remove`, () => {
+      ownCertificate = { ...ownCertificate, active: false, names: [], trusted: false };
+      return ok(ownCertificate);
+    }),
     http.post(`${origin}/api/rigel/devices/forget`, async ({ request }) => {
       const body = (await request.json()) as { id?: string };
       if (body.id) oublies.add(body.id);
@@ -764,6 +773,31 @@ export function createRigelHandlers(origin: string) {
 }
 
 const oublies = new Set<string>();
+
+const MOCK_OWN_CERTIFICATE = {
+  active: true,
+  names: ['kvm.example.com'],
+  issuer: "Let's Encrypt R13",
+  sha256: '3b'.repeat(32),
+  not_before: Math.floor(Date.now() / 1000) - 10 * 86400,
+  not_after: Math.floor(Date.now() / 1000) + 54 * 86400,
+  trusted: true
+};
+
+let ownCertificate = {
+  active: false,
+  from_config: false,
+  cert_file: '/etc/kvm/rigel_own.crt',
+  key_file: '/etc/kvm/rigel_own.key',
+  names: [] as string[],
+  issuer: '',
+  sha256: '',
+  not_before: 0,
+  not_after: 0,
+  trusted: false,
+  error: '',
+  https: true
+};
 
 function appareils(now: number) {
   return [

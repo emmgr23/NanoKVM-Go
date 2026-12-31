@@ -67,6 +67,7 @@ import { FingerRobot } from './device/finger-robot.tsx';
 import { HdmiCapture } from './device/hdmi-capture.tsx';
 import { Mdns } from './device/mdns.tsx';
 import { MouseJiggler } from './device/mouse-jiggler.tsx';
+import { OwnCertificate } from './device/own-certificate.tsx';
 import { Reboot } from './device/reboot.tsx';
 import { Ssh } from './device/ssh.tsx';
 import { VirtualDevices } from './device/virtual-devices';
@@ -228,6 +229,7 @@ export const Settings = ({ tooltipPlacement = 'bottom' }: SettingsProps) => {
             <Ssh />
             <Mdns />
           </Section>
+          <OwnCertificate />
         </>
       )
     },

@@ -510,6 +510,28 @@ func TestRedirectTargetAllowsTrustedExternalRequestHost(t *testing.T) {
 	}
 }
 
+// The name of the owner's own certificate stays: the address behind it has
+// another certificate, and the browser would warn.
+func TestRedirectTargetKeepsNameOfOwnCertificate(t *testing.T) {
+	old := ownCertificateCovers
+	ownCertificateCovers = func(host string) bool { return host == "kvm.example.com" }
+	t.Cleanup(func() { ownCertificateCovers = old })
+
+	local := &net.TCPAddr{IP: net.ParseIP("192.168.1.42"), Port: 80}
+	for host, want := range map[string]string{
+		"kvm.example.com":    "https://kvm.example.com/kvm?x=1",
+		"kvm.example.com:80": "https://kvm.example.com/kvm?x=1",
+		"evil.example.com":   "https://192.168.1.42/kvm?x=1",
+	} {
+		req := httptest.NewRequest(http.MethodGet, "http://placeholder/kvm?x=1", nil)
+		req.Host = host
+		req = req.WithContext(context.WithValue(req.Context(), http.LocalAddrContextKey, local))
+		if got := redirectTarget(req, ":443"); got != want {
+			t.Errorf("%s: got %q, want %q", host, got, want)
+		}
+	}
+}
+
 func TestRedirectTargetFallsBackForUntrustedPublicIPv6Host(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "http://[2001:4860:4860::8888]/poc-path?x=1", nil)
 	req.Host = "[2001:4860:4860::8888]"

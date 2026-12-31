@@ -357,6 +357,7 @@ function loadLocaleFiles() {
   const journalMessages = loadTsModule(path.join(i18nRoot, 'journal.ts'));
   const devicesMessages = loadTsModule(path.join(i18nRoot, 'devices.ts'));
   const groupMessages = loadTsModule(path.join(i18nRoot, 'settings-groups.ts'));
+  const ownCertificateMessages = loadTsModule(path.join(i18nRoot, 'own-certificate.ts'));
   const aboutRigelMessages = loadTsModule(path.join(i18nRoot, 'about-rigel.ts'));
   const emmgrAppsMessages = loadTsModule(path.join(i18nRoot, 'emmgr-apps.ts'));
   const rigelAppsMessages = loadTsModule(path.join(i18nRoot, 'rigel-apps.ts'));
@@ -424,6 +425,7 @@ function loadLocaleFiles() {
             journal: journalMessages(language),
             devices: devicesMessages(language),
             groups: groupMessages(language),
+            network: { certificate: ownCertificateMessages(language) },
             aboutRigel: aboutRigelMessages(language),
             emmgrApps: emmgrAppsMessages(language),
             rigelApps: rigelAppsMessages(language),
