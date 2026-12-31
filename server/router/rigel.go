@@ -137,9 +137,21 @@ func rigelRouter(r *gin.Engine) {
 				return err
 			}
 			if rep.Code != 0 {
-				return fmt.Errorf("update refused: %d %s", rep.Code, rep.Msg)
+				return &rigel.EchecMaj{Code: rep.Msg}
 			}
 			return nil
+		},
+		Suivre: func() (bool, error) {
+			enCours, code, err := application.UpdateOutcome()
+			if err != nil {
+				// The status could not be read (systemd busy): look again.
+				log.Debugf("rigel update: cannot read the update status: %v", err)
+				return true, nil
+			}
+			if code != "" {
+				return false, &rigel.EchecMaj{Code: code}
+			}
+			return enCours, nil
 		},
 	}
 	veille.Noter = func(niveau, message string) { rigel.NoterJournal(rigel.DefaultDir, "maj", niveau, message) }

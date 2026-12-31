@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"golang.org/x/sys/unix"
 )
 
@@ -496,5 +498,32 @@ func writeArchiveForUpdateTest(t *testing.T, archivePath string, entries []archi
 	}
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The touchscreen shows the reply of Update as the reason: an update server
+// without a release answers, so it must not be reported as unreachable.
+func TestUpdateTellsNoReleaseFromAFailedLookup(t *testing.T) {
+	previous := defaultApplicationUpdateDependencies.getLatest
+	t.Cleanup(func() { defaultApplicationUpdateDependencies.getLatest = previous })
+	for want, lookupErr := range map[string]error{
+		"no_release":    ErrNoRelease,
+		"update_failed": errors.New("connection refused"),
+	} {
+		defaultApplicationUpdateDependencies.getLatest = func() (*Latest, error) { return nil, lookupErr }
+		recorder := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(recorder)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/application/update", nil)
+		(&Service{}).Update(c)
+		var reply struct {
+			Code int    `json:"code"`
+			Msg  string `json:"msg"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
+			t.Fatal(err)
+		}
+		if reply.Code == 0 || reply.Msg != want {
+			t.Errorf("lookup error %q: code %d, message %q, want %q", lookupErr, reply.Code, reply.Msg, want)
+		}
 	}
 }

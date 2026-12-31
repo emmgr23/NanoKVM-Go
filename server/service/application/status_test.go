@@ -124,6 +124,31 @@ func TestApplicationUpdateStatusLifecycleIsStrictAndAtomic(t *testing.T) {
 	}
 }
 
+func TestUpdateOutcomeReportsThePublicErrorCode(t *testing.T) {
+	manager, _ := applicationStatusTestManager(t)
+	original := applicationStatus
+	applicationStatus = manager
+	t.Cleanup(func() { applicationStatus = original })
+
+	if running, code, err := UpdateOutcome(); err != nil || running || code != "" {
+		t.Fatalf("idle: running=%v code=%q err=%v", running, code, err)
+	}
+	manager.deps.operationActive = func() (bool, error) { return true, nil }
+	status, err := manager.begin(UpdateSourceOnline, "0.0.25", UpdatePhaseDownloading)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if running, code, err := UpdateOutcome(); err != nil || !running || code != "" {
+		t.Fatalf("running: running=%v code=%q err=%v", running, code, err)
+	}
+	if err := manager.fail(status.OperationID, UpdateErrorSignatureInvalid); err != nil {
+		t.Fatal(err)
+	}
+	if running, code, err := UpdateOutcome(); err != nil || running || code != "signature_invalid" {
+		t.Fatalf("failed: running=%v code=%q err=%v", running, code, err)
+	}
+}
+
 func TestApplicationUpdateStatusRejectsNonCanonicalVersion(t *testing.T) {
 	manager, _ := applicationStatusTestManager(t)
 	for _, version := range []string{"0.00.25", "0.0.25/private", "0.0.25\nsecret"} {

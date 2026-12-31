@@ -377,9 +377,32 @@ bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, 
 	return true;
 }
 
-MajEtat maj_etat_fichier(const char *chemin)
+// Codes of application.UpdateErrorCode, and « update_failed »: the update
+// server could not be reached. The other codes show no reason.
+static MajRaison maj_raison_depuis(const char *code)
 {
-	char b[32] = {};
+	static constexpr struct {
+		const char *code;
+		MajRaison raison;
+	} table[] = {
+		{ "signature_invalid", MajRaison::SIGNATURE },
+		{ "no_space", MajRaison::ESPACE },
+		{ "invalid_archive", MajRaison::PAQUET },
+		{ "unsupported_package", MajRaison::PAQUET },
+		{ "busy", MajRaison::OCCUPE },
+		{ "interrupted", MajRaison::INTERROMPUE },
+		{ "update_failed", MajRaison::HORS_LIGNE },
+	};
+	for (const auto &l : table)
+		if (!std::strcmp(code, l.code))
+			return l.raison;
+	return MajRaison::AUTRE;
+}
+
+MajEtat maj_etat_fichier(const char *chemin, MajRaison &raison)
+{
+	raison = MajRaison::AUTRE;
+	char b[64] = {};
 	FILE *f = std::fopen(chemin, "r");
 	if (!f)
 		return MajEtat::AUCUN;
@@ -387,8 +410,12 @@ MajEtat maj_etat_fichier(const char *chemin)
 	std::fclose(f);
 	if (lu && !std::strncmp(b, "installing", 10))
 		return MajEtat::EN_COURS;
-	if (lu && !std::strncmp(b, "error", 5))
+	if (lu && !std::strncmp(b, "error", 5)) {
+		b[std::strcspn(b, "\r\n")] = 0;
+		if (b[5] == ' ')
+			raison = maj_raison_depuis(b + 6);
 		return MajEtat::ECHEC;
+	}
 	return MajEtat::AUCUN;
 }
 
@@ -618,7 +645,7 @@ Etat lire()
 	e.ssh_lu = rc != -1 && WIFEXITED(rc) && WEXITSTATUS(rc) != 4;
 	e.ssh_actif = rc != -1 && WIFEXITED(rc) && WEXITSTATUS(rc) == 0;
 	maj_fichier("/run/rigel/maj", e.maj_courante, e.maj_dispo, e.maj_taille, e.maj_hors_ligne);
-	e.maj_etat = maj_etat_fichier("/run/rigel/maj_etat");
+	e.maj_etat = maj_etat_fichier("/run/rigel/maj_etat", e.maj_raison);
 	for (const Appareil &a : e.appareils)
 		if (a.en_ligne) {
 			e.appareil = a.nom;

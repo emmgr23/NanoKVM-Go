@@ -76,12 +76,36 @@ int main()
 	verifier(materiel::maj_fichier(fmaj.c_str(), cour, dispo, taille, hl) && dispo.empty() && !hl && taille < 0,
 		 "automatic checks off: not offline");
 	const std::string fetat = dossier + "/etat";
-	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::AUCUN, "pas d'installation");
+	MajRaison raison = MajRaison::SIGNATURE;
+	verifier(materiel::maj_etat_fichier(fetat.c_str(), raison) == MajEtat::AUCUN && raison == MajRaison::AUTRE,
+		 "pas d'installation");
 	verifier(materiel::maj_demander(fetat.c_str()), "fichier de demande créé");
 	f = std::fopen(fetat.c_str(), "w");
 	std::fprintf(f, "installing\n");
 	std::fclose(f);
-	verifier(materiel::maj_etat_fichier(fetat.c_str()) == MajEtat::EN_COURS, "installation en cours");
+	verifier(materiel::maj_etat_fichier(fetat.c_str(), raison) == MajEtat::EN_COURS, "installation en cours");
+	const struct {
+		const char *contenu;
+		MajRaison raison;
+	} echecs[] = {
+		{ "error\n", MajRaison::AUTRE },
+		{ "error signature_invalid\n", MajRaison::SIGNATURE },
+		{ "error no_space\n", MajRaison::ESPACE },
+		{ "error invalid_archive\n", MajRaison::PAQUET },
+		{ "error unsupported_package\n", MajRaison::PAQUET },
+		{ "error busy\n", MajRaison::OCCUPE },
+		{ "error interrupted\n", MajRaison::INTERROMPUE },
+		{ "error update_failed\n", MajRaison::HORS_LIGNE },
+		{ "error no_release\n", MajRaison::AUTRE },
+		{ "error install_failed\n", MajRaison::AUTRE },
+		{ "error something_new\n", MajRaison::AUTRE },
+	};
+	for (const auto &c : echecs) {
+		f = std::fopen(fetat.c_str(), "w");
+		std::fputs(c.contenu, f);
+		std::fclose(f);
+		verifier(materiel::maj_etat_fichier(fetat.c_str(), raison) == MajEtat::ECHEC && raison == c.raison, c.contenu);
+	}
 
 	// HDMI : fichiers de /proc/lt7911_info.
 	const std::string lt = dossier + "/lt7911";

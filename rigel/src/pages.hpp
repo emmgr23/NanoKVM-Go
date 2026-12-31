@@ -177,7 +177,10 @@ void maj_disponible(const std::string &version);
 // Page Mises à jour : version installée, taille du paquet publié (octets),
 // vérification impossible (pas de réseau), état d'une installation demandée.
 enum class MajEtat { AUCUN, EN_COURS, ECHEC };
-void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat);
+// Why the installation failed; AUTRE shows only that it did.
+enum class MajRaison { AUTRE, SIGNATURE, ESPACE, PAQUET, OCCUPE, INTERROMPUE, HORS_LIGNE };
+void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat,
+	       MajRaison raison = MajRaison::AUTRE);
 void maj_etat_choisir(MajEtat etat);
 const std::string &maj_version();
 // La notification de l'accueil a été vue (fermée, touchée ou expirée).

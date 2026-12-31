@@ -44,6 +44,7 @@ struct Etat {
 	long long maj_taille = 0;
 	bool maj_hors_ligne = false;
 	MajEtat maj_etat = MajEtat::AUCUN;
+	MajRaison maj_raison = MajRaison::AUTRE;
 	// Gadget USB, SSH, Tailscale (pages USB, SSH et Distance).
 	Usb usb;
 	bool ssh_actif = false, ssh_lu = false;
@@ -86,8 +87,9 @@ std::string orion_lire(const char *chemin = "/var/lib/rigel/orion/version");
 // (serveur pas encore passé, 2 min après le démarrage). Size -1 with nothing
 // available: automatic update checks are off.
 bool maj_fichier(const char *chemin, std::string &courante, std::string &dispo, long long &taille, bool &hors_ligne);
-// « installing » ou « error » (serveur) ; AUCUN si absent.
-MajEtat maj_etat_fichier(const char *chemin);
+// « installing » ou « error <code> » (serveur) ; AUCUN si absent. `raison` is
+// read from the code; an unknown or missing one gives AUTRE.
+MajEtat maj_etat_fichier(const char *chemin, MajRaison &raison);
 // Demande d'installation : fichier vide, traité en moins d'une seconde.
 bool maj_demander(const char *chemin);
 // Entrée HDMI lue dans `dossier` (/proc/lt7911_info, puce LT7911 que lit

@@ -389,10 +389,10 @@ lv_obj_t *page_accueil_appareil_en_ligne()
 }
 // Page Mises à jour dans ses quatre états (paquet de 50 Mo, mesure à venir
 // sur la première release).
-lv_obj_t *page_maj_etat(const char *dispo, bool hors_ligne, MajEtat etat)
+lv_obj_t *page_maj_etat(const char *dispo, bool hors_ligne, MajEtat etat, MajRaison raison = MajRaison::AUTRE)
 {
 	maj_disponible(dispo);
-	maj_infos("0.3.0", *dispo ? 52428800 : 0, hors_ligne, etat);
+	maj_infos("0.3.0", *dispo ? 52428800 : 0, hors_ligne, etat, raison);
 	lv_obj_t *s = page_maj();
 	maj_disponible("");
 	maj_infos("", 0, false, MajEtat::AUCUN);
@@ -403,6 +403,12 @@ lv_obj_t *page_maj_a_jour() { return page_maj_etat("", false, MajEtat::AUCUN); }
 lv_obj_t *page_maj_hors_ligne() { return page_maj_etat("", true, MajEtat::AUCUN); }
 lv_obj_t *page_maj_en_cours() { return page_maj_etat("0.3.1", false, MajEtat::EN_COURS); }
 lv_obj_t *page_maj_echec() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC); }
+lv_obj_t *page_maj_echec_signature() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::SIGNATURE); }
+lv_obj_t *page_maj_echec_espace() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::ESPACE); }
+lv_obj_t *page_maj_echec_paquet() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::PAQUET); }
+lv_obj_t *page_maj_echec_occupe() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::OCCUPE); }
+lv_obj_t *page_maj_echec_interrompue() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::INTERROMPUE); }
+lv_obj_t *page_maj_echec_reseau() { return page_maj_etat("0.3.1", false, MajEtat::ECHEC, MajRaison::HORS_LIGNE); }
 // Automatic checks off and nothing found by hand (size -1).
 lv_obj_t *page_maj_sans_verif()
 {
@@ -1520,6 +1526,12 @@ int main(int argc, char **argv)
 			rendre(page_maj_hors_ligne, d, "9_mises_a_jour_hors_ligne");
 			rendre(page_maj_en_cours, d, "9_mises_a_jour_en_cours");
 			rendre(page_maj_echec, d, "9_mises_a_jour_echec");
+			rendre(page_maj_echec_signature, d, "9_mises_a_jour_echec_signature");
+			rendre(page_maj_echec_espace, d, "9_mises_a_jour_echec_espace");
+			rendre(page_maj_echec_paquet, d, "9_mises_a_jour_echec_paquet");
+			rendre(page_maj_echec_occupe, d, "9_mises_a_jour_echec_occupe");
+			rendre(page_maj_echec_interrompue, d, "9_mises_a_jour_echec_interrompue");
+			rendre(page_maj_echec_reseau, d, "9_mises_a_jour_echec_reseau");
 			rendre(page_maj_sans_verif, d, "9_mises_a_jour_sans_verif");
 			rendre(page_ecran, d, "10_ecran");
 			rendre(page_a_propos_demo, d, "11_a_propos");
