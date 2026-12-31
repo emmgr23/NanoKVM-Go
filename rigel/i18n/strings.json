@@ -1365,6 +1365,61 @@
    "uk": "Встановлення не вдалося",
    "ja": "インストールに失敗しました"
   },
+  "MAJ_ECHEC_SIGNATURE": {
+   "en": "Signature not accepted",
+   "fr": "Signature refusée",
+   "es": "Firma no aceptada",
+   "zh": "签名未通过验证",
+   "pt": "Assinatura não aceita",
+   "de": "Signatur nicht akzeptiert",
+   "ru": "Подпись не принята",
+   "uk": "Підпис не прийнято",
+   "ja": "署名を確認できません"
+  },
+  "MAJ_ECHEC_ESPACE": {
+   "en": "Not enough storage",
+   "fr": "Espace insuffisant",
+   "es": "Espacio insuficiente",
+   "zh": "存储空间不足",
+   "pt": "Espaço insuficiente",
+   "de": "Zu wenig Speicherplatz",
+   "ru": "Недостаточно места",
+   "uk": "Недостатньо місця",
+   "ja": "空き容量が足りません"
+  },
+  "MAJ_ECHEC_PAQUET": {
+   "en": "Package not valid",
+   "fr": "Paquet non valide",
+   "es": "Paquete no válido",
+   "zh": "更新包无效",
+   "pt": "Pacote inválido",
+   "de": "Paket ungültig",
+   "ru": "Недопустимый пакет",
+   "uk": "Недійсний пакет",
+   "ja": "パッケージが無効です"
+  },
+  "MAJ_ECHEC_OCCUPE": {
+   "en": "Another task is running",
+   "fr": "Autre tâche en cours",
+   "es": "Otra tarea en curso",
+   "zh": "其他任务正在进行",
+   "pt": "Outra tarefa em curso",
+   "de": "Andere Aufgabe läuft",
+   "ru": "Идёт другая задача",
+   "uk": "Триває інше завдання",
+   "ja": "別の処理を実行中です"
+  },
+  "MAJ_ECHEC_INTERROMPUE": {
+   "en": "Update interrupted",
+   "fr": "Mise à jour interrompue",
+   "es": "Actualización interrumpida",
+   "zh": "更新已中断",
+   "pt": "Atualização interrompida",
+   "de": "Update unterbrochen",
+   "ru": "Обновление прервано",
+   "uk": "Оновлення перервано",
+   "ja": "更新が中断されました"
+  },
   "MAJ_HORS_LIGNE": {
    "en": "No connection to GitHub",
    "fr": "Pas de connexion à GitHub",

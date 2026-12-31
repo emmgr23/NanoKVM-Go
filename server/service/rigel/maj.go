@@ -2,6 +2,7 @@ package rigel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -17,7 +18,8 @@ import (
 // l'écran « courante<TAB>disponible<TAB>taille » dans FichierMaj ; disponible
 // est vide quand rien de plus récent n'est publié. L'écran demande
 // l'installation en créant DemandeMaj ; l'état de l'installation va dans
-// EtatMaj (« installing » ou « error »). Size -1 with nothing available: the
+// EtatMaj (« installing » ou « error <code> », the code being the one of the
+// web page, application.UpdateErrorCode). Size -1 with nothing available: the
 // automatic checks are switched off (see Automatique).
 
 var (
@@ -37,13 +39,27 @@ const (
 	periodeVerifMaj = time.Hour
 	// Après un échec (pas de réseau), nouvel essai 15 min plus tard.
 	reessaiVerifMaj = 15 * time.Minute
+	// While an installation asked for on the screen runs: each look at its
+	// status runs systemctl, so not every second.
+	periodeSuiviMaj = 2 * time.Second
 )
+
+// EchecMaj is a failed installation with its public error code
+// (application.UpdateErrorCode), which the screen turns into a short text.
+type EchecMaj struct{ Code string }
+
+func (e *EchecMaj) Error() string { return e.Code }
 
 type VeilleMaj struct {
 	Courante func() string
 	Derniere func() (string, int64, error)
 	// Installer lance l'installation en ligne (POST /api/application/update).
 	Installer func() error
+	// Suivre reports on the installation started by Installer: still running,
+	// or finished, with an *EchecMaj when it failed. The package is verified
+	// and installed after Installer has returned, so a refused signature only
+	// shows up here. Nil: the installation is not followed.
+	Suivre func() (enCours bool, err error)
 	// AucuneRelease reconnaît l'erreur « aucune version publiée » (404 sur
 	// latest.json, application.ErrNoRelease) : ce n'est pas une panne, la
 	// vérification suivante attend la période normale.
@@ -59,6 +75,9 @@ type VeilleMaj struct {
 	// bientot : vérifier tout de suite (VerifierBientot).
 	bientot chan struct{}
 	once    sync.Once
+
+	// suivi: next look at the running installation (zero: none is followed).
+	suivi time.Time
 }
 
 func (v *VeilleMaj) canal() chan struct{} {
@@ -225,6 +244,7 @@ func (v *VeilleMaj) Lancer(ctx context.Context) {
 				_ = os.Remove(DemandeMaj)
 				v.installer()
 			}
+			v.suivre(maintenant)
 		}
 	}
 }
@@ -235,9 +255,45 @@ func (v *VeilleMaj) installer() {
 	// Écrit avant : Installer télécharge le paquet avant de rendre la main
 	// (application.Update), l'écran montre l'installation pendant ce temps.
 	_ = ecrireAtomique(EtatMaj, []byte("installing\n"))
+	v.suivi = time.Time{}
 	if err := v.Installer(); err != nil {
 		log.Errorf("rigel update: cannot start installation: %v", err)
 		v.noter("error", fmt.Sprintf("cannot start installation: %v", err))
-		_ = ecrireAtomique(EtatMaj, []byte("error\n"))
+		ecrireEchecMaj(err)
+		return
 	}
+	if v.Suivre != nil {
+		v.suivi = time.Now().Add(periodeSuiviMaj)
+	}
+}
+
+// suivre writes the outcome of the installation asked for on the screen. A
+// successful one normally restarts this server before it is seen here, and
+// Lancer clears the state then.
+func (v *VeilleMaj) suivre(maintenant time.Time) {
+	if v.suivi.IsZero() || maintenant.Before(v.suivi) {
+		return
+	}
+	enCours, err := v.Suivre()
+	if enCours {
+		v.suivi = maintenant.Add(periodeSuiviMaj)
+		return
+	}
+	v.suivi = time.Time{}
+	if err != nil {
+		log.Errorf("rigel update: installation failed: %v", err)
+		v.noter("error", fmt.Sprintf("installation failed: %v", err))
+		ecrireEchecMaj(err)
+		return
+	}
+	_ = os.Remove(EtatMaj)
+}
+
+func ecrireEchecMaj(err error) {
+	etat := "error"
+	var echec *EchecMaj
+	if errors.As(err, &echec) && echec.Code != "" {
+		etat += " " + echec.Code
+	}
+	_ = ecrireAtomique(EtatMaj, []byte(etat+"\n"))
 }

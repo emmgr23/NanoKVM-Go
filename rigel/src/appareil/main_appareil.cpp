@@ -732,7 +732,7 @@ void maj_appliquer(const materiel::Etat &e)
 	ssh_choisir(e.ssh_actif, e.ssh_lu);
 	distance_choisir(e.distance, e.netbird);
 	maj_disponible(e.maj_dispo);
-	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat);
+	maj_infos(e.maj_courante, e.maj_taille, e.maj_hors_ligne, e.maj_etat, e.maj_raison);
 }
 
 // Bouton « Interface Sipeed » confirmé : la marque dit au garde-fou de passer

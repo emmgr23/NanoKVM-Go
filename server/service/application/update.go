@@ -158,7 +158,12 @@ func (s *Service) Update(c *gin.Context) {
 	// bytes and signed bundle before installation.
 	latest, err := defaultApplicationUpdateDependencies.getLatest()
 	if err != nil {
-		rsp.ErrRspWithData(c, -2, "update_failed", publicFailedUpdateStatus(UpdateErrorInterrupted))
+		// The server answered but has no release: not a connection problem.
+		message := "update_failed"
+		if errors.Is(err, ErrNoRelease) {
+			message = "no_release"
+		}
+		rsp.ErrRspWithData(c, -2, message, publicFailedUpdateStatus(UpdateErrorInterrupted))
 		return
 	}
 	lease, status, err := beginApplicationUpdateAdmission(

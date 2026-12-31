@@ -185,6 +185,7 @@ std::string g_maj, g_maj_vue, g_maj_courante;
 long long g_maj_taille = 0;
 bool g_maj_hors_ligne = false;
 MajEtat g_maj_etat = MajEtat::AUCUN;
+MajRaison g_maj_raison = MajRaison::AUTRE;
 uint32_t g_maj_debut = 0;
 bool g_maj_fermee = false;
 void maj_disponible(const std::string &version)
@@ -226,8 +227,9 @@ void maj_annoncee()
 	g_maj_vue = g_maj;
 	g_maj_fermee = true;
 }
-void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat)
+void maj_infos(const std::string &courante, long long taille, bool hors_ligne, MajEtat etat, MajRaison raison)
 {
+	g_maj_raison = raison;
 	g_maj_courante = courante;
 	g_maj_taille = taille;
 	g_maj_hors_ligne = hors_ligne;
@@ -2402,6 +2404,21 @@ lv_obj_t *page_langue_fin() { return page_langue_defilee(LV_COORD_MAX); }
 
 // 9. MISES À JOUR : version installée, version publiée (Releases GitHub du
 // fork, vérifiées par le serveur toutes les heures), installation.
+// Short reason of a failed installation; nullptr: only that it failed.
+static const char *maj_raison_texte()
+{
+	switch (g_maj_raison) {
+	case MajRaison::SIGNATURE: return tr(T::MAJ_ECHEC_SIGNATURE);
+	case MajRaison::ESPACE: return tr(T::MAJ_ECHEC_ESPACE);
+	case MajRaison::PAQUET: return tr(T::MAJ_ECHEC_PAQUET);
+	case MajRaison::OCCUPE: return tr(T::MAJ_ECHEC_OCCUPE);
+	case MajRaison::INTERROMPUE: return tr(T::MAJ_ECHEC_INTERROMPUE);
+	case MajRaison::HORS_LIGNE: return tr(T::MAJ_HORS_LIGNE);
+	case MajRaison::AUTRE: break;
+	}
+	return nullptr;
+}
+
 lv_obj_t *page_maj()
 {
 	lv_obj_t *s = ecran_vide();
@@ -2416,20 +2433,26 @@ lv_obj_t *page_maj()
 	// Carte du bas : la nouvelle version, ou « à jour », ou le défaut de réseau.
 	lv_obj_t *c2 = boite(s, MARGE, 106, w, 90, surface(), RAYON);
 	if (!g_maj.empty()) {
-		point(c2, accent(), 14, 14, 6);
-		texte_(c2, tr(T::NOUVELLE_VERSION), F_500_11(), texte2(), 26, 10);
-		texte_(c2, g_maj.c_str(), F_700_22(), texte(), 14, 28);
+		// With a reason, a fourth line: the first two move up.
+		const char *raison = g_maj_etat == MajEtat::ECHEC ? maj_raison_texte() : nullptr;
+		const int32_t haut = raison ? 4 : 0;
+		point(c2, accent(), 14, 14 - haut, 6);
+		texte_(c2, tr(T::NOUVELLE_VERSION), F_500_11(), texte2(), 26, 10 - haut);
+		texte_(c2, g_maj.c_str(), F_700_22(), texte(), 14, 28 - 2 * haut);
 		if (g_maj_taille > 0) {
 			// Mégaoctets de 1 048 576 octets, arrondis au plus proche.
 			char b[32];
 			std::snprintf(b, sizeof b, "%lld %s", (g_maj_taille + 524288) / 1048576, tr(T::UNITE_MO));
-			lv_obj_t *t = texte_(c2, b, F_500_12(), texte2(), 0, 36);
+			lv_obj_t *t = texte_(c2, b, F_500_12(), texte2(), 0, 36 - 2 * haut);
 			lv_obj_update_layout(t);
 			lv_obj_set_x(t, w - 14 - lv_obj_get_width(t));
 		}
 		if (g_maj_etat == MajEtat::ECHEC) {
-			icone(c2, &ic_x, rouge(), 14, 64);
-			texte_(c2, tr(T::MAJ_ECHEC), F_500_12(), rouge(), 36, 64);
+			const int32_t y = raison ? 50 : 64;
+			icone(c2, &ic_x, rouge(), 14, y);
+			texte_(c2, tr(T::MAJ_ECHEC), F_500_12(), rouge(), 36, y);
+			if (raison)
+				texte_(c2, raison, F_500_12(), texte2(), 36, 67);
 		}
 	} else {
 		const bool hors_ligne = g_maj_hors_ligne;

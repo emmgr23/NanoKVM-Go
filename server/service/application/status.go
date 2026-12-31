@@ -189,6 +189,16 @@ func currentApplicationUpdateStatus() (ApplicationUpdateStatus, error) {
 	return applicationStatus.current()
 }
 
+// UpdateOutcome reports whether an update is running and, once it has failed,
+// its public error code. Used by the screen, which has no web page to read it.
+func UpdateOutcome() (running bool, code string, err error) {
+	status, err := currentApplicationUpdateStatus()
+	if err != nil {
+		return false, "", err
+	}
+	return isApplicationUpdateActive(status.Phase), string(status.ErrorCode), nil
+}
+
 func acknowledgeApplicationUpdateStatus(operationID string) (ApplicationUpdateStatus, bool, error) {
 	return applicationStatus.acknowledge(operationID)
 }

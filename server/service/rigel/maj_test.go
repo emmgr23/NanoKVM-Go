@@ -73,6 +73,69 @@ func TestInstallerMaj(t *testing.T) {
 	if b, _ := os.ReadFile(EtatMaj); string(b) != "error\n" {
 		t.Fatalf("état après échec : %q", b)
 	}
+	v.Installer = func() error { return &EchecMaj{Code: "no_space"} }
+	v.installer()
+	if b, _ := os.ReadFile(EtatMaj); string(b) != "error no_space\n" {
+		t.Fatalf("state after a failure with a code: %q", b)
+	}
+}
+
+// The package is verified after Installer has returned: a refused signature
+// must replace « installing » on the screen, with its code.
+func TestSuivreMaj(t *testing.T) {
+	d := t.TempDir()
+	ancien := EtatMaj
+	EtatMaj = filepath.Join(d, "etat")
+	t.Cleanup(func() { EtatMaj = ancien })
+	lire := func() string {
+		b, err := os.ReadFile(EtatMaj)
+		if errors.Is(err, os.ErrNotExist) {
+			return "absent"
+		}
+		return string(b)
+	}
+	enCours, issue, appels := true, error(nil), 0
+	var notes []string
+	v := &VeilleMaj{
+		Installer: func() error { return nil },
+		Suivre:    func() (bool, error) { appels++; return enCours, issue },
+		Noter:     func(niveau, message string) { notes = append(notes, niveau+" "+message) },
+	}
+	v.suivre(time.Now().Add(time.Hour))
+	if appels != 0 {
+		t.Fatal("status read although no installation was asked for")
+	}
+
+	v.installer()
+	v.suivre(time.Now())
+	if appels != 0 {
+		t.Fatal("status read before the first interval")
+	}
+	t1 := time.Now().Add(periodeSuiviMaj)
+	v.suivre(t1)
+	if got := lire(); appels != 1 || got != "installing\n" {
+		t.Fatalf("while running: %d reads, %q", appels, got)
+	}
+	enCours, issue = false, &EchecMaj{Code: "signature_invalid"}
+	v.suivre(t1.Add(periodeSuiviMaj))
+	if got := lire(); got != "error signature_invalid\n" {
+		t.Fatalf("after a refused signature: %q", got)
+	}
+	if last := notes[len(notes)-1]; last != "error installation failed: signature_invalid" {
+		t.Fatalf("journal: %q", last)
+	}
+	v.suivre(t1.Add(time.Hour))
+	if appels != 2 {
+		t.Fatalf("still followed after the end: %d reads", appels)
+	}
+
+	// Finished without an error and without a restart of the server.
+	v.installer()
+	issue = nil
+	v.suivre(time.Now().Add(periodeSuiviMaj))
+	if got := lire(); got != "absent" {
+		t.Fatalf("after success: %q", got)
+	}
 }
 
 // Aucune Release publiée (mesuré le 02/12 sur le boîtier) : information, pas
