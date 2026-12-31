@@ -173,7 +173,11 @@ func run() error {
 	var certificats *rigel.Certificats
 	if conf.Proto != "http" {
 		certificats = rigel.CertificatsParDefaut()
-		certificats.FichierServeur, certificats.CleServe = conf.Cert.Crt, conf.Cert.Key
+		// Other paths in server.yaml name a certificate of the owner's: it is
+		// served for its names, and Rigel never writes to these files.
+		certificats.Propre = rigel.CertificatPropreParDefaut
+		certificats.Propre.Configurer(conf.Cert.Crt, conf.Cert.Key)
+		certificats.Propre.Relire()
 		if _, err := certificats.Preparer(); err != nil {
 			// Le certificat de Sipeed reste servi tel quel.
 			log.Printf("rigel certificate unavailable, keeping the existing one: %v", err)
@@ -409,6 +413,11 @@ func redirectTarget(req *http.Request, httpsPort string) string {
 }
 
 func redirectHost(req *http.Request) string {
+	// The address has another certificate than this name.
+	if host := normalizedRedirectRequestHost(req.Host); host != "" && ownCertificateCovers(host) {
+		return host
+	}
+
 	if addr, ok := req.Context().Value(http.LocalAddrContextKey).(net.Addr); ok && addr != nil {
 		if tcpAddr, ok := addr.(*net.TCPAddr); ok && tcpAddr.IP != nil && !tcpAddr.IP.IsUnspecified() {
 			return tcpAddr.IP.String()
@@ -425,6 +434,12 @@ func redirectHost(req *http.Request) string {
 	}
 
 	return "localhost"
+}
+
+// ownCertificateCovers reports whether host is a name of the owner's own
+// certificate (service/rigel/certificat_propre.go).
+var ownCertificateCovers = func(host string) bool {
+	return rigel.CertificatPropreParDefaut.Pour(host) != nil
 }
 
 var redirectTrustedHosts = func() []string {

@@ -96,6 +96,8 @@ type Certificats struct {
 	Journal                  string // dossier du journal de Rigel
 	// Appelé après chaque nouveau certificat du serveur (empreinte du QR).
 	ApresChangement func()
+	// The owner's own certificate, for its names only (certificat_propre.go).
+	Propre *CertificatPropre
 
 	mu      sync.RWMutex
 	courant *tls.Certificate
@@ -138,7 +140,12 @@ func adressesSysteme() []net.IP {
 }
 
 // Certificat : pour tls.Config.GetCertificate.
-func (c *Certificats) Certificat(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+func (c *Certificats) Certificat(client *tls.ClientHelloInfo) (*tls.Certificate, error) {
+	if c.Propre != nil && client != nil {
+		if propre := c.Propre.Pour(client.ServerName); propre != nil {
+			return propre, nil
+		}
+	}
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	if c.courant == nil {
@@ -156,6 +163,9 @@ func (c *Certificats) Surveiller(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			if c.Propre != nil {
+				c.Propre.Relire()
+			}
 			if _, err := c.Preparer(); err != nil {
 				NoterJournal(c.Journal, "certificat", "error", err.Error())
 			}

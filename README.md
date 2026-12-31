@@ -30,6 +30,7 @@ NanoKVM Go+. The NanoKVM Go (without +) has not been tested.
 - [Install](#install)
 - [Updates](#updates)
 - [Backup and restore](#backup-and-restore)
+- [Your own HTTPS certificate](#your-own-https-certificate)
 - [Go back to the official firmware](#go-back-to-the-official-firmware)
 - [KVM Remote app](#kvm-remote-app)
 - [Build from source](#build-from-source)
@@ -162,6 +163,7 @@ runs there but has not been checked step by step, or on other setups yet.
 | Activity log kept on the KVM for 3 days | beta |
 | Updates on trial with automatic return | beta |
 | Settings and firmware backup; the settings file also holds the KVM's own settings (host name, keyboard layout, shortcuts, Wake-on-LAN list, USB identity), and restoring it asks for the password or the two-factor code | beta |
+| Your own HTTPS certificate for a name of your own (Let's Encrypt or any other authority), from the web page or as files, replaced without a restart | beta |
 | Diagnostic page | beta |
 | Storage check: fingerprint of every system file, daily, read again from the disk before a file is called damaged | beta |
 | Release signing: ready in the build, turned on once a Rigel key is published | not yet active |
@@ -289,6 +291,30 @@ In **Settings, Updates, Settings backup**:
 To put everything back after another firmware replaced Rigel: **Offline
 update** with the downloaded firmware (signature verification off), then
 **Restore a file** with your settings file.
+
+## Your own HTTPS certificate
+
+The web interface is served with the KVM certificate, which is only valid for
+`.local` names and private addresses. To open it without a browser warning
+under a name of your own, such as `kvm.example.com` or the KVM's name in your
+VPN, install a certificate for that name in **Settings, Network, Your own HTTPS
+certificate**: the certificate with its chain and the private key, both in PEM
+format. It asks for your password, or the two-factor code when that is on, and
+works over HTTPS only.
+
+- The KVM uses it only for the names in the certificate. Every other name, the
+  KVM's address and pairing with KVM Remote keep the KVM certificate.
+- To renew it from another computer, replace `/etc/kvm/rigel_own.crt` and
+  `/etc/kvm/rigel_own.key` on the KVM. They are read again every minute, no
+  restart is needed. While only one of them has been replaced, the old
+  certificate stays in use.
+- Other paths under `cert` in `/etc/kvm/server.yaml` work too. Rigel reads
+  these files and never writes to them.
+- Alerts tell you when it is about to expire: 14 days and 3 days before, or
+  later for a certificate that lives only a few weeks.
+- Once a browser has accepted your certificate, it refuses to open the KVM
+  under that name without a valid one. Its address still works.
+- The settings backup does not contain it. A factory reset deletes it.
 
 ## Go back to the official firmware
 

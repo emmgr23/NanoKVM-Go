@@ -12,6 +12,7 @@ import journalMessages from './journal.ts';
 import reportGithubMessages from './report-github.ts';
 import { getCurrentLanguage } from './locale.ts';
 import onboardingMessages from './onboarding.ts';
+import ownCertificateMessages from './own-certificate.ts';
 import portalMessages from './portal.ts';
 import remoteNetworkMessages from './remote-network.ts';
 import screenTimelapseRetentionLocaleMessages from './retention.ts';
@@ -140,7 +141,10 @@ function withJournalMessages(language: string, resource: ResourceLanguage): Reso
         usb: { title: settingsGroupMessages(language).titres.usb },
         fleet: { title: rigelKvmMessages(language).fleetTitle },
         reports: { title: rigelKvmMessages(language).reportsTitle },
-        network: { title: settingsGroupMessages(language).networkTitle },
+        network: {
+          title: settingsGroupMessages(language).networkTitle,
+          certificate: ownCertificateMessages(language)
+        },
         input: { title: settingsGroupMessages(language).inputTitle },
         advanced: { title: settingsGroupMessages(language).advancedTitle },
         appearance: {

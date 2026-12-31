@@ -101,6 +101,9 @@ func rigelRouter(r *gin.Engine) {
 		})
 	})
 
+	// The owner's own certificate, for names Rigel's may not certify.
+	rigel.RoutesCertificatPropre(api, rigel.CertificatPropreParDefaut, confirmerCertificat)
+
 	// Oublier un appareil invalide aussi les jetons en cours (clé des jetons
 	// changée) : le sien ne doit pas rester valable jusqu'à 31 jours. Les
 	// autres appareils associés en reprennent un tout seul avec leur clé ; les
@@ -245,6 +248,7 @@ func rigelRouter(r *gin.Engine) {
 	// des versions de Sipeed (04/12).
 	api.POST("/screen-text", applis.Pont.HandlerTexteEcran) // {x, y, w, h} en fractions
 	rigel.RoutesBoitier(api, confirmerRestauration)         // diagnostic, état, sauvegarde (ex apps)
+	go rigel.CertificatPropreParDefaut.SurveillerEcheance(context.Background(), applis.Pont.Alertes)
 	automates := rigel.NouveauxAutomates(applis.Pont, applis.Pont.Alertes)
 	automates.Routes(api)
 	go automates.Boucle(context.Background())
@@ -423,6 +427,11 @@ const ligneTestClavier = "azqwm AZQWM 0123456789 éèàçù êëî @#&$*%?!.,;:/
 // settings restore needs, as for other security settings.
 func confirmerRestauration(c *gin.Context, challenge string) error {
 	return auth.VerifySensitiveActionChallenge(c, challenge, auth.SensitiveActionRestoreSettings)
+}
+
+// confirmerCertificat: the same for a change of the own certificate.
+func confirmerCertificat(c *gin.Context, challenge string) error {
+	return auth.VerifySensitiveActionChallenge(c, challenge, auth.SensitiveActionOwnCertificate)
 }
 
 // branchePontApplis : image, clavier du MCP de Sipeed (paquet ai) pour les

@@ -80,6 +80,35 @@ export function getCertificate() {
   return http.get('/api/rigel/certificate');
 }
 
+// The owner's own certificate (service/rigel/certificat_propre.go), served for
+// the names it contains. The key never comes back.
+export type OwnCertificate = {
+  active: boolean;
+  from_config: boolean; // files named in server.yaml, read only here
+  cert_file: string;
+  key_file: string;
+  names: string[];
+  issuer: string;
+  sha256: string;
+  not_before: number; // Unix seconds
+  not_after: number;
+  trusted: boolean; // complete chain to a public authority
+  error: string; // why the files on the KVM cannot be used
+  https: boolean; // this page was read over HTTPS
+};
+
+export function getOwnCertificate() {
+  return http.get('/api/rigel/certificate/own');
+}
+
+export function installOwnCertificate(certificate: string, key: string, challenge: string) {
+  return http.post('/api/rigel/certificate/own', { certificate, key, challenge });
+}
+
+export function removeOwnCertificate(challenge: string) {
+  return http.post('/api/rigel/certificate/own/remove', { challenge });
+}
+
 // Ordinateur branché en USB, vu par la sonde du boîtier (service/rigel/hote.go) :
 // name « MacBook Pro », system « macOS » ; vides si rien de sûr.
 export type UsbHost = { ip: string; model: string; name: string; system: string };

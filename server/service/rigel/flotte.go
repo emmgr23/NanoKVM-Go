@@ -159,23 +159,44 @@ func (f *Flotte) Verifier(methode, chemin, quandTexte, signature string, corps [
 	return nil
 }
 
+// racinesPairs: the public authorities, nil for the system's.
+var racinesPairs *x509.CertPool
+
+// certifiePour: the certificate comes from a public authority and is valid for
+// the name the peer was added with. An address has no such proof.
+func certifiePour(etat tls.ConnectionState) bool {
+	if etat.ServerName == "" {
+		return false
+	}
+	intermediaires := x509.NewCertPool()
+	for _, c := range etat.PeerCertificates[1:] {
+		intermediaires.AddCert(c)
+	}
+	_, err := etat.PeerCertificates[0].Verify(x509.VerifyOptions{
+		DNSName: etat.ServerName, Roots: racinesPairs, Intermediates: intermediaires,
+	})
+	return err == nil
+}
+
 // clientEpingle : HTTPS sans autorité (certificat du boîtier auto-signé),
-// mais le certificat doit avoir l'empreinte notée au premier contact.
+// mais le certificat doit avoir l'empreinte notée au premier contact. A peer
+// added by a name of its own renews its certificate every few weeks
+// (certificat_propre.go): a public authority's word for that name counts too.
 func clientEpingle(empreinte string) *http.Client {
 	return &http.Client{
 		Timeout: DelaiPair,
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{
 				InsecureSkipVerify: true,
-				VerifyPeerCertificate: func(bruts [][]byte, _ [][]*x509.Certificate) error {
+				VerifyConnection: func(etat tls.ConnectionState) error {
 					if empreinte == "" {
 						return nil // premier contact : l'empreinte est relevée par la réponse
 					}
-					if len(bruts) == 0 {
+					if len(etat.PeerCertificates) == 0 {
 						return errors.New("no certificate")
 					}
-					s := sha256.Sum256(bruts[0])
-					if hex.EncodeToString(s[:]) != empreinte {
+					s := sha256.Sum256(etat.PeerCertificates[0].Raw)
+					if hex.EncodeToString(s[:]) != empreinte && !certifiePour(etat) {
 						return errors.New("peer certificate changed")
 					}
 					return nil
