@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Input, Segmented, Select, Slider } from 'antd';
+import { Input, Segmented, Select, Slider, Switch } from 'antd';
 import { KeyRoundIcon, RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -205,6 +205,19 @@ export const KvmScreen = () => {
             )}
           </div>
         </div>
+        <SettingRow
+          label={label(k('publicMode'))}
+          description={k('publicModeHint')}
+          desktopControlWidth={60}
+          control={
+            <Switch
+              aria-label={k('publicMode')}
+              checked={pinSet && settings.public_mode}
+              disabled={!pinSet}
+              onChange={(v) => save({ public_mode: v })}
+            />
+          }
+        />
       </Section>
 
       <Section>

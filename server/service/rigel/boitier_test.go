@@ -73,12 +73,12 @@ func TestSauvegardeAllerRetour(t *testing.T) {
 	// Version 4 (25/12) : le réseau USB.
 	os.WriteFile(f("usb.ncm"), nil, 0o644)
 	_ = (&Barre{}).Ecrire(ReglageBarre{Epingles: []string{"keyboard", "image"}})
-	os.WriteFile(FichierReglagesEcran, []byte("langue=fr\ntheme=2\npin=secret\n"), 0o600)
+	os.WriteFile(FichierReglagesEcran, []byte("langue=fr\ntheme=2\npublique=1\npin=secret\n"), 0o600)
 	os.WriteFile(FichierConfigMac, []byte(`{"user":"emm","host_key":"SHA256:abc"}`), 0o600)
 	os.WriteFile(FichierConfiance, []byte("approuve\n"), 0o600)
 	_ = ecrireListe(FichierMacros, []Macro{{ID: "m", Nom: "M", Texte: "x"}})
 	s := Exporter()
-	if s.Ecran["pin"] != "" || s.Ecran["theme"] != "2" || s.UserMac != "emm" || len(s.Macros) != 1 || s.Confiance != "approuve" {
+	if s.Ecran["pin"] != "" || s.Ecran["theme"] != "2" || s.Ecran["publique"] != "1" || s.UserMac != "emm" || len(s.Macros) != 1 || s.Confiance != "approuve" {
 		t.Fatalf("%+v", s)
 	}
 	if s.Version != 5 || s.Lecteurs != 2 || len(s.Barre) != 2 || !s.ReseauUSB {

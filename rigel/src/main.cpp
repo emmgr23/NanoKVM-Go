@@ -432,6 +432,36 @@ lv_obj_t *page_accueil_vue(int mode)
 }
 lv_obj_t *page_accueil_horloge() { return page_accueil_vue(1); }
 lv_obj_t *page_accueil_tableau() { return page_accueil_vue(2); }
+// Public mode: the same home screens while locked, then unlocked with the
+// lock button. "Full" shows the dashboard while locked.
+lv_obj_t *page_verrou(Verrou v, lv_obj_t *(*f)())
+{
+	verrou_choisir(v);
+	lv_obj_t *s = f();
+	verrou_choisir(Verrou::SANS);
+	return s;
+}
+lv_obj_t *page_public() { return page_verrou(Verrou::FERME, [] { return page_accueil_vue(0); }); }
+lv_obj_t *page_public_horloge() { return page_verrou(Verrou::FERME, page_accueil_horloge); }
+lv_obj_t *page_public_seul() { return page_verrou(Verrou::FERME, page_accueil); }
+lv_obj_t *page_public_maj()
+{
+	maj_disponible("0.3.1");
+	maj_annoncee();
+	lv_obj_t *s = page_public();
+	maj_disponible("");
+	return s;
+}
+lv_obj_t *page_prive() { return page_verrou(Verrou::OUVERT, [] { return page_accueil_vue(0); }); }
+lv_obj_t *page_prive_horloge() { return page_verrou(Verrou::OUVERT, page_accueil_horloge); }
+lv_obj_t *page_prive_tableau_maj()
+{
+	maj_disponible("0.3.1");
+	maj_annoncee();
+	lv_obj_t *s = page_verrou(Verrou::OUVERT, page_accueil_tableau);
+	maj_disponible("");
+	return s;
+}
 // Pages d'état : un ordinateur en 1920 x 1080 relié en USB, réseau USB et
 // image montée, SSH actif, Tailscale connecté (adresse et nom du Go+ d'Emm,
 // journal de l'app du 01/12).
@@ -458,6 +488,7 @@ lv_obj_t *page_agent_accord()
 	accord_choisir(Accord {});
 	return s;
 }
+lv_obj_t *page_public_accord() { return page_verrou(Verrou::FERME, page_agent_accord); }
 lv_obj_t *page_ordinateur_demo() { return page_etat(page_ordinateur); }
 lv_obj_t *page_usb_demo() { return page_etat(page_usb); }
 lv_obj_t *page_ssh_demo() { return page_etat(page_ssh); }
@@ -569,6 +600,7 @@ lv_obj_t *page_accueil_alerte_app()
 	annonce_alerte("", "");
 	return s;
 }
+lv_obj_t *page_public_alerte() { return page_verrou(Verrou::FERME, page_accueil_alerte); }
 // Code du boîtier : deux chiffres tapés, puis un code faux, puis l'attente.
 lv_obj_t *page_pin_saisie()
 {
@@ -736,6 +768,14 @@ int g_enregistrements = 0;
 int g_bascules = 0;
 std::string g_pin_test;
 std::string pin_lire_test() { return g_pin_test; }
+// Answers to approvals: the last id, and how many were allowed and denied.
+std::string g_accord_id;
+int g_accords_oui = 0, g_accords_non = 0;
+void accord_repondre_test(const std::string &id, bool oui)
+{
+	g_accord_id = id;
+	++(oui ? g_accords_oui : g_accords_non);
+}
 int g_lancements = 0;
 // Appairage de test : codes numérotés, expiration réglable.
 int g_appair_ouverts = 0, g_appair_fermes = 0;
@@ -844,6 +884,25 @@ bool centre_texte(lv_obj_t *o, const char *t, int32_t &x, int32_t &y)
 	return false;
 }
 
+// Whether any label of the active screen contains one of these texts.
+bool texte_montre(lv_obj_t *o, const std::vector<std::string> &textes)
+{
+	if (lv_obj_check_type(o, &lv_label_class))
+		for (const std::string &t : textes)
+			if (std::strstr(lv_label_get_text(o), t.c_str()))
+				return true;
+	for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i)
+		if (texte_montre(lv_obj_get_child(o, i), textes))
+			return true;
+	return false;
+}
+// A page that was just asked for is active one refresh later.
+bool montre(const std::vector<std::string> &textes)
+{
+	attendre(100);
+	return texte_montre(lv_screen_active(), textes);
+}
+
 // Zone qui défile de la page active (premier enfant défilable de l'écran).
 int32_t defilement_page()
 {
@@ -884,6 +943,163 @@ lv_obj_t *liste_langues()
 	return r;
 }
 
+// Public mode. Starts with the code 1234 set and entered.
+void test_mode_public()
+{
+	const Donnees avant = donnees_actuelles();
+	const Reglages reglages_avant = reglages();
+	const Donnees connu = { "macOS 27", "MacBook Pro", "192.168.1.42", "", "Maison-5G", "", false };
+	appareils_choisir({ { "a1", "iPhone de Test", "iphone", 0, 0, true } }, 0);
+	distance_choisir(Distance { "Running", "100.87.54.46", "kvm-8fbf" });
+	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
+	const std::vector<std::string> prives = { "macOS", "MacBook", "192.168.", "Maison", "iPhone", "100.87.", "kvm-8fbf", "1920" };
+	const int32_t w = theme::W - 2 * theme::MARGE, wk = (w - 12) / 3, yk = theme::H - 8 - 146;
+	auto saisir = [&](std::initializer_list<int> code) {
+		for (int c : code) {
+			const int i = c == 0 ? 10 : c - 1;
+			toucher(theme::MARGE + (i % 3) * (wk + 6) + wk / 2, yk + (i / 3) * 38 + 16);
+		}
+	};
+	auto regler = [](int accueil, int veille, bool publique) {
+		Reglages r = reglages();
+		r.economiseur = accueil;
+		r.veille = veille;
+		r.publique = publique;
+		app_reglages_externes(langue_actuelle(), r);
+	};
+	auto passer = [](uint32_t ms) {
+		lv_tick_inc(ms);
+		app_tic();
+		attendre(100);
+	};
+	// The lock on the home screen: 182 = 284 - 116 + 14, y 19 = 5 + 14.
+	const int32_t xv = theme::W - 116 + 14, yv = 19;
+	auto verrou = [&] { toucher(xv, yv); };
+
+	// Switched off: standby locks the settings, the home screen stays as it is.
+	regler(0, 0, false);
+	glisser(60, 120, 220, 120);
+	app_donnees(connu);
+	passer(61000);
+	toucher(135, 150);
+	verifier(app_ecran() == Ecran::ACCUEIL && montre({ "MacBook" }) && montre({ "192.168.1.42" }),
+		 "public mode off: the locked home screen shows name and address");
+	verrou();
+	verifier(app_ecran() == Ecran::ACCUEIL, "public mode off: no lock button");
+
+	// Switched on: every home screen without a name or an address.
+	for (int m = 0; m < 4; ++m) {
+		regler(m, 2, true);
+		attendre(200);
+		verifier(app_ecran() == Ecran::ACCUEIL && !montre(prives) && montre({ tr(T::ORDINATEUR) }),
+			 "locked: a computer is connected, no name, no address");
+	}
+	regler(0, 2, true);
+	verifier(montre({ tr(T::TEMPERATURE) }), "locked, full home screen: the dashboard instead");
+	hdmi_choisir(Hdmi {});
+	app_donnees(Donnees { "", "", "192.168.1.42", "", "Maison-5G", "", false });
+	attendre(1100);
+	app_donnees(Donnees { "", "", "192.168.1.42", "", "Maison-5G", "", false });
+	verifier(montre({ tr(T::AUCUNE_MACHINE) }) && !montre(prives), "locked: no computer");
+	hdmi_choisir(Hdmi { true, 1920, 1080, 60 });
+	app_donnees(connu);
+
+	app_alerte("app", "Backup of Maison failed");
+	verifier(montre({ tr(T::AL_APP) }) && !montre(prives), "locked: an alert without its detail");
+	annonce_alerte("", "");
+	annonce_associe("iPhone de Test");
+	regler(0, 1, true); // any change redraws the page
+	verifier(!montre(prives), "locked: no card for a paired device");
+	annonce_associe("");
+	regler(0, 2, true);
+	app_ia("type_text: Maison", static_cast<long long>(std::time(nullptr)));
+	verifier(montre({ tr(T::IA_AGIT) }) && !montre(prives) && !montre({ "type_text" }), "locked: the AI is active, not what it does");
+	app_ia("", 0);
+
+	// The lock button: the code, everything is shown, locked again.
+	verrou();
+	verifier(app_ecran() == Ecran::PIN, "locked: the lock asks for the code");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::ACCUEIL && !montre(prives), "back without a code: still locked");
+	verrou();
+	saisir({ 1, 2, 3, 4 });
+	verifier(app_ecran() == Ecran::ACCUEIL && montre({ "MacBook" }) && montre({ "192.168.1.42" }), "right code: the full home screen");
+	verrou();
+	verifier(app_ecran() == Ecran::ACCUEIL && !montre(prives), "unlocked: the lock button locks");
+	glisser(220, 120, 60, 120);
+	verifier(app_ecran() == Ecran::PIN, "locked: the settings ask for the code");
+	saisir({ 1, 2, 3, 4 });
+	verifier(app_ecran() == Ecran::REGLAGES, "right code: the settings");
+
+	// Standby "never": locked after five minutes, from any page.
+	passer(4u * 60u * 1000u);
+	verifier(app_ecran() == Ecran::REGLAGES, "standby never, 4 min: still unlocked");
+	passer(61000);
+	verifier(app_ecran() == Ecran::ACCUEIL && !montre(prives), "standby never, 5 min without a touch: locked");
+	regler(0, 2, false);
+	verrou();
+	glisser(220, 120, 60, 120);
+	saisir({ 1, 2, 3, 4 });
+	passer(6u * 60u * 1000u);
+	verifier(app_ecran() == Ecran::REGLAGES, "public mode off, standby never: stays unlocked as before");
+	regler(0, 2, true);
+	glisser(60, 120, 220, 120);
+	verrou();
+
+	// Approvals while locked.
+	const long long bientot = static_cast<long long>(std::time(nullptr)) + 3600;
+	const Accord demande { "a1b2c3d4", "Keychain", "Give the password of Maison to the AI?", bientot, true };
+	const std::vector<std::string> question = { "Keychain", "password" };
+	const int32_t y_boutons = 200, x_gauche = 70, x_droite = theme::W - 70;
+	app_accord(demande);
+	verifier(app_ecran() == Ecran::AGENT && montre({ tr(T::DEMANDE_ATTEND) }) && !montre(question) && !montre({ tr(T::AUTORISER) }),
+		 "locked: a request waits, without its text and without Allow");
+	toucher(x_gauche, y_boutons);
+	verifier(g_accords_non == 1 && g_accord_id == "a1b2c3d4" && app_ecran() == Ecran::ACCUEIL, "locked: Deny works without the code");
+	// Public mode switched on while the full request is shown: its Allow no
+	// longer counts, the page is redrawn locked.
+	regler(0, 2, false);
+	app_accord(demande);
+	verifier(montre(question) && montre({ tr(T::AUTORISER) }), "public mode off: the request in full without a code, as before");
+	Reglages allume = reglages();
+	allume.publique = true;
+	reglages_choisir(allume);
+	toucher(x_droite, y_boutons);
+	verifier(g_accords_oui == 0 && accord().actif && app_ecran() == Ecran::AGENT && !montre(question), "locked meanwhile: Allow is refused");
+	toucher(x_droite, y_boutons);
+	verifier(app_ecran() == Ecran::PIN && g_accords_oui == 0, "locked: Show asks for the code");
+	toucher(30, 18);
+	verifier(app_ecran() == Ecran::AGENT && !montre(question), "back without a code: the request still waits");
+	toucher(x_droite, y_boutons);
+	saisir({ 1, 2, 3, 4 });
+	verifier(app_ecran() == Ecran::AGENT && montre(question) && g_accords_oui == 0, "right code: the question in full");
+	toucher(x_droite, y_boutons);
+	verifier(g_accords_oui == 1 && !accord().actif, "unlocked: Allow");
+	verrou();
+	Accord courte = demande;
+	courte.expire = static_cast<long long>(std::time(nullptr)) + 3600;
+	app_accord(courte);
+	toucher(x_droite, y_boutons);
+	courte.expire = 1; // expires while the code is typed
+	accord_choisir(courte);
+	app_tic();
+	saisir({ 1, 2, 3, 4 });
+	verifier(g_accords_non == 2 && app_ecran() == Ecran::ACCUEIL, "expired during the code: denied, then home");
+	verrou();
+
+	// Without a code there is nothing to lock.
+	g_pin_test.clear();
+	regler(1, 2, true);
+	verifier(montre({ "192.168.1.42" }), "code removed: public mode has no effect");
+	g_pin_test = "1234";
+
+	appareils_choisir({}, 0);
+	distance_choisir({});
+	hdmi_choisir(Hdmi {});
+	app_reglages_externes(langue_actuelle(), reglages_avant);
+	app_donnees(avant);
+}
+
 void test_navigation(const std::string &dossier)
 {
 	g_dossier_nav = dossier + "/navigation";
@@ -915,6 +1131,7 @@ void test_navigation(const std::string &dossier)
 	h.appairage_ouvrir = appairage_ouvrir_test;
 	h.appairage_fermer = appairage_fermer_test;
 	h.pin_lire = pin_lire_test;
+	h.accord_repondre = accord_repondre_test;
 	h.animations = false;
 	app_demarrer(h);
 	// Écran Orion puis Rigel (2 500 ms, 19/12) avant l'accueil.
@@ -1386,6 +1603,7 @@ void test_navigation(const std::string &dossier)
 			touche(c);
 		verifier(app_ecran() == Ecran::REGLAGES, "bon code : Réglages s'ouvre");
 	}
+	test_mode_public();
 	g_pin_test.clear();
 	lv_indev_delete(in);
 }
@@ -1469,6 +1687,15 @@ int main(int argc, char **argv)
 			rendre(page_accueil_alerte_revenu, d, "1_accueil_alerte_revenu");
 			rendre(page_accueil_alerte_app, d, "1_accueil_alerte_app");
 			rendre(page_accueil_ia, d, "1_accueil_ia");
+			rendre(page_public, d, "27_public");
+			rendre(page_public_seul, d, "27_public_seul");
+			rendre(page_public_horloge, d, "27_public_horloge");
+			rendre(page_public_maj, d, "27_public_maj");
+			rendre(page_public_alerte, d, "27_public_alerte");
+			rendre(page_public_accord, d, "27_public_accord");
+			rendre(page_prive, d, "28_prive");
+			rendre(page_prive_horloge, d, "28_prive_horloge");
+			rendre(page_prive_tableau_maj, d, "28_prive_tableau_maj");
 			rendre(page_pin_saisie, d, "24_pin");
 			rendre(page_pin_faux, d, "24_pin_faux");
 			rendre(page_pin_attente, d, "24_pin_attente");

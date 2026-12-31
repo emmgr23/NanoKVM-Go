@@ -344,7 +344,7 @@ func rigelRouter(r *gin.Engine) {
 			"features": []string{"journal", "devices", "certificate", "host", "apps", "app_services",
 				"app_tools", "app_web", "mac_link", "keyboard_layout", "trust", "screen_approval",
 				"alerts", "away_mode", "captures", "mcp_mac_run", "mcp_act_and_wait",
-				"screen_settings", "screen_pin", "scheduled_tasks", "wake",
+				"screen_settings", "screen_pin", "screen_public_mode", "scheduled_tasks", "wake",
 				"mac_clipboard", "mac_ui", "mac_files", "screen_ai_page", "screen_memory_page",
 				"screen_text", "macros", "scenarios", "watchers", "upstream", "mcp_read_screen_text",
 				"diagnostic", "status", "backup", "bluetooth", "extra_drives", "update_trial", "test_reports",

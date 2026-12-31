@@ -27,6 +27,8 @@ export type RigelKvmMessages = Record<
   | 'pinRemove'
   | 'pinOn'
   | 'pinOff'
+  | 'publicMode'
+  | 'publicModeHint'
   | 'sipeed'
   | 'sipeedHint'
   | 'away'
@@ -301,6 +303,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Remove code',
     pinOn: 'Code on',
     pinOff: 'No code',
+    publicMode: 'Public mode',
+    publicModeHint:
+      'While locked, the KVM screen shows no names or addresses, and requests from the AI or an app need the code. It also locks after 5 minutes without a touch. Needs a screen code.',
     sipeed: "Switch to Sipeed's interface",
     sipeedHint: 'Until the KVM restarts.',
     away: 'Away mode',
@@ -599,6 +604,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Retirer le code',
     pinOn: 'Code actif',
     pinOff: 'Pas de code',
+    publicMode: 'Mode public',
+    publicModeHint:
+      "Verrouillé, l'écran du KVM ne montre ni noms ni adresses, et les demandes de l'IA ou d'une application exigent le code. Il se verrouille aussi après 5 minutes sans toucher. Nécessite un code de l'écran.",
     sipeed: "Passer à l'interface de Sipeed",
     sipeedHint: "Jusqu'au prochain redémarrage du KVM.",
     away: 'Mode Absence',
@@ -902,6 +910,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Quitar código',
     pinOn: 'Código activo',
     pinOff: 'Sin código',
+    publicMode: 'Modo público',
+    publicModeHint:
+      'Bloqueada, la pantalla del KVM no muestra nombres ni direcciones, y las solicitudes de la IA o de una app piden el código. También se bloquea tras 5 minutos sin tocarla. Requiere un código de la pantalla.',
     sipeed: 'Cambiar a la interfaz de Sipeed',
     sipeedHint: 'Hasta que el KVM se reinicie.',
     away: 'Modo ausencia',
@@ -1205,6 +1216,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Code entfernen',
     pinOn: 'Code aktiv',
     pinOff: 'Kein Code',
+    publicMode: 'Öffentlicher Modus',
+    publicModeHint:
+      'Gesperrt zeigt der KVM-Bildschirm keine Namen und Adressen, und Anfragen der KI oder einer App brauchen den Code. Er sperrt sich auch nach 5 Minuten ohne Berührung. Dafür muss ein Bildschirmcode gesetzt sein.',
     sipeed: 'Zur Oberfläche von Sipeed wechseln',
     sipeedHint: 'Bis zum nächsten Neustart des KVM.',
     away: 'Abwesenheitsmodus',
@@ -1508,6 +1522,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Rimuovi codice',
     pinOn: 'Codice attivo',
     pinOff: 'Nessun codice',
+    publicMode: 'Modalità pubblica',
+    publicModeHint:
+      "Da bloccato, lo schermo del KVM non mostra nomi né indirizzi, e le richieste dell'IA o di un'app richiedono il codice. Si blocca anche dopo 5 minuti senza tocchi. Richiede un codice dello schermo.",
     sipeed: "Passa all'interfaccia di Sipeed",
     sipeedHint: 'Fino al prossimo riavvio del KVM.',
     away: 'Modalità assenza',
@@ -1813,6 +1830,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Remover código',
     pinOn: 'Código ativo',
     pinOff: 'Sem código',
+    publicMode: 'Modo público',
+    publicModeHint:
+      'Bloqueado, o ecrã do KVM não mostra nomes nem endereços, e os pedidos da IA ou de uma app exigem o código. Também se bloqueia após 5 minutos sem toque. Requer um código do ecrã.',
     sipeed: 'Mudar para a interface da Sipeed',
     sipeedHint: 'Até o KVM reiniciar.',
     away: 'Modo ausência',
@@ -2114,6 +2134,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Code verwijderen',
     pinOn: 'Code aan',
     pinOff: 'Geen code',
+    publicMode: 'Openbare modus',
+    publicModeHint:
+      'Vergrendeld toont het KVM-scherm geen namen of adressen, en verzoeken van de AI of een app vragen om de code. Het vergrendelt ook na 5 minuten zonder aanraking. Hiervoor is een schermcode nodig.',
     sipeed: 'Naar de interface van Sipeed',
     sipeedHint: 'Tot de KVM opnieuw start.',
     away: 'Afwezigheidsmodus',
@@ -2416,6 +2439,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Usuń kod',
     pinOn: 'Kod włączony',
     pinOff: 'Brak kodu',
+    publicMode: 'Tryb publiczny',
+    publicModeHint:
+      'Zablokowany ekran KVM nie pokazuje nazw ani adresów, a prośby AI lub aplikacji wymagają kodu. Blokuje się też po 5 minutach bez dotyku. Wymaga kodu ekranu.',
     sipeed: 'Przełącz na interfejs Sipeed',
     sipeedHint: 'Do ponownego uruchomienia KVM.',
     away: 'Tryb nieobecności',
@@ -2715,6 +2741,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Odebrat kód',
     pinOn: 'Kód zapnut',
     pinOff: 'Bez kódu',
+    publicMode: 'Veřejný režim',
+    publicModeHint:
+      'Zamčená obrazovka KVM nezobrazuje názvy ani adresy a žádosti AI nebo aplikace vyžadují kód. Zamkne se také po 5 minutách bez dotyku. Vyžaduje kód obrazovky.',
     sipeed: 'Přepnout na rozhraní Sipeed',
     sipeedHint: 'Do příštího restartu KVM.',
     away: 'Režim nepřítomnosti',
@@ -3011,6 +3040,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Fjern kode',
     pinOn: 'Kode slået til',
     pinOff: 'Ingen kode',
+    publicMode: 'Offentlig tilstand',
+    publicModeHint:
+      "Når KVM-skærmen er låst, viser den ingen navne eller adresser, og anmodninger fra AI'en eller en app kræver koden. Den låser også efter 5 minutter uden berøring. Kræver en skærmkode.",
     sipeed: 'Skift til Sipeeds brugerflade',
     sipeedHint: "Indtil KVM'en genstarter.",
     away: 'Fraværstilstand',
@@ -3312,6 +3344,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Kód törlése',
     pinOn: 'Kód bekapcsolva',
     pinOff: 'Nincs kód',
+    publicMode: 'Nyilvános mód',
+    publicModeHint:
+      'Zárolva a KVM képernyője nem mutat neveket és címeket, az MI vagy egy alkalmazás kéréseihez pedig kell a kód. 5 perc érintés nélkül is zárol. Képernyőkód szükséges hozzá.',
     sipeed: 'Váltás a Sipeed felületére',
     sipeedHint: 'A KVM következő újraindításáig.',
     away: 'Távollét mód',
@@ -3611,6 +3646,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Hapus kode',
     pinOn: 'Kode aktif',
     pinOff: 'Tanpa kode',
+    publicMode: 'Mode publik',
+    publicModeHint:
+      'Saat terkunci, layar KVM tidak menampilkan nama atau alamat, dan permintaan dari AI atau aplikasi memerlukan kode. Layar juga terkunci setelah 5 menit tanpa sentuhan. Memerlukan kode layar.',
     sipeed: 'Beralih ke antarmuka Sipeed',
     sipeedHint: 'Sampai KVM dimulai ulang.',
     away: 'Mode tidak di tempat',
@@ -3909,6 +3947,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: '코드 삭제',
     pinOn: '코드 켜짐',
     pinOff: '코드 없음',
+    publicMode: '공개 모드',
+    publicModeHint:
+      '잠긴 동안 KVM 화면에는 이름과 주소가 표시되지 않으며, AI나 앱의 요청에는 코드가 필요합니다. 5분 동안 터치가 없어도 잠깁니다. 화면 코드가 필요합니다.',
     sipeed: 'Sipeed 인터페이스로 전환',
     sipeedHint: 'KVM을 다시 시작할 때까지.',
     away: '부재 모드',
@@ -4199,6 +4240,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Fjern kode',
     pinOn: 'Kode på',
     pinOff: 'Ingen kode',
+    publicMode: 'Offentlig modus',
+    publicModeHint:
+      'Når KVM-skjermen er låst, viser den ingen navn eller adresser, og forespørsler fra AI-en eller en app krever koden. Den låses også etter 5 minutter uten berøring. Krever en skjermkode.',
     sipeed: 'Bytt til Sipeeds grensesnitt',
     sipeedHint: 'Til KVM-en starter på nytt.',
     away: 'Fraværsmodus',
@@ -4499,6 +4543,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'ลบรหัส',
     pinOn: 'เปิดรหัสแล้ว',
     pinOff: 'ไม่มีรหัส',
+    publicMode: 'โหมดสาธารณะ',
+    publicModeHint:
+      'เมื่อล็อกอยู่ หน้าจอ KVM จะไม่แสดงชื่อหรือที่อยู่ และคำขอจาก AI หรือแอปต้องใช้รหัส หน้าจอจะล็อกเองเมื่อไม่มีการแตะ 5 นาที ต้องตั้งรหัสหน้าจอก่อน',
     sipeed: 'สลับไปใช้อินเทอร์เฟซของ Sipeed',
     sipeedHint: 'จนกว่า KVM จะเริ่มใหม่',
     away: 'โหมดไม่อยู่',
@@ -4789,6 +4836,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Xóa mã',
     pinOn: 'Đã bật mã',
     pinOff: 'Không có mã',
+    publicMode: 'Chế độ công khai',
+    publicModeHint:
+      'Khi khóa, màn hình KVM không hiển thị tên hay địa chỉ, và các yêu cầu từ AI hoặc ứng dụng cần có mã. Màn hình cũng tự khóa sau 5 phút không chạm. Cần đặt mã màn hình.',
     sipeed: 'Chuyển sang giao diện Sipeed',
     sipeedHint: 'Cho đến khi KVM khởi động lại.',
     away: 'Chế độ vắng mặt',
@@ -5084,6 +5134,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: '移除密码',
     pinOn: '已启用密码',
     pinOff: '无密码',
+    publicMode: '公开模式',
+    publicModeHint:
+      '锁定时，KVM 屏幕不显示名称和地址，AI 或应用的请求需要输入密码。5 分钟无触摸也会自动锁定。需要先设置屏幕密码。',
     sipeed: '切换到 Sipeed 界面',
     sipeedHint: '直到 KVM 重启。',
     away: '离开模式',
@@ -5366,6 +5419,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: '移除密碼',
     pinOn: '已啟用密碼',
     pinOff: '無密碼',
+    publicMode: '公開模式',
+    publicModeHint:
+      '鎖定時，KVM 螢幕不顯示名稱和位址，AI 或應用程式的請求需要輸入密碼。5 分鐘無觸控也會自動鎖定。需要先設定螢幕密碼。',
     sipeed: '切換到 Sipeed 介面',
     sipeedHint: '直到 KVM 重新啟動。',
     away: '離開模式',
@@ -5650,6 +5706,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Удалить код',
     pinOn: 'Код включён',
     pinOff: 'Без кода',
+    publicMode: 'Публичный режим',
+    publicModeHint:
+      'Заблокированный экран KVM не показывает имён и адресов, а запросы ИИ или приложения требуют код. Экран также блокируется через 5 минут без касаний. Нужен код экрана.',
     sipeed: 'Перейти на интерфейс Sipeed',
     sipeedHint: 'До перезапуска KVM.',
     away: 'Режим отсутствия',
@@ -5950,6 +6009,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'Видалити код',
     pinOn: 'Код увімкнено',
     pinOff: 'Без коду',
+    publicMode: 'Публічний режим',
+    publicModeHint:
+      'Заблокований екран KVM не показує імен та адрес, а запити ШІ або застосунку потребують коду. Екран також блокується через 5 хвилин без дотику. Потрібен код екрана.',
     sipeed: 'Перейти на інтерфейс Sipeed',
     sipeedHint: 'До перезапуску KVM.',
     away: 'Режим відсутності',
@@ -6249,6 +6311,9 @@ const locales: Record<string, RigelKvmMessages> = {
     pinRemove: 'コードを削除',
     pinOn: 'コード有効',
     pinOff: 'コードなし',
+    publicMode: '公開モード',
+    publicModeHint:
+      'ロック中、KVM の画面は名前やアドレスを表示せず、AI やアプリからの要求にはコードが必要です。5 分間操作がないときもロックします。画面コードの設定が必要です。',
     sipeed: 'Sipeed のインターフェイスに切り替え',
     sipeedHint: 'KVM が再起動するまで。',
     away: '不在モード',

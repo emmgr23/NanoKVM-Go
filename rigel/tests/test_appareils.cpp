@@ -217,6 +217,16 @@ int main()
 		ecrire(reg, "langue=fr\ntheme=0\n");
 		materiel::reglages_lire(reg.c_str(), lg, r2);
 		verifier(r2.theme == 0, "theme=0 dans le fichier : sombre gardé");
+
+		// Public mode: off without a line, and kept when the screen saves.
+		verifier(!r.publique && !r2.publique, "public mode: off by default");
+		Reglages r3, r4;
+		ecrire(reg, "langue=fr\npublique=1\n");
+		materiel::reglages_lire(reg.c_str(), lg, r3);
+		verifier(r3.publique, "publique=1 in the file: on");
+		verifier(materiel::reglages_ecrire(reg.c_str(), lg, r3), "settings written");
+		materiel::reglages_lire(reg.c_str(), lg, r4);
+		verifier(r4.publique, "public mode kept after the screen saved its settings");
 	}
 
 	if (std::system(("rm -rf " + dossier).c_str()) != 0)

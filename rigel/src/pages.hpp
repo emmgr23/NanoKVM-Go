@@ -232,6 +232,8 @@ struct Reglages {
 	// Cyberpunk par défaut (2), demande d'Emm le 02/12, comme l'interface web.
 	int theme = 2;
 	int economiseur = 0;
+	// Public mode, set on the web page. Has no effect without a screen code.
+	bool publique = false;
 };
 void reglages_choisir(const Reglages &r);
 // État du boîtier pour l'accueil « Tableau de bord » ; -1 : illisible.
@@ -246,6 +248,12 @@ void systeme_choisir(const Systeme &s);
 // Disposition de l'accueil montrée maintenant (0 complet, 1 horloge, 2 tableau
 // de bord) : le réglage, ou en Auto une toutes les 10 s après 30 s sans toucher.
 int accueil_vue();
+// Public mode. SANS: switched off, or no code set: the pages are as they are
+// without it. FERME: the code was not entered: the home screen and an approval
+// show no name, address or text. OUVERT: the code was entered: everything is
+// shown, and the home screen has a lock button.
+enum class Verrou { SANS, FERME, OUVERT };
+void verrou_choisir(Verrou v);
 // Veille : l'accueil reste affiché, éclairage baissé ; un toucher réveille.
 void veille_active(bool v);
 // État de la page Réinitialiser : confirmation, script lancé, ou échec.
@@ -336,6 +344,8 @@ enum class Action : int {
 	OUVRIR_WIFI_AP,   // réglage du Wi-Fi depuis un téléphone (19/12)
 	WIFI_AP_ETAPE,    // arg = étape affichée (0 : rejoindre, 1 : choisir)
 	PIN_EFFACER,      // efface le dernier chiffre
+	DEVERROUILLER,    // public mode: asks for the code, then shows this page in full
+	VERROUILLER,      // public mode: locks now
 	OUVRIR_WIFI_RESEAUX, // liste des réseaux trouvés (23/12)
 	WIFI_RESCANNER,   // relance la recherche
 	CHOISIR_RESEAU,   // arg = rang dans la liste

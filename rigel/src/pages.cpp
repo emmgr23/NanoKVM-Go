@@ -138,14 +138,21 @@ constexpr int DUREE_VUE_S = 10;
 constexpr uint32_t CALME_AUTO_MS = 30000;
 bool g_veille = false;
 void veille_active(bool v) { g_veille = v; }
+Verrou g_verrou = Verrou::SANS;
+void verrou_choisir(Verrou v) { g_verrou = v; }
+bool publique() { return g_verrou == Verrou::FERME; }
 int accueil_vue()
 {
+	// The full home screen is all names and addresses: while locked, the
+	// dashboard takes its place.
+	const int complet = publique() ? 2 : 0;
 	const int m = g_r.economiseur;
 	if (m >= 0 && m < 3)
-		return m;
+		return m ? m : complet;
 	if (lv_display_get_inactive_time(nullptr) < CALME_AUTO_MS)
-		return 0;
-	return static_cast<int>((std::time(nullptr) / DUREE_VUE_S) % 3);
+		return complet;
+	const int v = static_cast<int>((std::time(nullptr) / DUREE_VUE_S) % 3);
+	return v ? v : complet;
 }
 Hdmi g_hdmi;
 void hdmi_choisir(const Hdmi &h) { g_hdmi = h; }
@@ -534,9 +541,29 @@ lv_obj_t *ecran_vide()
 	return s;
 }
 
+// Rond de 28 px en haut de l'écran, dans une zone de 40 px de large (le rond
+// plus 6 px de chaque côté) et H_HAUT de haut. The icon is 14 or 16 px.
+constexpr int32_t ROND = 28, PAS_ROND = 40;
+void rond_haut(lv_obj_t *s, int32_t x, const lv_image_dsc_t *ic, lv_color_t bg, lv_color_t fg, Action a)
+{
+	lv_obj_t *r = boite(s, x, 2 + Y_ETAT, ROND, ROND, bg, LV_RADIUS_CIRCLE);
+	lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
+	icone(r, ic, fg, 7, 7);
+	zone_haute(s, x - 6, PAS_ROND, H_HAUT, a, r);
+}
+// The lock of public mode: in the accent color it asks for the code, in the
+// color of the menu button it locks.
+void rond_verrou(lv_obj_t *s, int32_t x)
+{
+	if (publique())
+		rond_haut(s, x, &ic_lock_s, accent(), sur_accent(), Action::DEVERROUILLER);
+	else
+		rond_haut(s, x, &ic_lock_s, surface2(), texte(), Action::VERROUILLER);
+}
+
 // Barre d'état : heure à gauche, état des liens à droite (Wi-Fi, câble vers
 // la cible, appareil connecté). 14 px d'icône, 8 px d'écart.
-void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
+void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false, bool bouton_verrou = false)
 {
 	texte_(s, heure_texte(), F_600_13(), texte(), MARGE_ETAT, 8 + Y_ETAT);
 	icone(s, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), W - MARGE_ETAT - 14 - 22 - 22, 9 + Y_ETAT);
@@ -549,21 +576,24 @@ void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
 	// Bouton du menu (23/12, demande d'Emm) : rond de 28 px à gauche des
 	// icônes, il ouvre les Réglages sans glisser. En glissant depuis la carte
 	// Ordinateur, le doigt l'ouvrait au lieu de changer de page.
-	const int32_t x_menu = W - MARGE_ETAT - 14 - 44 - 8 - 28;
-	if (bouton_menu) {
-		lv_obj_t *r = boite(s, x_menu, 2 + Y_ETAT, 28, 28, surface2(), LV_RADIUS_CIRCLE);
-		lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
-		icone(r, &ic_grid_s, texte(), 7, 7);
-		// 40 px de large (le rond plus 6 px de chaque côté), H_HAUT de haut.
-		zone_haute(s, x_menu - 6, 40, H_HAUT, Action::OUVRIR_REGLAGES, r);
-	}
+	// Public mode adds the lock: left of the menu, or in its place while
+	// locked, when every page asks for the code anyway.
+	const int32_t x_icones = W - MARGE_ETAT - 14 - 44;
+	int32_t x_rond = x_icones - 8 - ROND, ronds = 0;
+	if (bouton_menu && !publique())
+		rond_haut(s, x_rond - PAS_ROND * ronds++, &ic_grid_s, surface2(), texte(), Action::OUVRIR_REGLAGES);
+	if (bouton_verrou && g_verrou != Verrou::SANS)
+		rond_verrou(s, x_rond - PAS_ROND * ronds++);
+	x_rond -= PAS_ROND * (ronds - 1); // the leftmost one
 	// L'icône d'appareil ouvre la page Appareils (30/11) : du bord de l'icône
 	// moins 13 px jusqu'au bord de l'écran. 46 px de haut seulement : le
 	// chevron de la carte Ordinateur est dessiné dessous, de y 50 à 62.
 	const int32_t x_appareil = W - MARGE_ETAT - 14 - 13;
 	zone_haute(s, x_appareil, W - x_appareil, 46, Action::OUVRIR_APPAREILS, nullptr);
-	if (!g_maj.empty()) {
-		const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = (bouton_menu ? x_menu : W - MARGE_ETAT - 14 - 44) - 8;
+	// With two round buttons in portrait there is no room for the update pill
+	// (28 px at least); the card and the Updates page still show it.
+	const int32_t x0 = 60 + (MARGE_ETAT - MARGE), x1 = (ronds ? x_rond : x_icones) - 8;
+	if (!g_maj.empty() && x1 - x0 >= 28) {
 		const char *mot = tr(T::MAJ_COURT);
 		const int32_t lt = lv_text_get_width(mot, lv_strlen(mot), F_600_13(), 0);
 		const bool avec_mot = 8 + 12 + 5 + lt + 10 <= x1 - x0;
@@ -576,7 +606,7 @@ void barre_etat(lv_obj_t *s, bool app_connectee, bool bouton_menu = false)
 		// (menu ou appareil). En portrait : 60 px de large au lieu de 36.
 		const char *h = heure_texte();
 		const int32_t xa = MARGE_ETAT + lv_text_get_width(h, lv_strlen(h), F_600_13(), 0) + 2;
-		const int32_t xb = bouton_menu ? x_menu - 6 : W - MARGE_ETAT - 14 - 13;
+		const int32_t xb = ronds ? x_rond - 6 : W - MARGE_ETAT - 14 - 13;
 		zone_haute(s, xa, xb - xa, H_HAUT, Action::OUVRIR_MAJ, p);
 	}
 }
@@ -753,7 +783,7 @@ void annonce_dessiner(lv_obj_t *s)
 		sous = "KVM Remote";
 	else if (g_annonce_genre == "reseau")
 		sous = std::string("Wi-Fi > ") + tr(T::WIFI_IPHONE);
-	else if (!g_annonce_detail.empty() && g_annonce_detail != "ok" && !brut)
+	else if (!g_annonce_detail.empty() && g_annonce_detail != "ok" && !brut && !publique())
 		sous = g_annonce_detail;
 	else
 		sous = tr(T::AL_JOURNAL);
@@ -780,8 +810,10 @@ void ia_dessiner(lv_obj_t *s)
 	lv_obj_add_flag(n, EST_CALQUE);
 	lv_obj_t *rond = boite(n, 10, 10, 28, 28, accent(), LV_RADIUS_CIRCLE);
 	icone(rond, &ic_sparkles_s, sur_accent(), 6, 6);
-	borner(texte_(n, tr(T::IA_AGIT), F_600_13(), texte(), 48, 6), w - 48 - 12);
-	borner(texte_(n, g_ia_texte.c_str(), F_500_12(), texte2(), 48, 25), w - 48 - 12);
+	// Public mode, locked: the title alone, the action may quote anything.
+	borner(texte_(n, tr(T::IA_AGIT), F_600_13(), texte(), 48, publique() ? 15 : 6), w - 48 - 12);
+	if (!publique())
+		borner(texte_(n, g_ia_texte.c_str(), F_500_12(), texte2(), 48, 25), w - 48 - 12);
 }
 
 void notification_maj(lv_obj_t *s)
@@ -844,6 +876,9 @@ void texte_pourcent(char *b, size_t n, int v)
 	std::snprintf(b, n, colle ? "%d%%" : "%d %%", v);
 }
 
+// A computer on the cable: its name is known, or HDMI has a signal.
+bool ordinateur_present() { return !vide(g_d.machine) || g_hdmi.signal; }
+
 // Accueil « Horloge » : l'heure en grand, la date, puis l'adresse du
 // boîtier et l'appareil KVM Remote connecté sur une ligne.
 void accueil_horloge(lv_obj_t *s)
@@ -855,9 +890,13 @@ void accueil_horloge(lv_obj_t *s)
 	lv_obj_set_width(d, W);
 	lv_obj_set_style_text_align(d, LV_TEXT_ALIGN_CENTER, 0);
 
+	if (g_verrou != Verrou::SANS)
+		rond_verrou(s, W - MARGE_ETAT - ROND);
+
 	// Pastille d'état : l'adresse du boîtier, puis l'appareil KVM Remote en
 	// ligne (point vert) s'il y en a un. Chaque élément se place après la
 	// largeur réelle du précédent, quelle que soit la langue.
+	// Public mode, locked: only whether a computer is connected.
 	const Appareil *en_ligne = nullptr;
 	for (const Appareil &ap : g_appareils)
 		if (ap.en_ligne && !en_ligne)
@@ -866,6 +905,13 @@ void accueil_horloge(lv_obj_t *s)
 	lv_obj_set_width(e, LV_SIZE_CONTENT);
 	lv_obj_set_style_pad_left(e, 12, 0);
 	lv_obj_set_style_pad_right(e, 12, 0);
+	if (publique()) {
+		point(e, ordinateur_present() ? vert() : texte3(), 0, 11, 6);
+		texte_(e, tr(ordinateur_present() ? T::ORDINATEUR : T::AUCUNE_MACHINE), F_500_12(), texte2(), 12, 6);
+		lv_obj_update_layout(e);
+		lv_obj_set_x(e, (W - lv_obj_get_width(e)) / 2);
+		return;
+	}
 	icone(e, &ic_wifi_s, vide(g_d.ip) ? texte3() : texte2(), 0, 6);
 	lv_obj_t *t1 = texte_(e, vide(g_d.ip) ? tr(T::HORS_RESEAU) : g_d.ip, F_500_12(), texte2(), 22, 6);
 	if (en_ligne) {
@@ -887,7 +933,7 @@ void accueil_tableau(lv_obj_t *s)
 	bool un_en_ligne = false;
 	for (const Appareil &ap : g_appareils)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
-	barre_etat(s, un_en_ligne, true);
+	barre_etat(s, un_en_ligne, true, true);
 	const int32_t w = W - 2 * MARGE, tw = (w - 8) / 2, th = 68;
 	char t[4][40];
 	if (g_sys.temperature >= 0)
@@ -927,6 +973,21 @@ void accueil_tableau(lv_obj_t *s)
 		borner(texte_(c, t[i], f, i == 0 ? ct : texte(), 12, 32), tw - 24);
 	}
 	lv_obj_t *r = boite(s, MARGE, 186, w, 36, surface(), RAYON_PETIT);
+	if (publique()) {
+		// Locked: whether a computer is connected, instead of the network.
+		const bool oui = ordinateur_present();
+		icone(r, &ic_monitor_s, oui ? texte2() : texte3(), 11, 10);
+		lv_obj_t *o = texte_(r, tr(oui ? T::ORDINATEUR : T::AUCUNE_MACHINE), F_500_12(), texte2(), 36, 10);
+		if (oui) {
+			lv_obj_t *c = texte_(r, tr(T::CONNECTE), F_600_13(), texte(), 0, 9);
+			lv_obj_update_layout(c);
+			lv_obj_set_x(c, w - 12 - lv_obj_get_width(c));
+			borner(o, w - 12 - lv_obj_get_width(c) - 8 - 36);
+		} else {
+			borner(o, w - 12 - 36);
+		}
+		return;
+	}
 	icone(r, &ic_wifi_s, vide(g_d.ssid) ? texte3() : texte2(), 12, 10);
 	lv_obj_t *n = texte_(r, vide(g_d.ssid) ? "-" : g_d.ssid, F_500_12(), texte2(), 36, 10);
 	lv_obj_t *ip = texte_(r, vide(g_d.ip) ? "-" : g_d.ip, F_600_13(), texte(), 0, 9);
@@ -945,7 +1006,7 @@ void accueil_complet(lv_obj_t *s)
 	bool un_en_ligne = g_appareils.empty() && g_d.demo && !vide(nom_appareil());
 	for (const Appareil &ap : g_appareils)
 		un_en_ligne = un_en_ligne || ap.en_ligne;
-	barre_etat(s, un_en_ligne);
+	barre_etat(s, un_en_ligne, false, true);
 
 	// 26/12, demande d'Emm : carte de l'ordinateur plus fine pour faire tenir
 	// plus d'informations, sans cible trop petite. Quatre blocs :
@@ -966,7 +1027,7 @@ void accueil_complet(lv_obj_t *s)
 	// Carte de l'ordinateur : toute la carte ouvre la page Ordinateur. Sans
 	// icône : le nom et sa ligne partent de x 12 et ont 24 px de plus (rendu
 	// du 26/12 : « 60 i/s » coupé en portrait avec l'icône).
-	const bool rien = vide(g_d.machine) && !g_hdmi.signal;
+	const bool rien = !ordinateur_present();
 	const int32_t wt = wc - 12 - 34; // jusqu'au chevron (16 px) moins 18 px
 	const char *nom = rien ? tr(T::AUCUNE_MACHINE) : !vide(g_d.machine) ? g_d.machine : tr(T::ORDINATEUR);
 	char ligne[96];
@@ -1107,10 +1168,14 @@ lv_obj_t *page_accueil()
 	// l'autre en glissant ; l'écran Agent apparaît par dessus quand une
 	// demande arrive.
 	pagination(s, 0, 2);
-	if (annonce_active())
-		annonce_dessiner(s);
-	else if (maj_a_annoncer())
+	// Public mode, locked: no card with the name of a paired device or the
+	// version of an update; the update card comes after the code.
+	if (annonce_active()) {
+		if (!publique() || !g_annonce_genre.empty())
+			annonce_dessiner(s);
+	} else if (maj_a_annoncer() && !publique()) {
 		notification_maj(s);
+	}
 	if (ia_active(static_cast<long long>(std::time(nullptr))))
 		ia_dessiner(s);
 	// En veille, tout l'écran réveille, sans éclairage à l'appui : le premier
@@ -1130,6 +1195,22 @@ lv_obj_t *page_agent()
 
 	// Carte 34 à 170, boutons 178 à 222 : la pagination commence à 230.
 	lv_obj_t *c = boite(s, MARGE, 34, W - 2 * MARGE, 136, surface(), RAYON);
+	const int32_t w2 = (W - 2 * MARGE - 10) / 2;
+	if (publique()) {
+		// Locked: only that a request is waiting. Deny works at once; who
+		// asks, the question and Allow come after the code.
+		icone(c, &ic_lock_s, accent(), 14, 14);
+		borner(texte_(c, tr(T::DEMANDE_ATTEND), F_600_13(), texte(), 36, 14), W - 2 * MARGE - 50);
+		lv_obj_t *t = texte_(c, tr(T::DEMANDE_CODE), F_500_12(), texte2(), 14, 42);
+		lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+		lv_obj_set_width(t, W - 2 * MARGE - 28);
+		lv_obj_set_style_text_line_space(t, 2, 0);
+		cible(bouton(s, MARGE, 178, w2, 44, surface2(), texte(), &ic_x, tr(T::REFUSER), { tr(T::MONTRER) }),
+		      Action::REFUSER, 0, surface());
+		cible(bouton(s, MARGE + w2 + 10, 178, w2, 44, texte(), fond(), &ic_lock_s, tr(T::MONTRER), { tr(T::REFUSER) }),
+		      Action::DEVERROUILLER, 0, texte2());
+		return s;
+	}
 	// Demande d'accord d'une application : son nom en titre, sa question à
 	// la place de la commande, et une mise en garde générale.
 	const bool acc = g_accord.actif;
@@ -1180,7 +1261,6 @@ lv_obj_t *page_agent()
 	icone(c, &ic_shield_s, ambre(), 14, 114 + dy + plus);
 	texte_(c, tr(acc ? T::ACCORD_RISQUE : T::AGENT_RISQUE), F_500_12(), texte2(), 34, 113 + dy + plus);
 
-	const int32_t w2 = (W - 2 * MARGE - 10) / 2;
 	// Boutons à 8 px sous la carte (178 en paysage).
 	const int32_t yb = 34 + 136 + dy + plus + 8;
 	cible(bouton(s, MARGE, yb, w2, 44, surface2(), texte(), &ic_x, tr(T::REFUSER), { tr(T::AUTORISER) }),
