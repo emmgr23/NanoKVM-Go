@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -925,6 +926,85 @@ func TestInvalidPersistedStatusRecoversOnlyFromValidUnitIdentity(t *testing.T) {
 			}
 			if status.OperationID == "untrusted" || status.Version == "9.9.9" {
 				t.Fatalf("trusted malformed status identity: %+v", status)
+			}
+		})
+	}
+}
+
+// Output of the real `systemctl show` for the update unit. A status query can
+// arrive while the unit is loaded but not started yet; ending the operation
+// there made the worker refuse its own job.
+func TestApplicationUpdateStatusReadsUnitStatesOfSystemctl(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		show      string
+		installed string
+		wantPhase UpdatePhase
+		wantError UpdateErrorCode
+	}{
+		{
+			name:      "loaded, not started yet",
+			show:      "ActiveState=inactive\nSubState=dead\nResult=success\nExecMainCode=0\nExecMainStatus=0",
+			installed: "0.0.24",
+			wantPhase: UpdatePhaseDownloading,
+		},
+		{
+			name:      "ended normally",
+			show:      "ActiveState=inactive\nSubState=dead\nResult=success\nExecMainCode=1\nExecMainStatus=0",
+			installed: "0.0.25",
+			wantPhase: UpdatePhaseSucceeded,
+		},
+		{
+			name:      "ended with an error",
+			show:      "ActiveState=failed\nSubState=failed\nResult=exit-code\nExecMainCode=1\nExecMainStatus=1",
+			installed: "0.0.24",
+			wantPhase: UpdatePhaseFailed,
+			wantError: UpdateErrorInstallFailed,
+		},
+		{
+			name:      "killed",
+			show:      "ActiveState=failed\nSubState=failed\nResult=signal\nExecMainCode=2\nExecMainStatus=9",
+			installed: "0.0.24",
+			wantPhase: UpdatePhaseFailed,
+			wantError: UpdateErrorInstallFailed,
+		},
+		{
+			name:      "could not be started",
+			show:      "ActiveState=failed\nSubState=failed\nResult=resources\nExecMainCode=0\nExecMainStatus=0",
+			installed: "0.0.24",
+			wantPhase: UpdatePhaseFailed,
+			wantError: UpdateErrorInstallFailed,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			manager, _ := applicationStatusTestManager(t)
+			status, err := manager.begin(UpdateSourceOnline, "0.0.25", UpdatePhaseDownloading)
+			if err != nil {
+				t.Fatal(err)
+			}
+			show := fmt.Sprintf(
+				"LoadState=loaded\n%s\nEnvironment=%s=%s %s=%s %s=%s\n", test.show,
+				updateOperationEnvironment, status.OperationID,
+				updateVersionEnvironment, status.Version,
+				updateSourceEnvironment, status.Source,
+			)
+			directory := t.TempDir()
+			script := "#!/bin/sh\n/bin/cat <<'EOF'\n" + show + "EOF\n"
+			if err := os.WriteFile(filepath.Join(directory, "systemctl"), []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", directory)
+			manager.deps.inspectUnit = inspectApplicationUpdateUnit
+			// The server holds the operation lock until the unit is started.
+			manager.deps.operationActive = func() (bool, error) { return true, nil }
+			manager.deps.packageVersion = func(string) (string, error) { return test.installed, nil }
+
+			current, err := manager.current()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if current.Phase != test.wantPhase || current.ErrorCode != test.wantError {
+				t.Fatalf("status = %+v", current)
 			}
 		})
 	}
