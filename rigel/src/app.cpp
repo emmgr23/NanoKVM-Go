@@ -148,6 +148,26 @@ void pin_montrer(int message)
 {
 	pin_etat(g_pin_saisie, static_cast<int>(pin_attendu().size()), message, pin_attente_s());
 }
+// Starts the entry of the code; `cible` is the page shown once it is right.
+void pin_demander(Ecran cible)
+{
+	g_pin_cible = cible;
+	g_pin_saisie.clear();
+	pin_montrer(pin_attente_s() ? 2 : 0);
+	journal(Niveau::INFO, "pin", "code asked before page %s", nom_ecran(cible));
+}
+
+// ---- Public mode ----
+// Without a code there would be no way to unlock: the switch then does nothing.
+Verrou verrou_actuel()
+{
+	if (!reglages().publique || pin_attendu().empty())
+		return Verrou::SANS;
+	return g_pin_ouvert ? Verrou::OUVERT : Verrou::FERME;
+}
+// Unlocked and untouched for this long: locked again, also when standby is
+// set to "never" (standby itself locks after 1 or 5 min).
+constexpr uint32_t VERROU_MS = 5u * 60u * 1000u;
 
 // Vrai pendant une frappe au clavier du Wi-Fi : la page se redessine sans
 // fondu (120 ms de fondu par touche faisaient traîner la saisie).
@@ -210,12 +230,10 @@ void wifi_rechercher()
 void afficher(Ecran e, int sens)
 {
 	if (pin_demande(e)) {
-		g_pin_cible = e;
-		g_pin_saisie.clear();
-		pin_montrer(pin_attente_s() ? 2 : 0);
-		journal(Niveau::INFO, "pin", "code asked before page %s", nom_ecran(e));
+		pin_demander(e);
 		e = Ecran::PIN;
 	}
+	verrou_choisir(verrou_actuel());
 	// Quitter la page du Wi-Fi par téléphone (vers une autre page que la
 	// sienne) coupe le point d'accès et revient au réseau enregistré.
 	if (g_ecran == Ecran::WIFI_AP && e != Ecran::WIFI_AP && g_ap_ouvert) {
@@ -395,6 +413,19 @@ void veille()
 		g_hote.luminosite(20);
 }
 
+// Public mode: back to the locked home screen, or to the request that waits
+// for an answer.
+void verrouiller(const char *raison)
+{
+	if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
+		calib_fin(3);
+	journal(Niveau::INFO, "ecran", "locked %s", raison);
+	g_pin_ouvert = false;
+	g_profondeur = 0;
+	g_dernier_niveau1 = Ecran::ACCUEIL;
+	afficher(accord().actif ? Ecran::AGENT : Ecran::ACCUEIL, 0);
+}
+
 void reveil()
 {
 	g_en_veille = false;
@@ -442,6 +473,9 @@ void executer(void *p)
 				g_pin_echecs = 0;
 				g_pin_saisie.clear();
 				g_profondeur = 0;
+				// The request may have expired while the code was typed.
+				if (g_pin_cible == Ecran::AGENT && !accord().actif)
+					g_pin_cible = Ecran::ACCUEIL;
 				afficher(g_pin_cible, +1);
 				break;
 			}
@@ -463,7 +497,7 @@ void executer(void *p)
 	case Action::RETOUR:
 		if (g_ecran == Ecran::PIN) {
 			g_profondeur = 0;
-			afficher(Ecran::ACCUEIL, -1);
+			afficher(g_pin_cible == Ecran::AGENT && accord().actif ? Ecran::AGENT : Ecran::ACCUEIL, -1);
 			break;
 		}
 		if (g_ecran == Ecran::CALIB || g_ecran == Ecran::CALIB_VERIF)
@@ -487,6 +521,20 @@ void executer(void *p)
 		retour();
 		break;
 	case Action::REVEIL: reveil(); break;
+	case Action::DEVERROUILLER:
+	case Action::VERROUILLER:
+		// The first touch in standby only wakes the screen.
+		if (g_en_veille)
+			reveil();
+		else if (d.a == Action::VERROUILLER)
+			verrouiller("with the button");
+		else if (verrou_actuel() == Verrou::FERME) {
+			pin_demander(g_ecran);
+			afficher(Ecran::PIN, +1);
+		} else {
+			afficher(g_ecran, 0); // the code was removed meanwhile
+		}
+		break;
 	case Action::OUVRIR_WIFI: ouvrir(Ecran::WIFI); break;
 	case Action::OUVRIR_REGLAGES: afficher(Ecran::REGLAGES, +1); break;
 	case Action::GLISSER: geste_differe(reinterpret_cast<void *>(static_cast<intptr_t>(d.arg))); break;
@@ -828,6 +876,11 @@ void executer(void *p)
 		break;
 	case Action::REFUSER:
 	case Action::AUTORISER:
+		// Public mode: nothing is allowed while the screen is locked.
+		if (d.a == Action::AUTORISER && verrou_actuel() == Verrou::FERME) {
+			afficher(Ecran::AGENT, 0);
+			break;
+		}
 		// Demande d'accord d'une application : la réponse part au serveur.
 		if (accord().actif) {
 			const bool oui = d.a == Action::AUTORISER;
@@ -1048,6 +1101,11 @@ void app_tic()
 	const bool wifi_occupe = g_wifi.connexion == 1 && g_ecran == Ecran::WIFI_MDP;
 	if (!g_en_veille && !calib && !ap_ouvert && !wifi_occupe && delai && lv_display_get_inactive_time(nullptr) > delai && !accord().actif)
 		veille();
+	// Public mode: the phone setup and a connection in progress go on, they
+	// end by themselves.
+	if (g_pin_ouvert && !g_en_veille && !ap_ouvert && !wifi_occupe && lv_display_get_inactive_time(nullptr) > VERROU_MS &&
+	    verrou_actuel() == Verrou::OUVERT)
+		verrouiller("after 5 min without a touch");
 	// Heure : on reconstruit la page quand la minute change, seulement sur les
 	// pages qui l'affichent, et jamais pendant qu'un doigt est posé.
 	const bool montre_heure = g_ecran == Ecran::ACCUEIL ||
@@ -1119,7 +1177,8 @@ void app_reglages_externes(Langue l, const Reglages &r)
 {
 	const Reglages avant = reglages();
 	const bool meme = l == langue_actuelle() && avant.luminosite == r.luminosite && avant.veille == r.veille &&
-			  avant.orientation == r.orientation && avant.theme == r.theme && avant.economiseur == r.economiseur;
+			  avant.orientation == r.orientation && avant.theme == r.theme && avant.economiseur == r.economiseur &&
+			  avant.publique == r.publique;
 	if (meme)
 		return;
 	journal(Niveau::INFO, "reglages", "changed from the web page: brightness %d %%, standby %d, orientation %d, theme %d",

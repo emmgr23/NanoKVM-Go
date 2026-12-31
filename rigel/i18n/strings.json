@@ -1992,6 +1992,39 @@
    "uk": "Claude керує Mac",
    "ja": "Claude が Mac を操作中"
   },
+  "DEMANDE_ATTEND": {
+   "en": "A request is waiting",
+   "fr": "Une demande attend",
+   "es": "Hay una solicitud",
+   "zh": "有一个请求",
+   "pt": "Há um pedido",
+   "de": "Eine Anfrage wartet",
+   "ru": "Есть запрос",
+   "uk": "Є запит",
+   "ja": "許可の要求があります"
+  },
+  "DEMANDE_CODE": {
+   "en": "The code is needed to read and allow it.",
+   "fr": "Le code est demandé pour la lire et l'autoriser.",
+   "es": "Hace falta el código para leerla y permitirla.",
+   "zh": "查看和允许需要密码。",
+   "pt": "É preciso o código para o ler e permitir.",
+   "de": "Zum Lesen und Erlauben ist der Code nötig.",
+   "ru": "Чтобы прочитать и разрешить, нужен код.",
+   "uk": "Щоб прочитати й дозволити, потрібен код.",
+   "ja": "確認と許可にはコードが必要"
+  },
+  "MONTRER": {
+   "en": "Show",
+   "fr": "Afficher",
+   "es": "Mostrar",
+   "zh": "查看",
+   "pt": "Mostrar",
+   "de": "Anzeigen",
+   "ru": "Показать",
+   "uk": "Показати",
+   "ja": "見る"
+  },
   "PIN_TITRE": {
    "en": "KVM code",
    "fr": "Code du KVM",

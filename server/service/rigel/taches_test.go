@@ -94,9 +94,17 @@ func TestReglagesEcran(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(FichierReglagesEcran)
-	want := "langue=fr\nluminosite=20\nveille=0\norientation=3\ntheme=2\neconomiseur=0\nautre=1\n"
+	want := "langue=fr\nluminosite=20\nveille=0\norientation=3\ntheme=2\neconomiseur=0\npublique=0\nautre=1\n"
 	if string(b) != want {
 		t.Fatalf("fichier :\n%s", b)
+	}
+	r = LireReglagesEcran()
+	r.Publique = true
+	if err := EcrireReglagesEcran(r); err != nil {
+		t.Fatal(err)
+	}
+	if !LireReglagesEcran().Publique {
+		t.Fatal("public mode not kept")
 	}
 	if PinValide("123") || PinValide("12a4") || !PinValide("123456") {
 		t.Fatal("validation du code")

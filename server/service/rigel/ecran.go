@@ -37,6 +37,9 @@ type ReglagesEcran struct {
 	Orientation int    `json:"orientation"`
 	Theme       int    `json:"theme"`
 	Accueil     int    `json:"home"`
+	// Public mode: while the screen is locked it shows no name or address.
+	// Has no effect without a screen code.
+	Publique bool `json:"public_mode"`
 }
 
 // Valeurs par défaut de l'écran (pages.hpp, struct Reglages).
@@ -84,6 +87,8 @@ func LireReglagesEcran() ReglagesEcran {
 			r.Theme = borner(n, 0, 3)
 		case "economiseur":
 			r.Accueil = borner(n, 0, 3)
+		case "publique":
+			r.Publique = n == 1
 		}
 	}
 	return r
@@ -94,12 +99,17 @@ func EcrireReglagesEcran(r ReglagesEcran) error {
 	if !languesEcran[r.Langue] {
 		r.Langue = "en"
 	}
+	publique := "0"
+	if r.Publique {
+		publique = "1"
+	}
 	vals := map[string]string{
 		"langue": r.Langue, "luminosite": strconv.Itoa(borner(r.Luminosite, 20, 100)),
 		"veille": strconv.Itoa(borner(r.Veille, 0, 2)), "orientation": strconv.Itoa(borner(r.Orientation, 0, 3)),
 		"theme": strconv.Itoa(borner(r.Theme, 0, 3)), "economiseur": strconv.Itoa(borner(r.Accueil, 0, 3)),
+		"publique": publique,
 	}
-	ordre := []string{"langue", "luminosite", "veille", "orientation", "theme", "economiseur"}
+	ordre := []string{"langue", "luminosite", "veille", "orientation", "theme", "economiseur", "publique"}
 	var out strings.Builder
 	for _, k := range ordre {
 		out.WriteString(k + "=" + vals[k] + "\n")

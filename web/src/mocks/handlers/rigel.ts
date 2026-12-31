@@ -651,7 +651,15 @@ export function createRigelHandlers(origin: string) {
     // Écran du KVM, alertes, mode Absence, tâches (ecran.go, alertes.go, taches.go).
     http.get(`${origin}/api/rigel/screen`, () =>
       ok({
-        settings: { language: 'fr', brightness: 75, standby: 0, orientation: 0, theme: 2, home: 0 },
+        settings: {
+          language: 'fr',
+          brightness: 75,
+          standby: 0,
+          orientation: 0,
+          theme: 2,
+          home: 0,
+          public_mode: false
+        },
         pin_set: true
       })
     ),

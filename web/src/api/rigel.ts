@@ -185,6 +185,7 @@ export type KvmScreenSettings = {
   orientation: number; // quarts de tour, 0 à 3
   theme: number; // 0 sombre, 1 clair, 2 cyberpunk, 3 néon
   home: number; // 0 complet, 1 horloge, 2 tableau de bord, 3 à tour de rôle
+  public_mode: boolean; // no names or addresses while locked; needs a code
 };
 
 export function getKvmScreen() {

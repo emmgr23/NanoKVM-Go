@@ -297,6 +297,7 @@ var (
 		"langue": regexp.MustCompile(`^[a-z]{2}(_[a-z]{2})?$`), "luminosite": regexp.MustCompile(`^\d{1,3}$`),
 		"veille": regexp.MustCompile(`^\d{1,5}$`), "orientation": regexp.MustCompile(`^[0-3]$`),
 		"theme": regexp.MustCompile(`^[0-3]$`), "economiseur": regexp.MustCompile(`^\d{1,2}$`),
+		"publique": regexp.MustCompile(`^[01]$`),
 	}
 	reService = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)
 	reUserMac = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
