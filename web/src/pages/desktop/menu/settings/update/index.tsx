@@ -19,6 +19,7 @@ import { client } from '@/lib/websocket.ts';
 import { PageHeader } from '@/components/rigel/page.tsx';
 import { ButtonBase } from '@/components/ui/button-base.tsx';
 
+import { DEPOT } from '../about/community.tsx';
 import { AutoCheck } from './auto-check.tsx';
 import { Backup } from './backup.tsx';
 import {
@@ -985,7 +986,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
           <Button
             type="link"
             size="small"
-            href="https://github.com/sipeed/NanoKVM-Go/blob/main/CHANGELOG.md"
+            href={`${DEPOT}/blob/rigel/CHANGELOG.md`}
             target="_blank"
             disabled={isBusy}
           >
