@@ -442,6 +442,7 @@ fi
 
 load_ko "${INSTALL_ROOT}/ko/lt7911_manage.ko"
 load_ko "${INSTALL_ROOT}/ko/fb_st7789p3.ko"
+load_ko "${INSTALL_ROOT}/ko/wireguard.ko"
 
 stop_stale_process "${INSTALL_ROOT}/vin/kvm_vin"
 stop_stale_process "${INSTALL_ROOT}/ui/kvm_ui"
