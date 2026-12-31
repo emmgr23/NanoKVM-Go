@@ -291,6 +291,7 @@ RuntimeDirectory=nanokvm-netbird
 RuntimeDirectoryMode=0700
 Environment=NB_STATE_DIR=%s
 Environment=NB_FORCE_USERSPACE_FIREWALL=true
+Environment=NB_WG_KERNEL_DISABLED=true
 ExecStart=%s service run --service nanokvm-netbird --daemon-addr unix:///run/nanokvm-netbird/daemon.sock --enable-json-socket --json-socket unix://%s --disable-profiles --disable-networks --log-file console
 Restart=on-failure
 RestartSec=5s

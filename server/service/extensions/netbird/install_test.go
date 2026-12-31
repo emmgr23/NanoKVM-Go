@@ -10,8 +10,24 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+// The unit covers new installations, the packaged drop-in existing ones.
+func TestServiceKeepsNetBirdInUserspace(t *testing.T) {
+	dropIn, err := os.ReadFile("../../../../debhelper/packages/nanokvm-go/rootfs/usr/lib/systemd/system/nanokvm-netbird.service.d/60-nanokvm-firewall.conf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, contents := range map[string]string{"unit": (&Service{}).unitContents(), "drop-in": string(dropIn)} {
+		for _, setting := range []string{"NB_FORCE_USERSPACE_FIREWALL=true", "NB_WG_KERNEL_DISABLED=true"} {
+			if !strings.Contains(contents, "\nEnvironment="+setting+"\n") {
+				t.Errorf("%s does not set %s", name, setting)
+			}
+		}
+	}
+}
 
 func TestDownloadRequiresPinnedChecksum(t *testing.T) {
 	data := []byte("release package")
