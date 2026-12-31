@@ -109,8 +109,15 @@ func (status applicationUpdateUnitStatus) active() bool {
 	}
 }
 
+// notStarted reports a transient unit that is loaded while its start is still
+// queued: `systemctl show` already prints Result=success for it, and
+// ExecMainCode=0 because no process has ended yet.
+func (status applicationUpdateUnitStatus) notStarted() bool {
+	return status.ActiveState == "inactive" && status.Result == "success" && status.ExecMainCode == "0"
+}
+
 func (status applicationUpdateUnitStatus) completed() bool {
-	return status.Exists && !status.active() &&
+	return status.Exists && !status.active() && !status.notStarted() &&
 		(status.Result != "" || status.ExecMainCode != "" || status.HasExecStatus)
 }
 
@@ -118,7 +125,10 @@ func (status applicationUpdateUnitStatus) failed() bool {
 	if status.Result != "" && status.Result != "success" {
 		return true
 	}
-	if status.ExecMainCode != "" && status.ExecMainCode != "exited" {
+	// A number in `systemctl show`: 1 is CLD_EXITED, 2 and 3 are signals.
+	switch status.ExecMainCode {
+	case "", "1", "exited":
+	default:
 		return true
 	}
 	return status.HasExecStatus && status.ExecMainStatus != 0
