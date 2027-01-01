@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"NanoKVM-Server/proto"
+	"NanoKVM-Server/service/authsession"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,6 +25,66 @@ func TestChangePasswordTwoFactorDisabledAllowsNoChallenge(t *testing.T) {
 	if !CompareAccount("admin", "new-secret") {
 		t.Fatal("password change did not update account password")
 	}
+}
+
+func TestChangePasswordEndsOpenSessions(t *testing.T) {
+	setupAuthHandlerTest(t)
+	service := NewService()
+	keyRotations := 0
+	regenerateSessionJWTSecretKey = func() error {
+		keyRotations++
+		if !CompareAccount("admin", "secret") {
+			t.Error("the new password was saved before the sessions ended")
+		}
+		return nil
+	}
+	closeCode := 0
+	unregister := authsession.Register(func(code int, _ string) { closeCode = code })
+	t.Cleanup(unregister)
+
+	recorder, rsp := performAuthJSONRequest(t, service.ChangePassword, http.MethodPost, "/api/auth/password", proto.ChangePasswordReq{Username: "admin", Password: "new-secret"})
+
+	assertAuthCode(t, rsp, 0)
+	if !CompareAccount("admin", "new-secret") {
+		t.Fatal("password change did not update account password")
+	}
+	if keyRotations != 1 {
+		t.Fatalf("password change should change the token key once, got %d", keyRotations)
+	}
+	if closeCode != sessionExpiredWebSocketCloseCode {
+		t.Fatalf("open connections closed with code %d, want %d", closeCode, sessionExpiredWebSocketCloseCode)
+	}
+	assertClearsAuthCookie(t, recorder)
+}
+
+func TestChangePasswordKeepsPasswordWhenSessionsCannotEnd(t *testing.T) {
+	setupAuthHandlerTest(t)
+	service := NewService()
+	regenerateSessionJWTSecretKey = func() error { return errors.New("entropy unavailable") }
+
+	recorder, rsp := performAuthJSONRequest(t, service.ChangePassword, http.MethodPost, "/api/auth/password", proto.ChangePasswordReq{Username: "admin", Password: "new-secret"})
+
+	assertAuthCode(t, rsp, -5)
+	if !CompareAccount("admin", "secret") {
+		t.Fatal("password changed although the open sessions could not be ended")
+	}
+	if cookies := recorder.Result().Cookies(); len(cookies) != 0 {
+		t.Fatalf("failed password change unexpectedly changed auth cookies: %#v", cookies)
+	}
+}
+
+func TestRefusedPasswordChangeKeepsSessions(t *testing.T) {
+	setupAuthHandlerTest(t)
+	service := NewService()
+	enableTOTPForSensitiveActionTest(t)
+	regenerateSessionJWTSecretKey = func() error {
+		t.Error("a refused password change ended the open sessions")
+		return nil
+	}
+
+	_, rsp := performChangePasswordRequest(t, service, proto.ChangePasswordReq{Username: "admin", Password: "new-secret"}, "admin")
+
+	assertAuthCode(t, rsp, -2)
 }
 
 func TestChangePasswordDoesNotInvokePasswd(t *testing.T) {
