@@ -32,11 +32,20 @@ func (s *Service) ChangePassword(c *gin.Context) {
 		return
 	}
 
+	// Before saving, as when enabling 2FA: the new password must not be in place
+	// while tokens issued under the old one are still valid.
+	if err = InvalidateAllSessions(); err != nil {
+		log.Errorf("failed to invalidate authentication sessions before changing the password: %v", err)
+		rsp.ErrRsp(c, -5, "failed to end open sessions")
+		return
+	}
+
 	if err = SetAccount(req.Username, string(hashedPassword)); err != nil {
 		rsp.ErrRsp(c, -4, "failed to save password")
 		return
 	}
 
+	clearAuthCookie(c)
 	rsp.OkRsp(c)
 	log.Debugf("change password success, username: %s", req.Username)
 }
